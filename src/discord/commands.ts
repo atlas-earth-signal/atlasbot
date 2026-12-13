@@ -15,12 +15,18 @@ import type {AtlasClient} from '../domain/atlas/client.js';
 import {masterCountLines, type MasterData} from '../domain/master.js';
 import {
   SubscriptionStore,
+  alertVideoEnabled,
   kindEnabled,
   FORECAST_DAILY_KIND,
   NOTIFY_KINDS,
   type NotifyKind,
   type Subscription,
 } from '../domain/store.js';
+import {
+  validMentionSettings,
+  validRoleId,
+  type MentionSettings,
+} from '../domain/mention.js';
 import {scaleLabel} from '../domain/scale.js';
 import {
   EVENT_KINDS,
@@ -83,6 +89,9 @@ export interface CommandContext {
   buildForecastImage?: (fc: CapitalForecast) => Buffer | Promise<Buffer>;
   // 📝 ログ出力（任意）
   log?: (message: string) => void;
+  // ------- 警報音つき動画が全体で有効か（任意）。 -----------
+  // /subscribe alert-video の応答で有効化の前提を伝えるために使う
+  alertVideoEnabled?: boolean;
 }
 
 // 📝 最小震度の選択肢（表示名 → 震度コード）
@@ -253,6 +262,50 @@ function buildSubscribeCommand(): SlashCommandBuilder {
         'このチャンネルの購読状態（種別ごとの ON/OFF）を表示する',
       ),
   );
+  // ------- ロールメンションの設定（既定 off）。 -----------
+  cmd.addSubcommand(sub =>
+    sub
+      .setName('mention')
+      .setDescription(
+        '重大情報の新規投稿でメンションするロールと条件を設定する（既定 OFF）',
+      )
+      .addRoleOption(o =>
+        o
+          .setName('role')
+          .setDescription('メンション先のロール（@everyone は指定不可）'),
+      )
+      .addBooleanOption(o =>
+        o
+          .setName('enabled')
+          .setDescription('メンションを有効にするか（false で解除）'),
+      )
+      .addBooleanOption(o =>
+        o
+          .setName('eew')
+          .setDescription('緊急地震速報（警報）でメンションするか'),
+      )
+      .addBooleanOption(o =>
+        o
+          .setName('strong_quake')
+          .setDescription('最大震度5弱以上の地震でメンションするか'),
+      )
+      .addBooleanOption(o =>
+        o
+          .setName('tsunami')
+          .setDescription('津波警報・大津波警報でメンションするか'),
+      ),
+  );
+  // ------- 警報音つき動画の追随投稿の可否。 -----------
+  cmd.addSubcommand(sub =>
+    sub
+      .setName('alert-video')
+      .setDescription(
+        '重大情報への警報音つき動画の追随投稿を切り替える（全体の有効化が前提）',
+      )
+      .addBooleanOption(o =>
+        o.setName('enabled').setDescription('動画を投稿するか（省略時は ON）'),
+      ),
+  );
   return cmd;
 }
 
@@ -329,7 +382,21 @@ function subscriptionStateLine(sub: Subscription): string {
   const daily = sub.forecastDaily
     ? `天気日報: ON（${sub.forecastDaily.location}）`
     : '天気日報: OFF';
-  return `${stateLine}\n地震の最小震度: ${scaleLabel(sub.minScale)}\n${daily}`;
+  return `${stateLine}\n地震の最小震度: ${scaleLabel(sub.minScale)}\n${daily}\n${mentionStateLine(sub)}\n警報音つき動画: ${alertVideoEnabled(sub) ? 'ON' : 'OFF'}`;
+}
+
+// ------- メンション設定の表示行。 -----------
+export function mentionStateLine(sub: Subscription): string {
+  if (!sub.mention) return 'ロールメンション: OFF';
+  const conditions: string[] = [];
+  if (sub.mention.conditions.eew) conditions.push('緊急地震速報（警報）');
+  if (sub.mention.conditions.strongQuake) {
+    conditions.push('最大震度5弱以上');
+  }
+  if (sub.mention.conditions.tsunamiWarning) {
+    conditions.push('津波警報・大津波警報');
+  }
+  return `ロールメンション: ON（<@&${sub.mention.roleId}> / ${conditions.join('・')}）`;
 }
 
 // 📌 /subscribe list: このチャンネルの種別ごとの ON/OFF を
@@ -357,7 +424,15 @@ async function handleSubscribeList(
     lines.push(`【${group.label}】${items.join(' / ')}`);
   }
   lines.push(`地震の最小震度: ${scaleLabel(sub.minScale)}`);
-  await interaction.reply({content: lines.join('\n'), ephemeral: true});
+  lines.push(mentionStateLine(sub));
+  lines.push(
+    `警報音つき動画: ${alertVideoEnabled(sub) ? 'ON' : 'OFF'}（全体の有効化が前提）`,
+  );
+  await interaction.reply({
+    content: lines.join('\n'),
+    ephemeral: true,
+    allowedMentions: {parse: []},
+  });
 }
 
 async function handleSubscribe(
@@ -384,6 +459,12 @@ async function handleSubscribe(
   const subcommand = interaction.options.getSubcommand();
   if (subcommand === 'list') {
     return handleSubscribeList(interaction, ctx);
+  }
+  if (subcommand === 'mention') {
+    return handleSubscribeMention(interaction, ctx, interaction.guildId);
+  }
+  if (subcommand === 'alert-video') {
+    return handleSubscribeAlertVideo(interaction, ctx, interaction.guildId);
   }
   // 📌 天気日報はイベント種別ではないため、種別の汎用経路とは
   // 別に扱う（地点の指定が要るため）
@@ -417,6 +498,111 @@ async function handleSubscribe(
   await interaction.reply({
     content: `${head}\n${subscriptionStateLine(sub)}`,
     ephemeral: true,
+  });
+}
+
+// ------- ロールメンションの設定。 -----------
+// 既定 off。@everyone（ギルド ID と同じロール）は誤メンション防止の
+// ため受け付けない。条件を省略した場合は既存設定を引き継ぎ、
+// 既存も無ければ全条件 ON とする。全条件 OFF の設定は保存しない
+async function handleSubscribeMention(
+  interaction: ChatInputCommandInteraction,
+  ctx: CommandContext,
+  guildId: string,
+): Promise<void> {
+  const enabled = interaction.options.getBoolean('enabled');
+  const role = interaction.options.getRole('role');
+  const existing = ctx.store.get(interaction.channelId);
+  const reply = async (content: string): Promise<void> => {
+    await interaction.reply({
+      content,
+      ephemeral: true,
+      allowedMentions: {parse: []},
+    });
+  };
+  if (enabled === false) {
+    const sub = ctx.store.upsert({
+      guildId,
+      channelId: interaction.channelId,
+      mention: null,
+    });
+    await reply(
+      `ロールメンションを OFF にしました。\n${subscriptionStateLine(sub)}`,
+    );
+    return;
+  }
+  // ------- @everyone ロールは指定できない。 -----------
+  if (role && role.id === guildId) {
+    await reply(
+      '@everyone はメンション先に指定できません。専用のロールを指定してください。',
+    );
+    return;
+  }
+  const roleId = role ? validRoleId(role.id) : existing?.mention?.roleId;
+  if (!roleId) {
+    await reply(
+      'メンション先のロールを指定してください（例: /subscribe mention role:@防災）。解除は enabled:false です。',
+    );
+    return;
+  }
+  const prev = existing?.mention?.conditions;
+  const pick = (
+    name: string,
+    key: keyof MentionSettings['conditions'],
+  ): boolean => interaction.options.getBoolean(name) ?? prev?.[key] ?? true;
+  const settings = validMentionSettings({
+    roleId,
+    conditions: {
+      eew: pick('eew', 'eew'),
+      strongQuake: pick('strong_quake', 'strongQuake'),
+      tsunamiWarning: pick('tsunami', 'tsunamiWarning'),
+    },
+  });
+  if (!settings) {
+    await reply(
+      '条件が全て OFF のため保存しませんでした。少なくとも1つの条件を ON にするか、enabled:false で解除してください。',
+    );
+    return;
+  }
+  const sub = ctx.store.upsert({
+    guildId,
+    channelId: interaction.channelId,
+    mention: settings,
+  });
+  // ------- メンション不可ロールへの注意。 -----------
+  const mentionable =
+    role !== null && 'mentionable' in role ? role.mentionable : undefined;
+  const note =
+    mentionable === false
+      ? '\n※このロールは「メンション可能」でないため、Bot に「@everyone、@here、すべてのロールにメンション」権限が無いと通知が飛びません。'
+      : '';
+  await reply(
+    `ロールメンションを設定しました。重大情報の新規投稿でのみメンションし、編集の追従では再メンションしません。${note}\n${subscriptionStateLine(sub)}`,
+  );
+}
+
+// ------- 警報音つき動画の切り替え。 -----------
+// チャンネル単位の可否だけを保存する。実際に投稿されるのは、
+// 運用側で全体が有効化（ATLASBOT_ALERT_VIDEO_ENABLED=1＋ffmpeg）
+// されている場合だけ
+async function handleSubscribeAlertVideo(
+  interaction: ChatInputCommandInteraction,
+  ctx: CommandContext,
+  guildId: string,
+): Promise<void> {
+  const enabled = interaction.options.getBoolean('enabled') ?? true;
+  const sub = ctx.store.upsert({
+    guildId,
+    channelId: interaction.channelId,
+    alertVideo: enabled,
+  });
+  const note = ctx.alertVideoEnabled
+    ? ''
+    : '\n※現在、Bot 全体では警報音つき動画が無効化されているため、この設定だけでは投稿されません（運用側の有効化が必要です）。';
+  await interaction.reply({
+    content: `警報音つき動画を ${enabled ? 'ON' : 'OFF'} にしました。対象は緊急地震速報（警報）・最大震度5弱以上・津波警報級のみで、本体の通知の後に追随投稿します。${note}\n${subscriptionStateLine(sub)}`,
+    ephemeral: true,
+    allowedMentions: {parse: []},
   });
 }
 
@@ -577,6 +763,8 @@ async function handleHelp(
         '`/quake` — 最新の地震情報を表示する',
         '`/forecast` — 天気予報を複数の情報源（気象庁・ECMWF・GFS・気象庁モデル）で比べて表示する（地点は県庁所在地から選択。省略すると天気日報の地点、無ければ東京を日報形式で表示）',
         '`/subscribe weather forecast-daily` — 天気日報（毎朝7時に天気予報くらべを投稿）の ON/OFF と地点を設定する（地点は県庁所在地。要「チャンネルの管理」権限。応答は実行した人だけに表示されます）',
+        '`/subscribe mention` — 重大情報（緊急地震速報の警報・最大震度5弱以上・津波警報級）の新規投稿でメンションするロールと条件を設定する（既定 OFF。編集の追従では再メンションしません。要「チャンネルの管理」権限）',
+        '`/subscribe alert-video` — 重大情報への警報音つき動画の追随投稿を切り替える（全体の有効化が前提。要「チャンネルの管理」権限）',
         '`/monitor` — ATLAS の稼働状態と Bot の状態を表示する',
         '`/stats` — 保持期間内の地震の集計を表示する',
         '`/test` — テスト通知をこのチャンネルに投稿する（通知の表示確認用。要「チャンネルの管理」権限）',

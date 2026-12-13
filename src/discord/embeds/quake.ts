@@ -7,7 +7,7 @@
 
 import {EmbedBuilder} from 'discord.js';
 import type {QuakeEvent} from '../../domain/types.js';
-import {setEventTimestamp} from './common.js';
+import {setEventTimestamp, truncateText} from './common.js';
 import {
   scaleLabel,
   depthLabel,
@@ -18,6 +18,7 @@ import {regionLabel} from '../../domain/regions.js';
 import {lgClassLabel} from './lg.js';
 import {quakeFooterText} from '../../domain/attribution.js';
 import {displayHypocenter, displayPrefName} from '../../domain/cwa-text.js';
+import {quakeTopPoints} from '../../domain/quake-points.js';
 
 export const QUAKE_FOOTER = '出典: 気象庁・P2P地震情報｜ATLAS 編集電文';
 
@@ -146,6 +147,16 @@ export function buildQuakeEmbed(e: QuakeEvent): EmbedBuilder {
   });
   const line = prefScaleLine(e);
   if (line) embed.addFields({name: '各地の最大震度', value: line});
+  // ------- 最大震度を観測した地点の一覧。 -----------
+  // 分布図（カード画像）と重複する追随投稿は作らず、本文に要約を
+  // 載せる。地点数が多い場合は上位だけを示し残りを件数で要約する
+  const topPoints = quakeTopPoints(e);
+  if (topPoints) {
+    embed.addFields({
+      name: topPoints.fieldName,
+      value: truncateText(topPoints.value, 1024),
+    });
+  }
   // 📳 観測された長周期地震動（VXSE62 由来がある場合のみ）。最大階級
   // と区域別の内訳を出す。階級は震度とは別の 1〜4 の素の整数
   if (e.lg) {

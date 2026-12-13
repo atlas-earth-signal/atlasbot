@@ -15,7 +15,7 @@ ATLASから受け取った防災情報を Discord に届ける防災 Bot。情�
 
 | コマンド | 内容 | 備考 |
 |---|---|---|
-| `/subscribe` | このチャンネルで種別ごとに通知を切り替える | 種別ごとのサブコマンド（全28種別、カテゴリ別グループ earthquake / tsunami / weather / water / infrastructure）。地震は最小震度も指定可能。状態確認は `/subscribe list`。コマンド名・サブコマンドグループ名は英語、説明文と応答は日本語で、応答は実行した人だけに表示される。要「チャンネルの管理」権限 |
+| `/subscribe` | このチャンネルで種別ごとに通知を切り替える | 種別ごとのサブコマンド（全28種別、カテゴリ別グループ earthquake / tsunami / weather / water / infrastructure）。地震は最小震度も指定可能。状態確認は `/subscribe list`。重大情報のロールメンションは `/subscribe mention`（既定 OFF）、警報音つき動画の可否は `/subscribe alert-video`。コマンド名・サブコマンドグループ名は英語、説明文と応答は日本語で、応答は実行した人だけに表示される。要「チャンネルの管理」権限 |
 | `/unsubscribe` | このチャンネルの通知を止める | コマンド名は英語、説明文と応答は日本語で、応答は実行した人だけに表示される。要「チャンネルの管理」権限 |
 | `/status` | ATLAS との接続状態と、このチャンネルの購読状態を表示する | マスターデータ（ハブが配信するデータセット）の件数一覧つき（実行時に索引を取り直して表示） |
 | `/quake` | 最新の地震情報を表示する | ATLAS REST から取得 |
@@ -41,6 +41,8 @@ ATLASから受け取った防災情報を Discord に届ける防災 Bot。情�
 | `ATLASBOT_DRY_RUN` | 任意 | `1` で opt-in より優先して送信を抑制 |
 | `LOG_LEVEL` | 任意 | `debug` / `info` / `warn` / `error`（既定 `info`） |
 | `ATLASBOT_ASSETS_DIR` | 任意 | 地図素材の配置先上書き（[docs/assets.md](docs/assets.md)） |
+| `ATLASBOT_ALERT_VIDEO_ENABLED` | 任意 | 警報音つき動画の追随投稿の明示 opt-in（既定 OFF。生成には ffmpeg が必要） |
+| `ATLASBOT_FFMPEG_PATH` | 任意 | ffmpeg の実行ファイルの上書き |
 
 実トークンは `.env`（`.env.example` を参照）で管理し、リポジトリには含めない。
 

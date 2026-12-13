@@ -79,7 +79,7 @@ and storage format — is documented in [DESIGN.md](DESIGN.md)
 
 | Command | Description | Notes |
 |---|---|---|
-| `/subscribe` | Toggle notifications per kind in this channel | One subcommand per kind (all 28 kinds), grouped by category (`earthquake` / `tsunami` / `weather` / `water` / `infrastructure`); the quake subcommand also takes the minimum intensity. `/subscribe list` shows the current per-kind state. Command and subcommand group names are English; descriptions and replies are in Japanese, and all replies are ephemeral (visible only to the invoker). Requires the Manage Channel permission |
+| `/subscribe` | Toggle notifications per kind in this channel | One subcommand per kind (all 28 kinds), grouped by category (`earthquake` / `tsunami` / `weather` / `water` / `infrastructure`); the quake subcommand also takes the minimum intensity. `/subscribe list` shows the current per-kind state; `/subscribe mention` configures an opt-in role mention for major alerts (EEW warnings, intensity 5- or above, tsunami warnings), and `/subscribe alert-video` toggles the alert-tone video follow-up. Command and subcommand group names are English; descriptions and replies are in Japanese, and all replies are ephemeral (visible only to the invoker). Requires the Manage Channel permission |
 | `/unsubscribe` | Stop notifications in this channel | The command name is English; the description and replies are in Japanese, and replies are ephemeral (visible only to the invoker). Requires the Manage Channel permission |
 | `/status` | Show the ATLAS connection state and this channel's subscription | Includes the counts of 12 master datasets (a fixed subset of the 67 datasets the hub serves; the index is re-fetched at invocation) |
 | `/quake` | Show the latest earthquake information | Fetched from the ATLAS REST API |
@@ -134,6 +134,8 @@ posted until `ATLASBOT_DELIVERY_ENABLED=1` is set explicitly.
 | `ATLASBOT_DRY_RUN` | No | `1` forces dry-run even when delivery is enabled |
 | `LOG_LEVEL` | No | `debug` / `info` / `warn` / `error` (default `info`) |
 | `ATLASBOT_ASSETS_DIR` | No | Override for the map-assets directory (see [docs/assets.md](docs/assets.md)) |
+| `ATLASBOT_ALERT_VIDEO_ENABLED` | No | Explicit opt-in for the alert-tone video follow-up on major alerts (default off; requires ffmpeg) |
+| `ATLASBOT_FFMPEG_PATH` | No | Override for the ffmpeg executable path |
 
 Real tokens live only in `.env`, which is git-ignored. Never commit them.
 

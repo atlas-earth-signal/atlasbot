@@ -56,7 +56,7 @@ test('/subscribe 定義: 5グループ＋list サブコマンドで、全28種�
   );
   assert.deepEqual(
     plains.map(o => o.name),
-    ['list'],
+    ['list', 'mention', 'alert-video'],
   );
   const seen: string[] = [];
   for (const group of groups) {

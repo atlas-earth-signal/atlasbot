@@ -19,6 +19,7 @@ import {
   type MasterData,
 } from '../domain/master.js';
 import {MapService} from '../render/maps/service.js';
+import {createAlertVideoProvider} from '../render/alert-video.js';
 import {AtlasCardImageProvider} from '../render/atlas-card.js';
 import {DailySummaryScheduler, summaryStatePath} from './summary.js';
 import {dedupeStatePath} from '../domain/atlas/dedupe.js';
@@ -75,14 +76,15 @@ export async function runJaBot(config: Config): Promise<() => void> {
     }
     return channel as TextChannel;
   };
-  const toFiles = (message: OutgoingMessage) =>
-    message.attachment
-      ? [
-          new AttachmentBuilder(message.attachment.data, {
-            name: message.attachment.name,
-          }),
-        ]
+  const toFiles = (message: OutgoingMessage) => {
+    const attachments = [
+      ...(message.attachment ? [message.attachment] : []),
+      ...(message.attachments ?? []),
+    ];
+    return attachments.length > 0
+      ? attachments.map(a => new AttachmentBuilder(a.data, {name: a.name}))
       : undefined;
+  };
 
   const sender: ChannelSender = {
     async send(
@@ -91,8 +93,14 @@ export async function runJaBot(config: Config): Promise<() => void> {
     ): Promise<string | null> {
       const channel = await fetchSendableChannel(channelId);
       const sent = await channel.send({
+        content: message.content,
         embeds: [message.embed],
         files: toFiles(message),
+        // ------- メンションは指定ロールだけに限定する。 -----------
+        // 指定が無い投稿では一切メンションしない（誤メンション防止）
+        allowedMentions: message.mentionRoleId
+          ? {parse: [], roles: [message.mentionRoleId]}
+          : {parse: []},
       });
       return sent.id;
     },
@@ -110,9 +118,11 @@ export async function runJaBot(config: Config): Promise<() => void> {
       // 古い添付がそのまま残るため、添付が無い報では attachments: [] を
       // 明示して古い地図を消す
       await target.edit({
+        // ------- 編集では本文を変えず、再メンションもしない。 -----------
         embeds: [message.embed],
         files,
         attachments: files ? undefined : [],
+        allowedMentions: {parse: []},
       });
     },
   };
@@ -184,6 +194,15 @@ export async function runJaBot(config: Config): Promise<() => void> {
     undefined,
     undefined,
     dedupeStatePath(config.subscriptionsFile),
+    // ------- 警報音つき動画は明示 opt-in の場合だけ生成器を渡す。 -----------
+    config.alertVideoEnabled
+      ? {
+          alertVideo: createAlertVideoProvider({
+            ffmpegPath: config.ffmpegPath ?? undefined,
+            log: createLogger('notify'),
+          }),
+        }
+      : {},
   );
 
   const summary = new DailySummaryScheduler({
@@ -212,6 +231,7 @@ export async function runJaBot(config: Config): Promise<() => void> {
     sender: gatedSender,
     maps: cardImages,
     log: commandLog,
+    alertVideoEnabled: config.alertVideoEnabled,
   };
 
   // 🔒 専用モードでは、対象ギルド以外へ招待されても即退出する

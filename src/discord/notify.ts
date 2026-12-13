@@ -1,20 +1,36 @@
 // ==========================================
 // 📡 通知の調停（イベントから Embed・送信へ）
 // ==========================================
-import type {EmbedBuilder} from 'discord.js';
+import {EmbedBuilder} from 'discord.js';
 import type {
   AtlasEventBase,
   EewEvent,
   NotifiableEvent,
   QuakeEvent,
+  PowerOutageMunicipality,
   RiverEvent,
   RoadClosureEvent,
   TrafficAnomalyEvent,
+  WarningEvent,
 } from '../domain/types.js';
-import type {MapProvider, OutgoingAttachment} from '../domain/ports.js';
+import type {
+  AlertVideoProvider,
+  MapProvider,
+  OutgoingAttachment,
+} from '../domain/ports.js';
+import {mentionContent, mentionRoleFor} from '../domain/mention.js';
+import {
+  alertVideoSeriesKey,
+  isAlertVideoTarget,
+} from '../domain/alert-video.js';
+import {diffPowerOutageMunicipalities} from '../domain/power-outage-diff.js';
 import {eventIdentity, isNotifiableEvent} from '../domain/types.js';
 import {DedupeTracker} from '../domain/atlas/dedupe.js';
-import {SubscriptionStore, type Subscription} from '../domain/store.js';
+import {
+  SubscriptionStore,
+  alertVideoEnabled,
+  type Subscription,
+} from '../domain/store.js';
 import {describeError} from '../platform/log.js';
 import {formatPostLog} from '../domain/post-log.js';
 import {
@@ -83,6 +99,11 @@ import {
   buildTrafficAnomalyBatchEmbed,
 } from './embeds/traffic-anomaly.js';
 import type {PowerOutageEvent} from '../domain/types.js';
+import {
+  buildWarningPrefectureEmbed,
+  buildWarningPrefectureReleasedEmbed,
+  warningPrefectureKey,
+} from './embeds/warning-prefecture.js';
 
 // 🔄 イベントを Embed に変換する（全28種別）。
 // warning は発表/切替の区別をタイトルに反映するため change を受ける
@@ -178,6 +199,23 @@ export interface OutgoingMessage {
   embed: EmbedBuilder;
   // 📦 添付ファイル（任意）
   attachment?: OutgoingAttachment;
+  // ------- 本文（任意）。ロールメンション時にだけ使う。 -----------
+  content?: string;
+  // ------- メンションするロール ID（任意）。 -----------
+  // 送信境界は allowedMentions をこのロールだけに限定する。
+  // 編集では付けない（再メンション防止）
+  mentionRoleId?: string;
+  // ------- 追加の添付ファイル（任意）。 -----------
+  attachments?: OutgoingAttachment[];
+}
+
+// ------- メンションを外したメッセージ（編集用）。 -----------
+// 編集で再メンションしないよう、本文とロール指定を取り除く
+function withoutMention(message: OutgoingMessage): OutgoingMessage {
+  if (message.mentionRoleId === undefined && message.content === undefined) {
+    return message;
+  }
+  return {...message, content: undefined, mentionRoleId: undefined};
 }
 
 // 📡 Discord への送信境界。テストではフェイクに差し替える
@@ -245,6 +283,8 @@ export class Notifier {
       done: boolean;
       at: number;
       key: string;
+      // ------- この系列で既にメンション済みか。 -----------
+      mentioned: boolean;
     }
   >();
   // ✏️ 地震の系列ごとに「そのチャンネルで表示中の投稿」を覚える表。
@@ -265,7 +305,14 @@ export class Notifier {
   // 新規投稿になる
   private readonly quakeMessages = new Map<
     string,
-    {messageId: string; maxScale: number; detailApplied: boolean; at: number}
+    {
+      messageId: string;
+      maxScale: number;
+      detailApplied: boolean;
+      at: number;
+      // ------- この系列で既にメンション済みか。 -----------
+      mentioned: boolean;
+    }
   >();
   // 🌊 河川の集約バッチ。水系名をキーに、窓（既定60秒）内に届いた
   // 悪化イベントを観測所コード単位で保持する（同じ観測所は最も
@@ -308,6 +355,36 @@ export class Notifier {
       timer: ReturnType<typeof setTimeout> | null;
     }
   >();
+  // ------- 気象警報の都道府県単位の集約状態。 -----------
+  // 都道府県名 -> 区域の同一性 -> 現在発表中の区域イベント。
+  // 再生分からも構築し、更新はチャンネルごとの既存メッセージを
+  // 編集して反映する（新規投稿の抑制）
+  private readonly warningAreas = new Map<string, Map<string, WarningEvent>>();
+  // ------- 都道府県単位の警報メッセージの記録。 -----------
+  // キーは `${channelId}\n${都道府県名}`
+  private readonly warningMessages = new Map<
+    string,
+    {messageId: string; at: number}
+  >();
+  // ------- 停電の前回投稿分の市区町村（バッジ判定用）。 -----------
+  // キーはイベントの同一性。抑制された縮小・同戸数変化では更新せず、
+  // 読者から見た「前回投稿との差分」を保つ。再生分では最後の状態を
+  // 基準として取り込む
+  private readonly powerOutagePrev = new Map<
+    string,
+    PowerOutageMunicipality[]
+  >();
+  // ------- 津波でメンション済みのグレード（チャンネル＋同一性）。 -----------
+  // 同じグレードの続報では再メンションせず、格上げ時だけ改めて
+  // メンションする
+  private readonly tsunamiMentioned = new Map<
+    string,
+    {rank: number; at: number}
+  >();
+  // ------- 警報音つき動画を投稿済みの系列（チャンネル＋系列キー）。 -----------
+  private readonly alertVideoSent = new Map<string, number>();
+  // ------- 警報音つき動画の生成器（未注入・無効時は undefined）。 -----------
+  private readonly alertVideo?: AlertVideoProvider;
   // 🌊 河川・ダムの通知量抑制ポリシー（state.ts。環境変数で上書き可）
   private readonly policy: RiverDamPolicy;
   // 🌦️ 洪水予報・気象情報の通知量抑制ポリシー（state.ts。同上）
@@ -338,7 +415,10 @@ export class Notifier {
     trafficPolicy: TrafficAnomalyPolicy = trafficAnomalyPolicyFromEnv(),
     // 💾 重複排除の状態ファイル（未指定ならメモリのみ。ハブ側の仕様）
     dedupeFile?: string,
+    // ------- 追加オプション（警報音つき動画の生成器）。 -----------
+    options: {alertVideo?: AlertVideoProvider} = {},
   ) {
+    this.alertVideo = options.alertVideo;
     this.dedupe = new DedupeTracker(
       5000,
       dedupeFile ? {filePath: dedupeFile, log: log ?? (() => {})} : undefined,
@@ -457,10 +537,17 @@ export class Notifier {
     const decision = this.track(event, opts.replay);
     if (opts.replay) {
       this.dedupe.mark(event);
+      this.observeReplay(event);
       return;
     }
     if (!this.dedupe.shouldNotify(event)) return;
     this.dedupe.mark(event);
+    // ------- 気象警報は都道府県単位で既存メッセージを編集する。 -----------
+    // 解除・抑制の判定も含めてここで捌き、集約できない場合だけ
+    // 従来経路へ倒す
+    if (event.kind === 'warning') {
+      if (await this.deliverWarningPrefecture(event, decision)) return;
+    }
     if (decision.type === 'skip') return;
     if (decision.type === 'all-released') {
       const kind = event.kind as
@@ -498,7 +585,17 @@ export class Notifier {
     }
     const targets = this.store.targetsFor(event);
     if (targets.length === 0) return;
-    const embed = buildNotificationEmbed(event, decision.change);
+    // ------- 停電は前回投稿との差分バッジつきで組み立てる。 -----------
+    const embed =
+      event.kind === 'power-outage'
+        ? buildPowerOutageEmbed(
+            event,
+            diffPowerOutageMunicipalities(
+              this.powerOutagePrev.get(eventIdentity(event)) ?? null,
+              event.municipalities ?? [],
+            ),
+          )
+        : buildNotificationEmbed(event, decision.change);
     let attachment: OutgoingAttachment | undefined;
     if (this.maps) {
       try {
@@ -513,31 +610,289 @@ export class Notifier {
     // 📬 新規投稿が成功したチャンネル数を数え、イベントごとに
     // 1行だけ投稿記録を残す（編集は数えない。配信時間の実測用）
     let postedChannels = 0;
+    // ------- 本体が届いたチャンネル（動画の追随先の判定用）。 -----------
+    const deliveredChannelIds = new Set<string>();
     for (const sub of targets) {
+      const message = this.withMention({embed, attachment}, sub, event);
       if (event.kind === 'eew') {
-        if (
-          (await this.deliverEew(sub.channelId, event, {embed, attachment})) ===
-          'posted'
-        ) {
-          postedChannels++;
+        const result = await this.deliverEew(sub.channelId, event, message);
+        if (result === 'posted') postedChannels++;
+        if (result === 'posted' || result === 'edited') {
+          deliveredChannelIds.add(sub.channelId);
         }
       } else if (event.kind === 'quake') {
-        if (
-          (await this.deliverQuake(sub.channelId, event, {
-            embed,
-            attachment,
-          })) === 'posted'
-        ) {
-          postedChannels++;
+        const result = await this.deliverQuake(sub.channelId, event, message);
+        if (result === 'posted') postedChannels++;
+        if (result === 'posted' || result === 'edited') {
+          deliveredChannelIds.add(sub.channelId);
         }
-      } else {
-        if (await this.trySend(sub.channelId, {embed, attachment}))
-          postedChannels++;
+      } else if (await this.trySend(sub.channelId, message)) {
+        postedChannels++;
+        deliveredChannelIds.add(sub.channelId);
+        this.recordTsunamiMention(sub.channelId, event, message);
       }
     }
     if (postedChannels > 0) {
       this.log(formatPostLog(event, postedChannels, this.now()));
     }
+    // ------- 停電の差分基準は投稿できた場合だけ進める。 -----------
+    if (event.kind === 'power-outage' && postedChannels > 0) {
+      if (event.status === 'recovered') {
+        this.powerOutagePrev.delete(eventIdentity(event));
+      } else {
+        this.powerOutagePrev.set(
+          eventIdentity(event),
+          (event.municipalities ?? []).map(m => ({...m})),
+        );
+      }
+    }
+    // ------- 警報音つき動画は本体の後に追随投稿する。 -----------
+    // 文章とカードの配信を動画生成で遅らせないため、生成はここで
+    // 初めて行い、失敗しても本体には影響しない
+    await this.deliverAlertVideo(
+      event,
+      targets,
+      deliveredChannelIds,
+      attachment,
+    );
+  }
+
+  // ------- 再生分から集約状態だけを構築する。 -----------
+  // 警報の区域集合・停電の差分基準・津波のメンション済み・動画の
+  // 投稿済みを取り込み、再起動直後の更新で再メンションや動画の
+  // 再投稿をしないようにする
+  private observeReplay(event: NotifiableEvent): void {
+    if (event.kind === 'warning') {
+      const pref = warningPrefectureKey(event);
+      if (pref === null) return;
+      let areas = this.warningAreas.get(pref);
+      if (!areas) {
+        areas = new Map();
+        this.warningAreas.set(pref, areas);
+      }
+      if (event.released) areas.delete(eventIdentity(event));
+      else areas.set(eventIdentity(event), event);
+      return;
+    }
+    if (event.kind === 'power-outage') {
+      if (event.status === 'recovered') {
+        this.powerOutagePrev.delete(eventIdentity(event));
+      } else {
+        this.powerOutagePrev.set(
+          eventIdentity(event),
+          (event.municipalities ?? []).map(m => ({...m})),
+        );
+      }
+      return;
+    }
+    if (event.kind === 'tsunami' && isAlertVideoTarget(event)) {
+      for (const sub of this.store.targetsFor(event)) {
+        this.tsunamiMentioned.set(`${sub.channelId}\n${eventIdentity(event)}`, {
+          rank: tsunamiGradeRank(event.grade),
+          at: this.now(),
+        });
+      }
+    }
+    if (isAlertVideoTarget(event)) {
+      const series = alertVideoSeriesKey(event);
+      for (const sub of this.store.targetsFor(event)) {
+        this.alertVideoSent.set(`${sub.channelId}\n${series}`, this.now());
+      }
+    }
+  }
+
+  // ------- 購読設定に応じたメンションを付ける。 -----------
+  // 条件に当たらない・設定が無い場合はそのまま返す。津波は同じ
+  // グレードでメンション済みなら付けない（格上げ時だけ付ける）
+  private withMention(
+    message: OutgoingMessage,
+    sub: Subscription,
+    event: NotifiableEvent,
+  ): OutgoingMessage {
+    const roleId = mentionRoleFor(sub.mention, event);
+    if (roleId === null) return message;
+    if (event.kind === 'tsunami') {
+      const recorded = this.tsunamiMentioned.get(
+        `${sub.channelId}\n${eventIdentity(event)}`,
+      );
+      if (recorded && recorded.rank >= tsunamiGradeRank(event.grade)) {
+        return message;
+      }
+    }
+    return {...message, content: mentionContent(roleId), mentionRoleId: roleId};
+  }
+
+  // ------- 津波のメンション済みを記録する（投稿成功後）。 -----------
+  private recordTsunamiMention(
+    channelId: string,
+    event: NotifiableEvent,
+    message: OutgoingMessage,
+  ): void {
+    if (event.kind !== 'tsunami' || message.mentionRoleId === undefined) {
+      return;
+    }
+    this.sweepMentionRecords();
+    this.tsunamiMentioned.set(`${channelId}\n${eventIdentity(event)}`, {
+      rank: tsunamiGradeRank(event.grade),
+      at: this.now(),
+    });
+  }
+
+  // ------- メンション・動画の記録の間引き（72時間）。 -----------
+  private sweepMentionRecords(): void {
+    const cutoff = this.now() - 72 * 60 * 60 * 1000;
+    for (const [key, entry] of this.tsunamiMentioned) {
+      if (entry.at < cutoff) this.tsunamiMentioned.delete(key);
+    }
+    for (const [key, at] of this.alertVideoSent) {
+      if (at < cutoff) this.alertVideoSent.delete(key);
+    }
+  }
+
+  // ------- 警報音つき動画の追随投稿。 -----------
+  // 重大情報の系列ごとにチャンネル単位で1回だけ投稿する。生成は
+  // 全チャンネル分を1回で済ませ、失敗時は通常投稿だけになる
+  private async deliverAlertVideo(
+    event: NotifiableEvent,
+    targets: Subscription[],
+    deliveredChannelIds: ReadonlySet<string>,
+    card: OutgoingAttachment | undefined,
+  ): Promise<void> {
+    if (!this.alertVideo || !isAlertVideoTarget(event)) return;
+    this.sweepMentionRecords();
+    const series = alertVideoSeriesKey(event);
+    const channels = targets.filter(
+      sub =>
+        deliveredChannelIds.has(sub.channelId) &&
+        alertVideoEnabled(sub) &&
+        !this.alertVideoSent.has(`${sub.channelId}\n${series}`),
+    );
+    if (channels.length === 0) return;
+    let video: OutgoingAttachment | null = null;
+    try {
+      video = await this.alertVideo.generate(event, card);
+    } catch (err) {
+      this.log(
+        `警報音つき動画の生成に失敗しました (kind=${event.kind}): ${describeError(err)}`,
+      );
+    }
+    if (!video) return;
+    const embed = new EmbedBuilder()
+      .setTitle('警報音つき動画')
+      .setColor(0xd32f2f)
+      .setDescription(
+        '重大情報のため、警報音つきの動画を添付します。音量に注意してください。',
+      );
+    for (const sub of channels) {
+      // ------- 動画では再メンションしない。 -----------
+      if (await this.trySend(sub.channelId, {embed, attachment: video})) {
+        this.alertVideoSent.set(`${sub.channelId}\n${series}`, this.now());
+      }
+    }
+  }
+
+  // ------- 気象警報を都道府県単位で届ける。 -----------
+  // 同一都道府県の更新は既存メッセージを編集し、新規投稿を抑制する。
+  // 解除時は残りの区域、または全解除の旨を編集反映する。集約
+  // できない（都道府県不明）場合と、編集対象が無く全解除のまとめ
+  // 通知へ倒すべき場合だけ false を返す
+  private async deliverWarningPrefecture(
+    event: WarningEvent,
+    decision: TrackDecision,
+  ): Promise<boolean> {
+    const pref = warningPrefectureKey(event);
+    if (pref === null) return false;
+    let areas = this.warningAreas.get(pref);
+    if (!areas) {
+      areas = new Map();
+      this.warningAreas.set(pref, areas);
+    }
+    if (event.released) areas.delete(eventIdentity(event));
+    else areas.set(eventIdentity(event), event);
+    // ------- 解除は判定が skip でも編集反映する。 -----------
+    if (decision.type === 'skip' && !event.released) return true;
+    const targets = this.store.targetsFor(event);
+    if (event.released) {
+      let editedAny = false;
+      for (const sub of targets) {
+        const key = `${sub.channelId}\n${pref}`;
+        const record = this.warningMessages.get(key);
+        if (!record) continue;
+        const embed =
+          areas.size > 0
+            ? buildWarningPrefectureEmbed(pref, [...areas.values()], 'change')
+            : buildWarningPrefectureReleasedEmbed(pref);
+        try {
+          await this.sender.edit(sub.channelId, record.messageId, {embed});
+          editedAny = true;
+          record.at = this.now();
+          if (areas.size === 0) this.warningMessages.delete(key);
+        } catch (err) {
+          this.log(
+            `気象警報のメッセージ編集に失敗しました (channel=${sub.channelId}): ${describeError(err)}`,
+          );
+          this.warningMessages.delete(key);
+        }
+      }
+      if (areas.size === 0) this.warningAreas.delete(pref);
+      // ------- 編集対象が無い全解除だけまとめ通知へ倒す。 -----------
+      return editedAny || decision.type !== 'all-released';
+    }
+    if (decision.type !== 'notify' || targets.length === 0) return true;
+    const embed = buildWarningPrefectureEmbed(
+      pref,
+      [...areas.values()],
+      decision.change,
+    );
+    let attachment: OutgoingAttachment | undefined;
+    if (this.maps) {
+      try {
+        attachment = (await this.maps.generate(event)) ?? undefined;
+      } catch (err) {
+        this.log(
+          `地図の生成に失敗しました (kind=warning): ${describeError(err)}`,
+        );
+      }
+      if (attachment) embed.setImage(`attachment://${attachment.name}`);
+    }
+    let postedChannels = 0;
+    for (const sub of targets) {
+      const key = `${sub.channelId}\n${pref}`;
+      const record = this.warningMessages.get(key);
+      if (record) {
+        try {
+          await this.sender.edit(sub.channelId, record.messageId, {
+            embed,
+            attachment,
+          });
+          record.at = this.now();
+          continue;
+        } catch (err) {
+          this.log(
+            `気象警報のメッセージ編集に失敗しました (channel=${sub.channelId}): ${describeError(err)} — 新規投稿に切り替えます`,
+          );
+          this.warningMessages.delete(key);
+        }
+      }
+      try {
+        const messageId = await this.sender.send(sub.channelId, {
+          embed,
+          attachment,
+        });
+        postedChannels++;
+        if (messageId !== null) {
+          this.warningMessages.set(key, {messageId, at: this.now()});
+        }
+      } catch (err) {
+        this.log(
+          `通知の送信に失敗しました (channel=${sub.channelId}): ${describeError(err)}`,
+        );
+      }
+    }
+    if (postedChannels > 0) {
+      this.log(formatPostLog(event, postedChannels, this.now()));
+    }
+    return true;
   }
 
   private async trySend(
@@ -814,21 +1169,32 @@ export class Notifier {
       const duplicateDone =
         serial === null && existing.done && done && !sameRow;
       if (stale || duplicateDone) return 'suppressed';
-      try {
-        await this.sender.edit(channelId, existing.messageId, message);
-        existing.serial =
-          serial === null
-            ? existing.serial
-            : Math.max(existing.serial ?? serial, serial);
-        existing.done = existing.done || done;
-        existing.key = event.key;
-        existing.at = this.now();
-        return 'edited';
-      } catch (err) {
-        this.log(
-          `EEW のメッセージ編集に失敗しました (channel=${channelId}): ${describeError(err)} — 新規投稿に切り替えます`,
-        );
-        // 📌 このまま新規投稿にフォールバックする
+      // ------- 警報への格上げで初めてメンション対象になった場合は、 -----------
+      // 編集では通知が飛ばないため新規投稿に切り替える。メンション
+      // 済みの系列の続報は編集で再メンションしない
+      if (message.mentionRoleId !== undefined && !existing.mentioned) {
+        // このまま下の新規投稿へ進む
+      } else {
+        try {
+          await this.sender.edit(
+            channelId,
+            existing.messageId,
+            withoutMention(message),
+          );
+          existing.serial =
+            serial === null
+              ? existing.serial
+              : Math.max(existing.serial ?? serial, serial);
+          existing.done = existing.done || done;
+          existing.key = event.key;
+          existing.at = this.now();
+          return 'edited';
+        } catch (err) {
+          this.log(
+            `EEW のメッセージ編集に失敗しました (channel=${channelId}): ${describeError(err)} — 新規投稿に切り替えます`,
+          );
+          // 📌 このまま新規投稿にフォールバックする
+        }
       }
     }
     let messageId: string | null = null;
@@ -855,6 +1221,8 @@ export class Notifier {
         done,
         at: this.now(),
         key: event.key,
+        mentioned:
+          (existing?.mentioned ?? false) || message.mentionRoleId !== undefined,
       });
     }
     return 'posted';
@@ -898,7 +1266,12 @@ export class Notifier {
     // 丸ごと抑える。詳細の再送・同程度の続報でチャンネルに同じ地震
     // が積み上がるのを防ぐための抑制で、日常の配信をログに残さない
     // 既存の作法に合わせ、抑制自体はログに出さない
-    if (existing?.detailApplied && event.maxScale <= existing.maxScale) {
+    if (
+      existing?.detailApplied &&
+      event.maxScale <= existing.maxScale &&
+      // ------- 未メンションで条件に当たった更新は抑制しない。 -----------
+      !(message.mentionRoleId !== undefined && !existing.mentioned)
+    ) {
       return 'suppressed';
     }
     // 📌 続報（震源情報 Destination と詳細報）が「そのチャンネルで
@@ -914,10 +1287,16 @@ export class Notifier {
     if (
       existing &&
       (isQuakeDetailStage(event) || isDestinationStage) &&
-      (existing.maxScale <= 0 || event.maxScale <= existing.maxScale)
+      (existing.maxScale <= 0 || event.maxScale <= existing.maxScale) &&
+      // ------- 初めてメンション対象になった場合は新規投稿にする。 -----------
+      !(message.mentionRoleId !== undefined && !existing.mentioned)
     ) {
       try {
-        await this.sender.edit(channelId, existing.messageId, message);
+        await this.sender.edit(
+          channelId,
+          existing.messageId,
+          withoutMention(message),
+        );
         // 📌 詳細を適用したら記録は破棄せず「詳細適用済み」として
         // 残す。基準の最大震度は、編集後の投稿が表示している最大
         // 震度に置き換える（震源情報で不明な場合は従来値を保つ）。
@@ -927,6 +1306,7 @@ export class Notifier {
           maxScale: Math.max(existing.maxScale, event.maxScale),
           detailApplied: isQuakeDetailStage(event),
           at: this.now(),
+          mentioned: existing.mentioned,
         });
         return 'edited';
       } catch (err) {
@@ -965,6 +1345,8 @@ export class Notifier {
         maxScale: event.maxScale,
         detailApplied: isQuakeDetailStage(event) || event.foreign,
         at: this.now(),
+        mentioned:
+          (existing?.mentioned ?? false) || message.mentionRoleId !== undefined,
       });
     }
     return 'posted';
@@ -996,4 +1378,11 @@ export function quakeSeriesKey(event: Pick<QuakeEvent, 'key' | 'id'>): string {
   if (typeof event.id === 'string' && event.id !== '') return event.id;
   const i = event.key.lastIndexOf('|');
   return i > 0 ? event.key.slice(0, i) : event.key;
+}
+
+// ------- 津波グレードの順位（メンションの格上げ判定用）。 -----------
+function tsunamiGradeRank(grade: string): number {
+  if (grade === 'MajorWarning') return 2;
+  if (grade === 'Warning') return 1;
+  return 0;
 }

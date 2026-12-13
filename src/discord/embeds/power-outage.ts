@@ -17,6 +17,10 @@ import {
   powerOutageColor,
   powerOutageTotalLabel,
 } from '../../domain/presentation/power-outage.js';
+import {
+  powerOutageDiffLines,
+  type PowerOutageDiffEntry,
+} from '../../domain/power-outage-diff.js';
 
 export const POWER_OUTAGE_MUNICIPALITY_LIMIT = 15;
 
@@ -30,7 +34,13 @@ export function powerOutageMunicipalityLines(
     .map(m => (m.householdsLabel ? `${m.name}: ${m.householdsLabel}` : m.name));
 }
 
-export function buildPowerOutageEmbed(e: PowerOutageEvent): EmbedBuilder {
+// ------- 停電 Embed の構築 -----------
+// diff は前回投稿との市区町村別差分（新たに / 増加 / 継続 / 復旧）。
+// 渡された場合だけバッジつきで表示し、渡されなければ従来表示になる
+export function buildPowerOutageEmbed(
+  e: PowerOutageEvent,
+  diff?: readonly PowerOutageDiffEntry[],
+): EmbedBuilder {
   const recovered = e.status === 'recovered';
   const pref = knownDisplayName(e.prefName);
   const utility = knownDisplayName(e.utilityName);
@@ -44,6 +54,18 @@ export function buildPowerOutageEmbed(e: PowerOutageEvent): EmbedBuilder {
   if (pref) embed.addFields({name: '都道府県', value: pref, inline: true});
   if (recovered) {
     embed.setDescription('県内の停電は復旧しました。');
+    // ------- 復旧した市区町村もバッジで示す。 -----------
+    if (diff && diff.length > 0) {
+      const lines = powerOutageDiffLines(diff, POWER_OUTAGE_MUNICIPALITY_LIMIT);
+      const rest = diff.length - lines.length;
+      embed.addFields({
+        name: `復旧した市区町村（${diff.length}件）`,
+        value: truncateText(
+          lines.join('\n') + (rest > 0 ? `\nほか${rest}市区町村` : ''),
+          1024,
+        ),
+      });
+    }
   } else {
     const totalLabel = powerOutageTotalLabel(e);
     if (totalLabel) {
@@ -53,14 +75,26 @@ export function buildPowerOutageEmbed(e: PowerOutageEvent): EmbedBuilder {
         inline: true,
       });
     }
-    const lines = powerOutageMunicipalityLines(e);
-    if (lines.length > 0) {
-      const rest = (e.municipalities?.length ?? 0) - lines.length;
+    if (diff && diff.length > 0) {
+      // ------- バッジつき一覧（復旧分も末尾に含む）。 -----------
+      const lines = powerOutageDiffLines(diff, POWER_OUTAGE_MUNICIPALITY_LIMIT);
+      const rest = diff.length - lines.length;
       const body = lines.join('\n') + (rest > 0 ? `\nほか${rest}市区町村` : '');
       embed.addFields({
-        name: `停電中の市区町村（${e.municipalities.length}件）`,
+        name: `市区町村別の状況（停電中${e.municipalities.length}件）`,
         value: truncateText(body, 1024),
       });
+    } else {
+      const lines = powerOutageMunicipalityLines(e);
+      if (lines.length > 0) {
+        const rest = (e.municipalities?.length ?? 0) - lines.length;
+        const body =
+          lines.join('\n') + (rest > 0 ? `\nほか${rest}市区町村` : '');
+        embed.addFields({
+          name: `停電中の市区町村（${e.municipalities.length}件）`,
+          value: truncateText(body, 1024),
+        });
+      }
     }
   }
   if (e.reportedAt) {
