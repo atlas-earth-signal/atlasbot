@@ -19,6 +19,7 @@ import {
   type MasterData,
 } from '../domain/master.js';
 import {MapService} from '../render/maps/service.js';
+import {AtlasCardImageProvider} from '../render/atlas-card.js';
 import {DailySummaryScheduler, summaryStatePath} from './summary.js';
 import {dedupeStatePath} from '../domain/atlas/dedupe.js';
 import {
@@ -161,11 +162,21 @@ export async function runJaBot(config: Config): Promise<() => void> {
     () => master,
     createLogger('notify'),
   );
+  /* ------------------
+     配信画像はATLAS速報カード形式を正とし、互換APIの画像口から
+     取得する。取得失敗時は自前地図へフォールバックする。
+     ------------------ */
+  const cardImages = new AtlasCardImageProvider({
+    baseUrl: config.atlasBaseUrl,
+    token: config.atlasToken,
+    fallback: mapService,
+    log: createLogger('notify'),
+  });
   notifier = new Notifier(
     store,
     gatedSender,
     createLogger('notify'),
-    mapService,
+    cardImages,
     undefined,
     undefined,
     undefined,
@@ -199,7 +210,7 @@ export async function runJaBot(config: Config): Promise<() => void> {
     getActiveCounts: () => notifier.state.activeCounts,
     // 📡 /test は実際のパイプライン（送信境界＋地図生成）を通す
     sender: gatedSender,
-    maps: mapService,
+    maps: cardImages,
     log: commandLog,
   };
 
