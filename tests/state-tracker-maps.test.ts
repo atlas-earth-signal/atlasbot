@@ -313,7 +313,7 @@ function makeNotifier(notifyKinds?: Record<string, boolean>): {
   };
 }
 
-test('Notifier: warning の発表は送り、個別解除は送らず、全解除で1件送る', async () => {
+test('Notifier: warning は都道府県単位で集約し、更新・解除は既存メッセージの編集で反映する', async () => {
   const {notifier, sent, cleanup} = makeNotifier();
   try {
     await notifier.handleEvent(warning({key: 'w-A'}), {replay: false});
@@ -321,6 +321,7 @@ test('Notifier: warning の発表は送り、個別解除は送らず、全解�
       warning({key: 'w-B', updatedAt: '2026-11-28T00:01:00.000Z'}),
       {replay: false},
     );
+    // ------- 同一都道府県の2区域目は新規投稿せず編集で集約する。 -----------
     assert.equal(sent.length, 2);
     await notifier.handleEvent(
       warning({
@@ -332,7 +333,8 @@ test('Notifier: warning の発表は送り、個別解除は送らず、全解�
       }),
       {replay: false},
     );
-    assert.equal(sent.length, 2);
+    // ------- 個別解除も編集で反映する（新規投稿は増えない）。 -----------
+    assert.equal(sent.length, 3);
     await notifier.handleEvent(
       warning({
         key: 'w-B',
@@ -343,7 +345,8 @@ test('Notifier: warning の発表は送り、個別解除は送らず、全解�
       }),
       {replay: false},
     );
-    assert.equal(sent.length, 3);
+    // ------- 全解除も編集で反映する。 -----------
+    assert.equal(sent.length, 4);
   } finally {
     cleanup();
   }

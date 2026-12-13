@@ -57,6 +57,8 @@ export interface ForecastDailyDeps {
   now?: () => Date;
   // 🕐 投稿済み日付の永続化先（任意。未指定ならメモリのみで通常動作）
   stateFile?: string;
+  /* ------- 投稿済み日付を永続化するか（dry-runではfalse） ----------- */
+  recordPosted?: boolean;
 }
 
 // ------------------------------------------
@@ -111,9 +113,10 @@ export class ForecastDailyScheduler {
     if (jstHour < FORECAST_DAILY_HOUR_JST) return;
     this.running = true;
     try {
-      await this.post();
+      const posted = await this.post();
+      if (!posted) return;
       this.lastPostedDate = today;
-      if (this.deps.stateFile) {
+      if (this.deps.stateFile && this.deps.recordPosted !== false) {
         try {
           saveLastPostedDate(this.deps.stateFile, today);
         } catch (err) {
@@ -129,11 +132,12 @@ export class ForecastDailyScheduler {
     }
   }
 
-  private async post(): Promise<void> {
+  private async post(): Promise<boolean> {
     const getForecast = this.deps.getForecast ?? getCapitalForecast;
     const buildImage = this.deps.buildImage ?? buildForecastTablePng;
     const targets = this.deps.store.targetsForForecastDaily();
     let posted = 0;
+    let sendAttempted = 0;
     for (const sub of targets) {
       const location = sub.forecastDaily?.location;
       if (!location) continue;
@@ -171,6 +175,7 @@ export class ForecastDailyScheduler {
             `天気日報の表画像の生成に失敗しました (channel=${sub.channelId}): ${describeError(err)}`,
           );
         }
+        sendAttempted++;
         await this.deps.sender.send(sub.channelId, {embed, attachment});
         posted++;
       } catch (err) {
@@ -182,5 +187,7 @@ export class ForecastDailyScheduler {
     this.log(
       `天気日報を投稿しました（${posted}/${targets.length} チャンネル）`,
     );
+    /* ------- 宛先があるのに1件も送れなければ次回に再試行する ----------- */
+    return sendAttempted === 0 || posted > 0;
   }
 }

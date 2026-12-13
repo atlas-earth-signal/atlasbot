@@ -48,6 +48,7 @@ import {
   type CapitalPoint,
 } from '../domain/forecast.js';
 import {buildForecastEmbed} from './embeds/forecast.js';
+import {sanitizeEmbed} from './embeds/common.js';
 import {
   FORECAST_TABLE_FILENAME,
   buildForecastTablePng,
@@ -108,7 +109,7 @@ const MIN_SCALE_CHOICES: {name: string; value: number}[] = [
 ];
 
 // 📝 種別オプションの表示名
-export const KIND_LABELS: Record<string, string> = {
+export const KIND_LABELS: Record<SubscribableKind, string> = {
   quake: '地震情報',
   eew: '緊急地震速報',
   tsunami: '津波情報',
@@ -742,7 +743,7 @@ async function handleStatus(
         value: masterCountLines(masterIndex).join('\n'),
       },
     );
-  await interaction.editReply({embeds: [embed]});
+  await interaction.editReply({embeds: [sanitizeEmbed(embed)]});
 }
 
 async function handleHelp(
@@ -1010,7 +1011,7 @@ async function handleMonitor(
     const kindCounts = Object.entries(status.counts ?? {})
       .filter(([k, v]) => k !== 'total' && typeof v === 'number' && v > 0)
       .sort((a, b) => b[1] - a[1])
-      .map(([k, v]) => `${KIND_LABELS[k] ?? k} ${v}`)
+      .map(([k, v]) => `${KIND_LABELS[k as SubscribableKind] ?? k} ${v}`)
       .join(' / ');
     if (kindCounts)
       embed.addFields({name: '種別ごとの保持件数', value: kindCounts});
@@ -1032,7 +1033,7 @@ async function handleMonitor(
     name: 'マスターデータ件数',
     value: masterCountLines(masterIndex).join(' / '),
   });
-  await interaction.editReply({embeds: [embed]});
+  await interaction.editReply({embeds: [sanitizeEmbed(embed)]});
 }
 
 async function handleStats(
@@ -1041,9 +1042,10 @@ async function handleStats(
 ): Promise<void> {
   await interaction.deferReply();
   try {
-    const events = (await ctx.atlas.getEvents({
+    /* ------- 1ページ分だけで集計して過少にならないよう全件辿る ----------- */
+    const events = (await ctx.atlas.getAllEvents({
       kind: 'quake',
-      limit: 1000,
+      limit: 200,
     })) as QuakeEvent[];
     const stats = aggregateQuakes(events);
     const embed = new EmbedBuilder()

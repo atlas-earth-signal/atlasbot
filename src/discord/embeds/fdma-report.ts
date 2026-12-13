@@ -20,7 +20,7 @@ import type {
   FdmaEvacuationRow,
   FdmaReportEvent,
 } from '../../domain/types.js';
-import {setEventTimestamp, truncateText} from './common.js';
+import {safeMarkdownLink, setEventTimestamp, truncateText} from './common.js';
 import {isoToJstLabel} from '../../domain/presentation/common.js';
 
 // 🚒 消防庁被害報の出典フッター
@@ -207,10 +207,8 @@ export function buildFdmaReportEmbed(e: FdmaReportEvent): EmbedBuilder {
   }
   // 🔗 原文 PDF（数値は速報値で訂正されうるため必ず添える）
   if (e.sourceUrl) {
-    embed.addFields({
-      name: '出典',
-      value: `[被害報 PDF（消防庁）](${e.sourceUrl})`,
-    });
+    const link = safeMarkdownLink('被害報 PDF（消防庁）', e.sourceUrl);
+    if (link) embed.addFields({name: '出典', value: link});
   }
   setEventTimestamp(embed, e.publishedAt);
   return embed;

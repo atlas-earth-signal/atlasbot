@@ -34,14 +34,16 @@ export function scaleRangeLabel(scale: number, scaleTo: number | null): string {
 
 // 📝 深さの表示。null は不明、0 は「ごく浅い」
 export function depthLabel(depthKm: number | null): string {
-  if (depthKm === null) return '不明';
+  if (depthKm === null || !Number.isFinite(depthKm) || depthKm < 0) {
+    return '不明';
+  }
   if (depthKm === 0) return 'ごく浅い';
   return `約${depthKm}km`;
 }
 
 // 📝 マグニチュードの表示。null は不明
 export function magnitudeLabel(magnitude: number | null): string {
-  if (magnitude === null) return '不明';
+  if (magnitude === null || !Number.isFinite(magnitude)) return '不明';
   return `M${magnitude.toFixed(1)}`;
 }
 

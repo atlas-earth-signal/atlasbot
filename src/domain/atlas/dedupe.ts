@@ -58,7 +58,18 @@ export class DedupeTracker {
 
   // 📦 通知済み（または再生で確認済み）として記録する
   mark(event: AtlasEventBase): void {
-    this.seen.set(eventIdentity(event), event.updatedAt);
+    const identity = eventIdentity(event);
+    const prev = this.seen.get(identity);
+    /* ------------------
+       古い版の再生で記録を巻き戻さない（巻き戻すと中間の版が
+       未見に戻って再投稿される）。あわせて挿入順を新しくし、
+       活発に更新される系列が古い記録として間引かれないように
+       する。
+       ------------------ */
+    const next =
+      prev !== undefined && prev > event.updatedAt ? prev : event.updatedAt;
+    this.seen.delete(identity);
+    this.seen.set(identity, next);
     this.trim();
     this.scheduleSave();
   }
@@ -92,7 +103,7 @@ export class DedupeTracker {
         entries?: unknown;
       };
       if (!Array.isArray(raw.entries)) return;
-      for (const pair of raw.entries) {
+      for (const pair of raw.entries.slice(-this.maxEntries * 2)) {
         if (
           Array.isArray(pair) &&
           typeof pair[0] === 'string' &&
@@ -139,6 +150,8 @@ export class DedupeTracker {
       );
       renameSync(tmp, this.filePath);
     } catch (err) {
+      /* ------- 保存失敗時は未保存のまま残し、次回に再試行する ----------- */
+      this.dirty = true;
       this.log(`重複排除の状態保存に失敗しました: ${describeError(err)}`);
     }
   }

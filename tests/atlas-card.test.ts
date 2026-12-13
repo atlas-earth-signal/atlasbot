@@ -7,8 +7,16 @@ import {AtlasCardImageProvider} from '../src/render/atlas-card.js';
 import type {MapProvider} from '../src/domain/ports.js';
 import type {NotifiableEvent} from '../src/domain/types.js';
 
-const PNG = Buffer.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01,
+/* ------- 署名・IHDR・IENDを持つ最小の完全なPNG ----------- */
+const PNG = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  Buffer.from([0x00, 0x00, 0x00, 0x0d]),
+  Buffer.from('IHDR', 'ascii'),
+  Buffer.alloc(13),
+  Buffer.alloc(4),
+  Buffer.from([
+    0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+  ]),
 ]);
 const fallback: MapProvider = {
   async generate() {

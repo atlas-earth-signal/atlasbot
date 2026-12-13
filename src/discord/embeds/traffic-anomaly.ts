@@ -16,7 +16,12 @@
 
 import {EmbedBuilder} from 'discord.js';
 import type {TrafficAnomalyEvent} from '../../domain/types.js';
-import {TRAFFIC_FOOTER, truncateText, setEventTimestamp} from './common.js';
+import {
+  TRAFFIC_FOOTER,
+  safeMarkdownLink,
+  truncateText,
+  setEventTimestamp,
+} from './common.js';
 import {isoToJstLabel} from '../../domain/presentation/common.js';
 import {
   trafficAnomalyDirectionLabel,
@@ -122,10 +127,11 @@ export function buildTrafficAnomalyEmbed(e: TrafficAnomalyEvent): EmbedBuilder {
     embed.addFields({name: '所在地', value: e.municipality, inline: true});
   }
   if (e.sourceUrl) {
-    embed.addFields({
-      name: '出典',
-      value: `[交通量API（この観測点・時刻の取得リクエスト）](${e.sourceUrl})`,
-    });
+    const link = safeMarkdownLink(
+      '交通量API（この観測点・時刻の取得リクエスト）',
+      e.sourceUrl,
+    );
+    if (link) embed.addFields({name: '出典', value: link});
   }
   setEventTimestamp(embed, e.observedAt);
   return embed;

@@ -8,7 +8,7 @@
 
 import {EmbedBuilder} from 'discord.js';
 import type {PowerOutageEvent} from '../../domain/types.js';
-import {truncateText, setEventTimestamp} from './common.js';
+import {safeMarkdownLink, truncateText, setEventTimestamp} from './common.js';
 import {
   isoToJstLabel,
   knownDisplayName,
@@ -105,10 +105,11 @@ export function buildPowerOutageEmbed(
     });
   }
   if (e.sourceUrl) {
-    embed.addFields({
-      name: '出典',
-      value: `[${utility ?? '電力会社'} 停電情報](${e.sourceUrl})`,
-    });
+    const link = safeMarkdownLink(
+      `${utility ?? '電力会社'} 停電情報`,
+      e.sourceUrl,
+    );
+    if (link) embed.addFields({name: '出典', value: link});
   }
   setEventTimestamp(embed, e.reportedAt ?? (e.time || null));
   return embed;

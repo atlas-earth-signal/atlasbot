@@ -87,7 +87,91 @@ export function setEventTimestamp(
 // 📝 Discord の上限に収まるよう文字列を切り詰める（末尾に … を付ける）
 export function truncateText(text: string, max: number): string {
   if (text.length <= max) return text;
-  return text.slice(0, Math.max(0, max - 1)) + '…';
+  let cut = text.slice(0, Math.max(0, max - 1));
+  /* ------- サロゲートペアの途中で切って壊れた文字を残さない ----------- */
+  const last = cut.charCodeAt(cut.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
+  return cut + '…';
+}
+
+/* ------------------
+   Embed全体をDiscordの上限（タイトル256・説明4096・項目25件・
+   項目名256・項目値1024・フッター2048・合計6000）へ収める。
+   個別の切り詰め漏れや項目の積み上がりで送信全体が失敗し、
+   速報そのものが届かなくなる事態を防ぐ最後の安全弁である。
+   空の項目名・値はDiscordが受け付けないため落とす。
+   ------------------ */
+export function sanitizeEmbed(embed: EmbedBuilder): EmbedBuilder {
+  const data = embed.data;
+  if (data.title) embed.setTitle(truncateText(data.title, 256));
+  if (data.description) {
+    embed.setDescription(truncateText(data.description, 4096));
+  }
+  if (data.footer?.text) {
+    embed.setFooter({
+      text: truncateText(data.footer.text, 2048),
+      iconURL: data.footer.icon_url,
+    });
+  }
+  if (data.author?.name) {
+    embed.setAuthor({
+      name: truncateText(data.author.name, 256),
+      url: data.author.url,
+      iconURL: data.author.icon_url,
+    });
+  }
+  let fields = (data.fields ?? [])
+    .filter(f => f.name.trim() !== '' && f.value.trim() !== '')
+    .slice(0, 25)
+    .map(f => ({
+      name: truncateText(f.name, 256),
+      value: truncateText(f.value, 1024),
+      inline: f.inline,
+    }));
+  const total = () =>
+    (embed.data.title?.length ?? 0) +
+    (embed.data.description?.length ?? 0) +
+    (embed.data.footer?.text.length ?? 0) +
+    (embed.data.author?.name.length ?? 0) +
+    fields.reduce((sum, f) => sum + f.name.length + f.value.length, 0);
+  while (fields.length > 0 && total() > 6000) {
+    fields = fields.slice(0, -1);
+  }
+  if (total() > 6000 && embed.data.description) {
+    const excess = total() - 6000;
+    embed.setDescription(
+      truncateText(
+        embed.data.description,
+        Math.max(0, embed.data.description.length - excess),
+      ),
+    );
+  }
+  embed.setFields(fields);
+  return embed;
+}
+
+/* ------------------
+   出典リンクをMarkdownリンクとして安全な形にする。URLは
+   http(s)だけを通し、括弧を符号化してリンクの途中終了や
+   別リンクへの差し替えを防ぐ。不正なURLではnullを返す。
+   ------------------ */
+export function safeMarkdownLink(
+  label: string,
+  url: string | null | undefined,
+): string | null {
+  if (!url) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return null;
+  }
+  const safeUrl = parsed.href.replace(/\(/g, '%28').replace(/\)/g, '%29');
+  const safeLabel = label.replace(/[[\]]/g, '');
+  return `[${safeLabel}](${safeUrl})`;
 }
 
 // 📝 見出し（headline）と本文（text）を重複なくつなぐ。気象庁 XML では

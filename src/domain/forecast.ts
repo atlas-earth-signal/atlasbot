@@ -677,7 +677,14 @@ export class ForecastService {
     if (pending) return pending;
     const job = this.fetchAll(capital)
       .then(result => {
-        this.cache.set(capital.city, result);
+        /* ------------------
+           全情報源が失敗した結果はキャッシュしない。一時的な
+           障害で30分間「取得できません」へ固定されるためである。
+           ------------------ */
+        const anySource =
+          result.jma !== null ||
+          Object.values(result.models).some(m => m !== null);
+        if (anySource) this.cache.set(capital.city, result);
         return result;
       })
       .finally(() => {

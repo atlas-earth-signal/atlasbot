@@ -12,6 +12,26 @@ import type {QuakeEvent, TsunamiEvent} from '../../domain/types.js';
 import {ptwcInstructionText, tsunamiColor} from '../embeds/tsunami.js';
 import {quakeOriginMs} from '../../domain/global/types.js';
 
+/* ------- 座標が有限で範囲内か（表示と地図リンクの前提） ----------- */
+function validLatLon(
+  lat: number | null,
+  lon: number | null,
+): {lat: number; lon: number} | null {
+  if (
+    lat === null ||
+    lon === null ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon) ||
+    lat < -90 ||
+    lat > 90 ||
+    lon < -180 ||
+    lon > 180
+  ) {
+    return null;
+  }
+  return {lat, lon};
+}
+
 // 📌 警報以外の Embed（status・latest・help）のフッター。
 // 提供名は ATLAS Global
 export const FOOTER_TEXT = 'ATLAS Global | Data via ATLAS';
@@ -97,11 +117,12 @@ export function buildAlertEmbed(event: QuakeEvent): EmbedBuilder {
     inline: true,
   });
 
-  if (event.lat !== null && event.lon !== null) {
-    const mapsUrl = `https://www.google.com/maps?q=${event.lat},${event.lon}`;
+  const coords = validLatLon(event.lat, event.lon);
+  if (coords) {
+    const mapsUrl = `https://www.google.com/maps?q=${coords.lat},${coords.lon}`;
     embed.addFields({
       name: 'Location',
-      value: `${event.lat.toFixed(2)}, ${event.lon.toFixed(2)} — [Google Maps](${mapsUrl})`,
+      value: `${coords.lat.toFixed(2)}, ${coords.lon.toFixed(2)} — [Google Maps](${mapsUrl})`,
       inline: true,
     });
   }
@@ -117,9 +138,10 @@ export function buildAlertEmbed(event: QuakeEvent): EmbedBuilder {
     inline: true,
   });
 
-  // 📳 Observed long-period ground motion (LPGM class 1-4, a plain
-  // integer scale distinct from seismic intensity). Only DMDSS-fed
-  // events carry it, so the field appears only when present
+  /* ------------------
+     長周期地震動階級（1〜4。震度階級とは別の素の整数）。
+     DMDSS経路のイベントだけが持つため、ある場合だけ出す。
+     ------------------ */
   if (event.lg) {
     const areas = [...event.lg.areas]
       .sort((a, b) => b.maxLgInt - a.maxLgInt)
@@ -137,12 +159,11 @@ export function buildAlertEmbed(event: QuakeEvent): EmbedBuilder {
     embed.addFields({name: 'Tsunami', value: event.tsunamiText, inline: false});
   }
 
-  // 📳 Felt report (BMKG's Dirasakan): a report that shaking was
-  // felt, NOT a tsunami assessment. It arrives in its own field
-  // and is shown under its own label —
-  // it must never appear under "Tsunami" (an Indonesian felt
-  // sentence must not be posted as the Tsunami field, as in the
-  // M5.5 BMKG event shape)
+  /* ------------------
+     有感報告（BMKGのDirasakan）は揺れを感じたという報告で
+     あり、津波の見通しではない。専用項目で届くため専用の
+     見出しで出し、津波の項目へ混ぜない。
+     ------------------ */
   if (event.feltText) {
     embed.addFields({
       name: 'Felt report',
@@ -248,11 +269,12 @@ export function buildTsunamiAlertEmbed(event: TsunamiEvent): EmbedBuilder {
       value: q.depthKm === null ? 'Unknown' : `${q.depthKm} km`,
       inline: true,
     });
-    if (q.lat !== null && q.lon !== null) {
-      const mapsUrl = `https://www.google.com/maps?q=${q.lat},${q.lon}`;
+    const coords = validLatLon(q.lat, q.lon);
+    if (coords) {
+      const mapsUrl = `https://www.google.com/maps?q=${coords.lat},${coords.lon}`;
       embed.addFields({
         name: 'Location',
-        value: `${q.lat.toFixed(2)}, ${q.lon.toFixed(2)} — [Google Maps](${mapsUrl})`,
+        value: `${coords.lat.toFixed(2)}, ${coords.lon.toFixed(2)} — [Google Maps](${mapsUrl})`,
         inline: true,
       });
     }

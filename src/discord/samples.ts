@@ -52,7 +52,7 @@ import {buildNotificationEmbed} from './notify.js';
 // フッター末尾）を付け、実在の防災情報と誤認されないようにする
 
 // ⚠️ テスト表記（タイトル接頭辞と本文冒頭の注意文）
-export const TEST_TITLE_PREFIX = '';
+export const TEST_TITLE_PREFIX = '【テスト】';
 export const TEST_NOTICE =
   'これはテスト通知です。実際の防災情報ではありません（表示確認用のサンプルデータです）。';
 export const TEST_FOOTER_SUFFIX = '｜テスト用サンプル';
@@ -1163,8 +1163,10 @@ export function markAsTest(embed: EmbedBuilder): EmbedBuilder {
     );
   }
   const footer = embed.data.footer?.text ?? '';
-  if (footer && !footer.endsWith(TEST_FOOTER_SUFFIX)) {
-    embed.setFooter({text: `${footer}${TEST_FOOTER_SUFFIX}`});
+  if (!footer.endsWith(TEST_FOOTER_SUFFIX)) {
+    embed.setFooter({
+      text: footer ? `${footer}${TEST_FOOTER_SUFFIX}` : 'テスト用サンプル',
+    });
   }
   return embed;
 }

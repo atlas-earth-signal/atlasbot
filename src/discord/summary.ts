@@ -149,6 +149,12 @@ export interface DailySummaryDeps {
   now?: () => Date;
   // 🕐 投稿済み日付の永続化先（任意。未指定ならメモリのみで通常動作）
   stateFile?: string;
+  /* ------------------
+     投稿済み日付を永続化するか（既定true）。dry-runでは
+     falseにし、実配信へ切り替えた当日に投稿済み扱いで
+     飛ばされないようにする。
+     ------------------ */
+  recordPosted?: boolean;
 }
 
 // ------------------------------------------
@@ -202,9 +208,11 @@ export class DailySummaryScheduler {
     if (jstHour < SUMMARY_HOUR_JST) return;
     this.running = true;
     try {
-      await this.post(now);
+      const posted = await this.post(now);
+      /* ------- 全宛先で失敗した日は投稿済みにせず次回に再試行する ----------- */
+      if (!posted) return;
       this.lastPostedDate = today;
-      if (this.deps.stateFile) {
+      if (this.deps.stateFile && this.deps.recordPosted !== false) {
         try {
           saveLastPostedDate(this.deps.stateFile, today);
         } catch (err) {
@@ -220,7 +228,7 @@ export class DailySummaryScheduler {
     }
   }
 
-  private async post(now: Date): Promise<void> {
+  private async post(now: Date): Promise<boolean> {
     const yesterday = yesterdayJstString(now);
     // 🔄 一昨日 0:00 JST 以降に更新された地震を取得し、前日分に絞る
     const dayBefore = (() => {
@@ -229,17 +237,20 @@ export class DailySummaryScheduler {
       const p = (n: number) => String(n).padStart(2, '0');
       return `${prev.getUTCFullYear()}/${p(prev.getUTCMonth() + 1)}/${p(prev.getUTCDate())}`;
     })();
-    const events = (await this.deps.atlas.getEvents({
+    /* ------- 1ページ分だけで集計して過少にならないよう全件辿る ----------- */
+    const events = (await this.deps.atlas.getAllEvents({
       kind: 'quake',
       since: String(jstMidnightEpochMs(dayBefore)),
-      limit: 2000,
+      limit: 200,
     })) as QuakeEvent[];
     const target = filterYesterdayQuakes(events, yesterday);
     const embed = buildDailySummaryEmbed(target, yesterday);
     const targets = this.deps.store.targetsForKind('quake');
+    let posted = 0;
     for (const sub of targets) {
       try {
         await this.deps.sender.send(sub.channelId, {embed});
+        posted++;
       } catch (err) {
         this.log(
           `日刊サマリーの送信に失敗しました (channel=${sub.channelId}): ${describeError(err)}`,
@@ -247,7 +258,8 @@ export class DailySummaryScheduler {
       }
     }
     this.log(
-      `日刊サマリーを投稿しました（${yesterday} 分、${target.length} 件、${targets.length} チャンネル）`,
+      `日刊サマリーを投稿しました（${yesterday} 分、${target.length} 件、${posted}/${targets.length} チャンネル）`,
     );
+    return targets.length === 0 || posted > 0;
   }
 }

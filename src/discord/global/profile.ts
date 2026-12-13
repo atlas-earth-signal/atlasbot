@@ -40,6 +40,7 @@ import type {
   TsunamiEvent,
 } from '../../domain/types.js';
 import {canManageChannels} from './commands.js';
+import {sanitizeEmbed, truncateText} from '../embeds/common.js';
 import {gateSendFn} from '../delivery.js';
 import {registerGlobalCommands} from './deploy.js';
 import {
@@ -222,9 +223,14 @@ export class GlobalBot {
     // 📣 送信境界: 送信可能なテキストチャンネルへ Embed を送る
     const send: GlobalSendFn = async (channelId, embed) => {
       const channel = await client.channels.fetch(channelId);
-      if (channel && channel.isTextBased() && 'send' in channel) {
-        await channel.send({embeds: [embed]});
+      if (!channel || !channel.isTextBased() || !('send' in channel)) {
+        /* ------- 送れない宛先を成功扱いにしない ----------- */
+        throw new Error(`channel ${channelId} is not sendable`);
       }
+      await channel.send({
+        embeds: [sanitizeEmbed(embed)],
+        allowedMentions: {parse: []},
+      });
     };
     if (!config.deliveryEnabled) {
       this.mainLog(
@@ -294,6 +300,8 @@ export class GlobalBot {
   // 🛑 取り込みを止める（終了処理はエントリ側）
   stop(): void {
     this.atlas.stop();
+    /* ------- 重複排除の未保存分を終了前に書き出す ----------- */
+    this.notifier.dedupe.flush();
   }
 
   // ⌨️ スラッシュコマンドの処理（エントリが InteractionCreate
@@ -383,7 +391,10 @@ export class GlobalBot {
               }`,
           );
           await interaction.reply({
-            content: `**Subscriptions in this server**\n${lines.join('\n')}`,
+            content: truncateText(
+              `**Subscriptions in this server**\n${lines.join('\n')}`,
+              2000,
+            ),
             ephemeral: true,
           });
           break;
@@ -423,7 +434,10 @@ export class GlobalBot {
               ephemeral: true,
             });
           } else if (channel && channel.isTextBased() && 'send' in channel) {
-            await channel.send({embeds: [buildAlertEmbed(buildTestEvent())]});
+            await channel.send({
+              embeds: [sanitizeEmbed(buildAlertEmbed(buildTestEvent()))],
+              allowedMentions: {parse: []},
+            });
             await interaction.reply({
               content: 'Posted a test alert to this channel.',
               ephemeral: true,

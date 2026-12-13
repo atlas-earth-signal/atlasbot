@@ -470,6 +470,56 @@
           "name": "list",
           "description": "このチャンネルの購読状態（種別ごとの ON/OFF）を表示する",
           "options": []
+        },
+        {
+          "type": 1,
+          "name": "mention",
+          "description": "重大情報の新規投稿でメンションするロールと条件を設定する（既定 OFF）",
+          "options": [
+            {
+              "name": "role",
+              "description": "メンション先のロール（@everyone は指定不可）",
+              "required": false,
+              "type": 8
+            },
+            {
+              "name": "enabled",
+              "description": "メンションを有効にするか（false で解除）",
+              "required": false,
+              "type": 5
+            },
+            {
+              "name": "eew",
+              "description": "緊急地震速報（警報）でメンションするか",
+              "required": false,
+              "type": 5
+            },
+            {
+              "name": "strong_quake",
+              "description": "最大震度5弱以上の地震でメンションするか",
+              "required": false,
+              "type": 5
+            },
+            {
+              "name": "tsunami",
+              "description": "津波警報・大津波警報でメンションするか",
+              "required": false,
+              "type": 5
+            }
+          ]
+        },
+        {
+          "type": 1,
+          "name": "alert-video",
+          "description": "重大情報への警報音つき動画の追随投稿を切り替える（全体の有効化が前提）",
+          "options": [
+            {
+              "name": "enabled",
+              "description": "動画を投稿するか（省略時は ON）",
+              "required": false,
+              "type": 5
+            }
+          ]
         }
       ],
       "name": "subscribe",

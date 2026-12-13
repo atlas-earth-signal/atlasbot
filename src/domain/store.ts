@@ -244,10 +244,18 @@ function validNotifyKinds(v: unknown): Partial<Record<NotifyKind, boolean>> {
 function normalizeSubscription(v: unknown): Subscription | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
-  if (typeof o.channelId !== 'string' || typeof o.guildId !== 'string')
+  if (
+    typeof o.channelId !== 'string' ||
+    o.channelId === '' ||
+    typeof o.guildId !== 'string' ||
+    o.guildId === ''
+  )
     return null;
   const minScale =
-    typeof o.minScale === 'number' && Number.isFinite(o.minScale)
+    typeof o.minScale === 'number' &&
+    Number.isFinite(o.minScale) &&
+    o.minScale >= 0 &&
+    o.minScale <= 70
       ? o.minScale
       : DEFAULT_MIN_SCALE;
   const now = new Date().toISOString();
@@ -259,7 +267,10 @@ function normalizeSubscription(v: unknown): Subscription | null {
     // 🌍 国外フィルタは任意項目。項目の無いファイルもそのまま
     // 読み込め、値は undefined（＝既定として解決）になる
     minMagnitude:
-      typeof o.minMagnitude === 'number' && Number.isFinite(o.minMagnitude)
+      typeof o.minMagnitude === 'number' &&
+      Number.isFinite(o.minMagnitude) &&
+      o.minMagnitude >= 0 &&
+      o.minMagnitude <= 10
         ? o.minMagnitude
         : undefined,
     region: validRegion(o.region),
@@ -303,8 +314,14 @@ export class SubscriptionStore {
     let raw: string;
     try {
       raw = readFileSync(this.filePath, 'utf-8');
-    } catch {
-      return; // 📦 ファイルが無ければ空で開始
+    } catch (err) {
+      /* ------------------
+         ファイルが無い場合だけ空で開始する。権限不足などで
+         読めないまま空扱いにすると、次回保存で既存の購読を
+         上書きして消してしまうため、起動を止めて知らせる。
+         ------------------ */
+      if ((err as {code?: unknown}).code === 'ENOENT') return;
+      throw err;
     }
     try {
       const parsed = JSON.parse(raw) as {subscriptions?: unknown[]};
@@ -374,14 +391,22 @@ export class SubscriptionStore {
     const sub: Subscription = {
       guildId: input.guildId,
       channelId: input.channelId,
-      minScale: input.minScale ?? existing?.minScale ?? DEFAULT_MIN_SCALE,
+      minScale:
+        input.minScale !== undefined &&
+        Number.isFinite(input.minScale) &&
+        input.minScale >= 0 &&
+        input.minScale <= 70
+          ? input.minScale
+          : (existing?.minScale ?? DEFAULT_MIN_SCALE),
       notifyKinds: {
         ...(existing?.notifyKinds ?? {}),
         ...validNotifyKinds(input.notifyKinds ?? {}),
       },
       minMagnitude:
         typeof input.minMagnitude === 'number' &&
-        Number.isFinite(input.minMagnitude)
+        Number.isFinite(input.minMagnitude) &&
+        input.minMagnitude >= 0 &&
+        input.minMagnitude <= 10
           ? input.minMagnitude
           : existing?.minMagnitude,
       region: validRegion(input.region) ?? existing?.region,
@@ -401,15 +426,29 @@ export class SubscriptionStore {
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
+    /* ------- 保存に失敗したらメモリ側も戻し、再起動で消える設定を残さない ----------- */
     this.subs.set(sub.channelId, sub);
-    this.save();
+    try {
+      this.save();
+    } catch (err) {
+      if (existing) this.subs.set(sub.channelId, existing);
+      else this.subs.delete(sub.channelId);
+      throw err;
+    }
     return sub;
   }
 
   remove(channelId: string): boolean {
-    const removed = this.subs.delete(channelId);
-    if (removed) this.save();
-    return removed;
+    const existing = this.subs.get(channelId);
+    if (!existing) return false;
+    this.subs.delete(channelId);
+    try {
+      this.save();
+    } catch (err) {
+      this.subs.set(channelId, existing);
+      throw err;
+    }
+    return true;
   }
 
   // 📌 このイベントの通知先になる購読を返す

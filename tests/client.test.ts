@@ -32,7 +32,11 @@ test('AtlasClient: REST の status / events / master を認証つきで引く', 
       });
     }
     if (url.includes('/v1/events')) {
-      return jsonResponse({events: [{kind: 'quake', key: 'k1'}]});
+      return jsonResponse({
+        events: [
+          {kind: 'quake', key: 'k1', updatedAt: '2026-11-28T00:00:00.000Z'},
+        ],
+      });
     }
     if (url.includes('/v1/master/stations')) {
       return jsonResponse({stations: []});
