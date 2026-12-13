@@ -519,6 +519,10 @@ export interface SedimentEvent extends AtlasEventBase {
   headline: string;
   // 📌 解除イベントかどうか
   released: boolean;
+  // 🌧️ 危険度分布タイルを県単位へ集約したイベントの最大レベル
+  // （2〜5）。電文由来の土砂災害警戒情報には無く、欠ける場合や
+  // null の場合はレベル不明として扱う
+  level?: number | null;
 }
 
 // ------------------------------------------

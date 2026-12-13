@@ -5,6 +5,7 @@ import {classifyRegion} from './regions.js';
 import {isMarineWindWarning, marineWarningRank} from './marine.js';
 import {eventIdentity} from './types.js';
 import type {
+  AtlasEventBase,
   DamEvent,
   FdmaReportEvent,
   FloodEvent,
@@ -40,7 +41,11 @@ import type {
 //   通知せず、発表中の区域が全て解除された時点で全解除を1件だけ
 //   通知する
 // - sediment: 発表（市町村の新規追加）のみ通知し、全解除は1件に
-//   まとめる。続報（見出しの更新）は通知しない
+//   まとめる。続報（見出しの更新）は通知しない。危険度分布
+//   タイルの県単位集約（key が sediment-tile: で始まるもの）は
+//   スナップショット型で、レベル上昇と対象（都道府県・市町村名）
+//   の変化だけを続報として通知し、レベル・対象が変わらない
+//   更新とレベル低下は抑える
 // - heat: 発表とレベルの変化を通知し、全解除は1件にまとめる
 // - lightning: 県単位の有効集合。5分間隔で点滅するため、新規発生・
 //   活動度3以上への上昇・全解除だけを通知し、1〜2の変動と同程度の
@@ -597,11 +602,41 @@ function alertSetOf(e: WarningEvent): string {
 }
 
 // ------------------------------------------
+// 🧩 集約タイルイベントの同一性
+// ------------------------------------------
+// 🧩 危険度分布・雷ナウキャストのタイルはメッシュ単位で取り込まれ、
+// 互換 API が県単位の集約 DTO 1件へ畳んで配信する。集約 DTO の
+// key は集約単位（都道府県等）を表して安定する一方、id は集約
+// メンバーのうち最新更新のものの id を引き継ぐため、スナップ
+// ショットのたびに付け替わりうる。id で同一視すると、レベルも
+// 対象も変わらない更新が毎回「新規」になって再投稿されるため、
+// 集約 key を持つイベントだけは key で同一視する。対象は集約
+// key の形が定まっている3種（土砂タイル sediment-tile:、洪水
+// タイル flood-tile:、雷活動度 lightning:）に限る。電文由来の
+// 同種別イベントは従来どおり安定 ID を正とする
+function aggregateTileIdentity(
+  e: AtlasEventBase,
+  aggregatePrefix: string,
+): string {
+  return e.key.startsWith(aggregatePrefix) ? e.key : eventIdentity(e);
+}
+
+// 🏔️ 土砂災害の前回状態（対象の署名と、取り込み済みの最大レベル）。
+// レベルは最大値で保持する: 低下した後に元のレベルへ戻る更新を
+// 「上昇」として再通知しないため（地震の最大震度と同じ作法）
+interface SedimentState {
+  // 📍 対象の署名（都道府県名＋市町村名）
+  target: string;
+  // 🌧️ 取り込み済みの最大レベル（レベル不明の電文では null）
+  maxLevel: number | null;
+}
+
+// ------------------------------------------
 // 📌 状態トラッカー本体
 // ------------------------------------------
 export class EventStateTracker {
   private warnings = new Map<string, WarningState>();
-  private sediments = new Set<string>();
+  private sediments = new Map<string, SedimentState>();
   private heats = new Map<string, number>();
   private lightnings = new Map<string, number>();
   private hazardRisks = new Map<string, number>();
@@ -729,17 +764,44 @@ export class EventStateTracker {
     return SKIP;
   }
 
+  // 🏔️ 土砂災害警戒情報の通知判定。電文
+  // 由来は市町村単位の有効集合で、新規追加だけを通知する。
+  // 危険度分布タイルの県単位集約（sediment-tile:）は10分間隔の
+  // スナップショットで updatedAt が進み続けるため、同じ key で
+  // レベル・対象が変わらない更新は続報として通知しない:
+  // - 新規発生（その集約単位の初回検知）はレベルによらず通知する
+  // - 取り込み済みの最大レベルを上回る上昇は通知する。同レベル
+  //   の繰り返しと低下は抑える（低下後に元のレベルへ戻っても
+  //   再通知しないよう、比較基準は最大レベルで保持する）
+  // - 対象（都道府県名・市町村名）が変わった更新は通知する
+  // - 個別の解除は通知せず、有効な対象が全て無くなった時点で
+  //   全解除を1件だけ通知する（電文由来と同じ作法）。解除を
+  //   取り込んだら比較基準を消し、再び現れたら新規として扱う
   applySediment(e: SedimentEvent, replay: boolean): TrackDecision {
+    const id = aggregateTileIdentity(e, 'sediment-tile:');
     if (e.released) {
-      const had = this.sediments.delete(eventIdentity(e));
+      const had = this.sediments.delete(id);
       if (!replay && had && this.sediments.size === 0)
         return {type: 'all-released'};
       return SKIP;
     }
-    const isNew = !this.sediments.has(eventIdentity(e));
-    this.sediments.add(eventIdentity(e));
+    const prev = this.sediments.get(id);
+    const target = `${e.prefName}\n${e.cityName}`;
+    const level = typeof e.level === 'number' ? e.level : null;
+    const maxLevel =
+      prev?.maxLevel == null
+        ? level
+        : level === null
+          ? prev.maxLevel
+          : Math.max(prev.maxLevel, level);
+    this.sediments.set(id, {target, maxLevel});
     if (replay) return SKIP;
-    return isNew ? {type: 'notify', change: 'publish'} : SKIP;
+    if (prev === undefined) return {type: 'notify', change: 'publish'};
+    if (prev.target !== target) return {type: 'notify', change: 'change'};
+    if (level !== null && (prev.maxLevel === null || level > prev.maxLevel)) {
+      return {type: 'notify', change: 'change'};
+    }
+    return SKIP;
   }
 
   applyHeat(e: HeatEvent, replay: boolean): TrackDecision {
@@ -768,14 +830,17 @@ export class EventStateTracker {
   // 記録は消えるが、再生分から再構築されるため、継続中の活動が
   // 初回として再通知されることはない（heat と同じ）
   applyLightning(e: LightningEvent, replay: boolean): TrackDecision {
+    // ⚡ 県単位集約（lightning:）は集約 key で同一視する
+    // （aggregateTileIdentity 参照）
+    const id = aggregateTileIdentity(e, 'lightning:');
     if (e.released || e.maxLevel <= 0) {
-      const had = this.lightnings.delete(eventIdentity(e));
+      const had = this.lightnings.delete(id);
       if (!replay && had && this.lightnings.size === 0)
         return {type: 'all-released'};
       return SKIP;
     }
-    const prev = this.lightnings.get(eventIdentity(e));
-    this.lightnings.set(eventIdentity(e), e.maxLevel);
+    const prev = this.lightnings.get(id);
+    this.lightnings.set(id, e.maxLevel);
     if (replay) return SKIP;
     if (prev === undefined) return {type: 'notify', change: 'publish'};
     if (e.maxLevel >= 3 && e.maxLevel > prev)
@@ -1166,7 +1231,11 @@ export class EventStateTracker {
   //   発表を見ていない系列の解除（初見が解除）は通知しない
   // - クールダウンで抑えた悪化も比較基準は進める（河川と同じ）
   applyFlood(e: FloodEvent, replay: boolean): TrackDecision {
-    const id = eventIdentity(e);
+    // 🌊 危険度分布タイルの県単位集約（flood-tile:）は集約 key で
+    // 同一視する（aggregateTileIdentity 参照）。深刻度はタイルの
+    // 最大レベルであり、横ばい・低下の抑制とクールダウンは
+    // 電文由来の洪水予報と同じ判定がそのまま効く
+    const id = aggregateTileIdentity(e, 'flood-tile:');
     const prev = this.floods.get(id);
     const terminal = e.cancelled || e.severity <= 0;
     if (terminal) {
