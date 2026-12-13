@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# ------- CIに書き込み権限は不要 -----------
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest

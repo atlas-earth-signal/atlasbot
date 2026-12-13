@@ -61,7 +61,7 @@ function makeScheduler(
   const stateFile = join(dir, 'summary-state.json');
   const deps: DailySummaryDeps = {
     atlas: {
-      getEvents: async () => events,
+      getAllEvents: async () => events,
     } as unknown as DailySummaryDeps['atlas'],
     store,
     sender: {

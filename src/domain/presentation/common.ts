@@ -38,7 +38,7 @@ export function isoToJstLabel(iso: string): string {
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   }).formatToParts(d);
   const get = (t: string) => parts.find(p => p.type === t)?.value ?? '';
   return `${get('year')}/${get('month')}/${get('day')} ${get('hour')}:${get('minute')}`;
@@ -95,9 +95,13 @@ export function formatNameList(
   const maxLength = opts.maxLength ?? 1000;
   const unit = opts.restUnit ?? '件';
   const unique: string[] = [];
+  const seen = new Set<string>();
   for (const name of names) {
     const known = knownDisplayName(name);
-    if (known && !unique.includes(known)) unique.push(known);
+    if (known && !seen.has(known)) {
+      seen.add(known);
+      unique.push(known);
+    }
   }
   if (unique.length === 0) return '';
   let shown = unique.slice(0, maxItems);

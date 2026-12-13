@@ -8,7 +8,7 @@
 
 import {EmbedBuilder} from 'discord.js';
 import type {TelecomOutageEvent} from '../../domain/types.js';
-import {truncateText, setEventTimestamp} from './common.js';
+import {safeMarkdownLink, truncateText, setEventTimestamp} from './common.js';
 import {
   isoToJstLabel,
   knownDisplayName,
@@ -87,10 +87,11 @@ export function buildTelecomOutageEmbed(e: TelecomOutageEvent): EmbedBuilder {
     });
   }
   if (e.sourceUrl) {
-    embed.addFields({
-      name: '出典',
-      value: `[${carrier ?? '通信事業者'} 通信障害情報](${e.sourceUrl})`,
-    });
+    const link = safeMarkdownLink(
+      `${carrier ?? '通信事業者'} 通信障害情報`,
+      e.sourceUrl,
+    );
+    if (link) embed.addFields({name: '出典', value: link});
   }
   // 📌 フッターは出典時点（復旧時は復旧時刻）を優先し、発生時刻にしない
   setEventTimestamp(

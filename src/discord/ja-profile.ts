@@ -32,6 +32,7 @@ import {registerCommands} from './deploy.js';
 import {isForeignGuild, isInteractionAllowed} from '../domain/guild-lock.js';
 import {startPresence} from './presence.js';
 import {createLogger, describeError} from '../platform/log.js';
+import {sanitizeEmbed} from './embeds/common.js';
 
 // 🌊 日本語プロファイルの配線本体。エントリポイント
 // （src/index.ts / src/index-dedicated.ts）は設定読み込みと
@@ -91,8 +92,10 @@ export async function runJaBot(config: Config): Promise<() => void> {
     ): Promise<string | null> {
       const channel = await fetchSendableChannel(channelId);
       const sent = await channel.send({
-        embeds: [message.embed],
+        embeds: [sanitizeEmbed(message.embed)],
         files: toFiles(message),
+        /* ------- イベント本文のメンション表記で通知を飛ばさない ----------- */
+        allowedMentions: {parse: []},
       });
       return sent.id;
     },
@@ -110,9 +113,10 @@ export async function runJaBot(config: Config): Promise<() => void> {
       // 古い添付がそのまま残るため、添付が無い報では attachments: [] を
       // 明示して古い地図を消す
       await target.edit({
-        embeds: [message.embed],
+        embeds: [sanitizeEmbed(message.embed)],
         files,
         attachments: files ? undefined : [],
+        allowedMentions: {parse: []},
       });
     },
   };
@@ -192,6 +196,7 @@ export async function runJaBot(config: Config): Promise<() => void> {
     sender: gatedSender,
     log: createLogger('summary'),
     stateFile: summaryStatePath(config.subscriptionsFile),
+    recordPosted: config.deliveryEnabled,
   });
 
   // 📰 天気日報: 有効にしたチャンネルへ毎朝7時に天気予報くらべを投稿
@@ -200,6 +205,7 @@ export async function runJaBot(config: Config): Promise<() => void> {
     sender: gatedSender,
     log: createLogger('forecast-daily'),
     stateFile: forecastDailyStatePath(config.subscriptionsFile),
+    recordPosted: config.deliveryEnabled,
   });
 
   const ctx = {
@@ -310,6 +316,8 @@ export async function runJaBot(config: Config): Promise<() => void> {
     summary.stop();
     forecastDaily.stop();
     atlas.stop();
+    /* ------- 重複排除の未保存分を終了前に書き出す ----------- */
+    notifier.dedupe.flush();
     void client.destroy();
     process.exit(0);
   };

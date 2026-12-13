@@ -53,7 +53,12 @@ export function formatLogLine(
   tag?: string,
   date: Date = new Date(),
 ): string {
-  return `${formatLogTime(date)} [${level}]${tag ? ` [${tag}]` : ''} ${msg}`;
+  /* ------------------
+     外部由来の文字列に改行が混ざっても、偽のログ行を
+     作れないよう1行へ寄せる。
+     ------------------ */
+  const oneLine = msg.replace(/[\r\n]+/g, ' ');
+  return `${formatLogTime(date)} [${level}]${tag ? ` [${tag}]` : ''} ${oneLine}`;
 }
 
 // 🧯 エラーを原因チェーン (cause) まで 1 行に展開する。

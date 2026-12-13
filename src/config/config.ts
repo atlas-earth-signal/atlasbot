@@ -151,6 +151,21 @@ export function loadConfig(
       `環境変数 ATLAS_BASE_URL は http(s) URL で指定してください: ${atlasBaseUrl}`,
     );
   }
+  /* ------------------
+     認証情報・クエリ・フラグメント付きURLは受け付けない。
+     パスを連結する作りのためクエリがあると接続先が壊れ、
+     URL内認証情報はログやエラーへ漏れる恐れがある。
+     ------------------ */
+  if (parsedUrl.username || parsedUrl.password) {
+    throw new Error(
+      '環境変数 ATLAS_BASE_URL に認証情報を含めないでください（ATLAS_TOKEN を使ってください）',
+    );
+  }
+  if (parsedUrl.search || parsedUrl.hash) {
+    throw new Error(
+      '環境変数 ATLAS_BASE_URL にクエリやフラグメントを含めないでください',
+    );
+  }
   const dryRun = parseBool(env, 'ATLASBOT_DRY_RUN');
   const deliveryOptIn = parseBool(env, 'ATLASBOT_DELIVERY_ENABLED');
   return {

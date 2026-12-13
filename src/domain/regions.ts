@@ -110,7 +110,12 @@ export function classifyRegion(
   lat: number | null,
   lon: number | null,
 ): RegionId {
-  if (lat === null || lon === null || Number.isNaN(lat) || Number.isNaN(lon))
+  if (
+    lat === null ||
+    lon === null ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon)
+  )
     return 'other';
   for (const box of BOXES) {
     if (inBox(lat, lon, box)) return box.region;

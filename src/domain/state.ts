@@ -14,6 +14,7 @@ import type {
   LightningEvent,
   MarineWarningEvent,
   OutlookEvent,
+  PowerOutageEvent,
   QuakeEvent,
   RiverEvent,
   RoadClosureEvent,
@@ -321,7 +322,10 @@ export function riverDamPolicyFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): RiverDamPolicy {
   const num = (name: string, fallback: number): number => {
-    const v = Number(env[name]);
+    /* ------- 空文字は0ではなく未設定として既定へ倒す ----------- */
+    const raw = env[name]?.trim();
+    if (!raw) return fallback;
+    const v = Number(raw);
     return Number.isFinite(v) && v >= 0 ? v : fallback;
   };
   return {
@@ -382,7 +386,10 @@ export function infoPolicyFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): InfoPolicy {
   const num = (name: string, fallback: number): number => {
-    const v = Number(env[name]);
+    /* ------- 空文字は0ではなく未設定として既定へ倒す ----------- */
+    const raw = env[name]?.trim();
+    if (!raw) return fallback;
+    const v = Number(raw);
     return Number.isFinite(v) && v >= 0 ? v : fallback;
   };
   return {
@@ -442,7 +449,8 @@ export const DEFAULT_FOREIGN_QUAKE_POLICY: ForeignQuakePolicy = {
 export function foreignQuakePolicyFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): ForeignQuakePolicy {
-  const v = Number(env['FOREIGN_QUAKE_MIN_MAGNITUDE']);
+  const raw = env['FOREIGN_QUAKE_MIN_MAGNITUDE']?.trim();
+  const v = raw ? Number(raw) : Number.NaN;
   return {
     minMagnitude:
       Number.isFinite(v) && v >= 0
@@ -524,7 +532,8 @@ export const DEFAULT_TRAFFIC_ANOMALY_POLICY: TrafficAnomalyPolicy = {
 export function trafficAnomalyPolicyFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): TrafficAnomalyPolicy {
-  const v = Number(env['TRAFFIC_ANOMALY_BATCH_WINDOW_MS']);
+  const raw = env['TRAFFIC_ANOMALY_BATCH_WINDOW_MS']?.trim();
+  const v = raw ? Number(raw) : Number.NaN;
   return {
     batchWindowMs:
       Number.isFinite(v) && v >= 0
@@ -538,7 +547,8 @@ export function trafficAnomalyPolicyFromEnv(
 export function roadClosurePolicyFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): RoadClosurePolicy {
-  const v = Number(env['ROAD_CLOSURE_BATCH_WINDOW_MS']);
+  const raw = env['ROAD_CLOSURE_BATCH_WINDOW_MS']?.trim();
+  const v = raw ? Number(raw) : Number.NaN;
   return {
     batchWindowMs:
       Number.isFinite(v) && v >= 0
@@ -631,6 +641,31 @@ interface SedimentState {
   maxLevel: number | null;
 }
 
+/* ------------------
+   状態表の保持上限。系列キーは外部データ由来で際限なく増え
+   うるため、上限を超えたら挿入順の古いものから間引く。
+   間引かれた系列が再び現れた場合は初回として扱われるが、
+   メモリを無制限に使うより安全側に倒す。
+   ------------------ */
+const STATE_MAX_ENTRIES = 5000;
+const RIVER_MAX_ENTRIES = 20000;
+
+function trimMap<K, V>(map: Map<K, V>, max: number): void {
+  while (map.size > max) {
+    const oldest = map.keys().next();
+    if (oldest.done) break;
+    map.delete(oldest.value);
+  }
+}
+
+function trimSet<T>(set: Set<T>, max: number): void {
+  while (set.size > max) {
+    const oldest = set.values().next();
+    if (oldest.done) break;
+    set.delete(oldest.value);
+  }
+}
+
 // ------------------------------------------
 // 📌 状態トラッカー本体
 // ------------------------------------------
@@ -695,6 +730,11 @@ export class EventStateTracker {
   // 基準。通知したものも、古くて記録だけにしたものも同じ基準で数える。
   // 同一性は安定 ID を正とする。types.ts の eventIdentity 参照）
   private quakes = new Map<string, number>();
+  /* ------- 停電の集約単位ごとの前回状態（transition欠落時の判定用） ----------- */
+  private powerOutages = new Map<
+    string,
+    {households: number | null; recovered: boolean}
+  >();
 
   // 🕐 現在時刻の供給元（テストで時計を固定するために差し替え可能にする）
   constructor(
@@ -753,6 +793,7 @@ export class EventStateTracker {
       alertSet: alertSetOf(e),
     };
     this.warnings.set(eventIdentity(e), next);
+    trimMap(this.warnings, STATE_MAX_ENTRIES);
     if (replay) return SKIP;
     if (!prev) return {type: 'notify', change: 'publish'};
     if (
@@ -795,6 +836,7 @@ export class EventStateTracker {
           ? prev.maxLevel
           : Math.max(prev.maxLevel, level);
     this.sediments.set(id, {target, maxLevel});
+    trimMap(this.sediments, STATE_MAX_ENTRIES);
     if (replay) return SKIP;
     if (prev === undefined) return {type: 'notify', change: 'publish'};
     if (prev.target !== target) return {type: 'notify', change: 'change'};
@@ -813,6 +855,7 @@ export class EventStateTracker {
     }
     const prev = this.heats.get(eventIdentity(e));
     this.heats.set(eventIdentity(e), e.level);
+    trimMap(this.heats, STATE_MAX_ENTRIES);
     if (replay) return SKIP;
     if (prev === undefined) return {type: 'notify', change: 'publish'};
     return prev !== e.level ? {type: 'notify', change: 'change'} : SKIP;
@@ -841,6 +884,7 @@ export class EventStateTracker {
     }
     const prev = this.lightnings.get(id);
     this.lightnings.set(id, e.maxLevel);
+    trimMap(this.lightnings, STATE_MAX_ENTRIES);
     if (replay) return SKIP;
     if (prev === undefined) return {type: 'notify', change: 'publish'};
     if (e.maxLevel >= 3 && e.maxLevel > prev)
@@ -869,6 +913,7 @@ export class EventStateTracker {
     }
     const prev = this.hazardRisks.get(eventIdentity(e));
     this.hazardRisks.set(eventIdentity(e), e.maxLevel);
+    trimMap(this.hazardRisks, STATE_MAX_ENTRIES);
     if (replay) return SKIP;
     if (prev === undefined) return {type: 'notify', change: 'publish'};
     if (e.maxLevel >= 4 && e.maxLevel > prev)
@@ -988,6 +1033,7 @@ export class EventStateTracker {
     const prev = this.tides.get(key);
     const rank = tideStandardRank(e.standardState);
     this.tides.set(key, rank);
+    trimMap(this.tides, STATE_MAX_ENTRIES);
     if (replay) return SKIP;
     if (rank >= 1) {
       if (prev === undefined || prev === 0)
@@ -1029,6 +1075,7 @@ export class EventStateTracker {
     }
     const had = this.trafficAnomalies.has(id);
     this.trafficAnomalies.add(id);
+    trimSet(this.trafficAnomalies, STATE_MAX_ENTRIES);
     if (replay) return SKIP;
     return had ? SKIP : {type: 'notify', change: 'publish'};
   }
@@ -1059,6 +1106,7 @@ export class EventStateTracker {
     const next = marineWarningSnapshot(e);
     if (next.size === 0) this.marineWarnings.delete(key);
     else this.marineWarnings.set(key, next);
+    trimMap(this.marineWarnings, STATE_MAX_ENTRIES);
     if (replay) return SKIP;
     if (next.size === 0) {
       // 📌 全解除は、発表を見ていた系列についてだけ締めとして通す
@@ -1101,6 +1149,7 @@ export class EventStateTracker {
     // 現れたら新規の発生として扱う）
     if (e.status === 'recovered') this.telecoms.delete(eventIdentity(e));
     else this.telecoms.set(eventIdentity(e), e.status);
+    trimMap(this.telecoms, STATE_MAX_ENTRIES);
     if (replay) return SKIP;
     return telecomOutageShouldNotify(e, prev)
       ? {type: 'notify', change: 'publish'}
@@ -1138,6 +1187,7 @@ export class EventStateTracker {
       // 📌 再生分は通知しないが、既知として記録する（後から届く
       // 解除を「開始を見た規制の解除」として扱えるようにする）
       this.roadClosures.add(id);
+      trimSet(this.roadClosures, STATE_MAX_ENTRIES);
       return SKIP;
     }
     if (this.roadClosures.has(id)) return SKIP; // 📌 内容の更新は節目ではない
@@ -1146,6 +1196,7 @@ export class EventStateTracker {
       return SKIP; // 📌 継続中の規制の初回誤認（記録もしない）
     }
     this.roadClosures.add(id);
+    trimSet(this.roadClosures, STATE_MAX_ENTRIES);
     return {type: 'notify', change: 'publish'};
   }
 
@@ -1166,6 +1217,7 @@ export class EventStateTracker {
     const id = eventIdentity(e);
     const prev = this.rivers.get(id) ?? 0;
     this.rivers.set(id, e.stateSeverity);
+    trimMap(this.rivers, RIVER_MAX_ENTRIES);
     if (replay) return SKIP;
     const sev = e.stateSeverity;
     if (sev < 0) return SKIP; // 📌 欠測
@@ -1181,6 +1233,7 @@ export class EventStateTracker {
       return SKIP; // 📌 クールダウン中（最上位への到達だけは通す）
     }
     this.riverPosts.set(id, this.now());
+    trimMap(this.riverPosts, RIVER_MAX_ENTRIES);
     return {type: 'notify', change: 'publish'};
   }
 
@@ -1200,6 +1253,7 @@ export class EventStateTracker {
     const id = eventIdentity(e);
     const prev = this.dams.get(id);
     this.dams.set(id, e.discharging);
+    trimMap(this.dams, STATE_MAX_ENTRIES);
     if (replay) return SKIP;
     if (!e.discharging) return SKIP; // 📌 停止・非放流の継続
     if (prev === true) return SKIP; // 📌 放流継続中の更新
@@ -1211,6 +1265,7 @@ export class EventStateTracker {
       return SKIP; // 📌 クールダウン中の再開
     }
     this.damPosts.set(id, this.now());
+    trimMap(this.damPosts, STATE_MAX_ENTRIES);
     return {type: 'notify', change: 'publish'};
   }
 
@@ -1243,6 +1298,7 @@ export class EventStateTracker {
       this.floodPosts.delete(id);
     } else {
       this.floods.set(id, e.severity);
+      trimMap(this.floods, STATE_MAX_ENTRIES);
     }
     if (replay) return SKIP;
     if (terminal) {
@@ -1254,6 +1310,7 @@ export class EventStateTracker {
       // 場合）だけの予報は通知しない
       if (e.severity < this.infoPolicy.floodMinSeverity) return SKIP;
       this.floodPosts.set(id, this.now());
+      trimMap(this.floodPosts, STATE_MAX_ENTRIES);
       return {type: 'notify', change: 'publish'};
     }
     if (e.severity <= prev) return SKIP; // 📌 横ばい（同程度の続報）・低下
@@ -1268,6 +1325,7 @@ export class EventStateTracker {
       return SKIP; // 📌 クールダウン中（最上位への到達だけは通す）
     }
     this.floodPosts.set(id, this.now());
+    trimMap(this.floodPosts, STATE_MAX_ENTRIES);
     return {type: 'notify', change: 'change'};
   }
 
@@ -1297,7 +1355,47 @@ export class EventStateTracker {
       return SKIP; // 📌 系列のクールダウン中の続報
     }
     this.weatherInfoPosts.set(key, this.now());
+    trimMap(this.weatherInfoPosts, STATE_MAX_ENTRIES);
     return {type: 'notify', change: 'publish'};
+  }
+
+  /* ------------------
+     停電情報の通知判定。transition注釈がある場合はそれを正と
+     し、無い場合だけ前回の戸数・状態と比較する。集約DTOは
+     idが最新メンバーへ付け替わり更新時刻も進むため、注釈が
+     無いまま毎回通知すると同じ停電が繰り返し投稿される。
+     復旧の記録は墓標として残し、同じ集約の復旧再送を抑える。
+     ------------------ */
+  applyPowerOutage(e: PowerOutageEvent, replay: boolean): TrackDecision {
+    const id = eventIdentity(e);
+    const prev = this.powerOutages.get(id);
+    const recovered = e.status === 'recovered';
+    this.powerOutages.delete(id);
+    this.powerOutages.set(id, {
+      households: e.totalHouseholds,
+      recovered,
+    });
+    trimMap(this.powerOutages, STATE_MAX_ENTRIES);
+    if (replay) return SKIP;
+    if (e.transition !== undefined && e.transition !== null) {
+      return e.transition === 'shrank' || e.transition === 'changed'
+        ? SKIP
+        : {type: 'notify', change: 'publish'};
+    }
+    if (recovered) {
+      return prev?.recovered ? SKIP : {type: 'notify', change: 'change'};
+    }
+    if (prev === undefined || prev.recovered) {
+      return {type: 'notify', change: 'publish'};
+    }
+    if (
+      e.totalHouseholds !== null &&
+      prev.households !== null &&
+      e.totalHouseholds > prev.households
+    ) {
+      return {type: 'notify', change: 'change'};
+    }
+    return SKIP;
   }
 
   // 🌍 地震の古さガード。ATLAS 側で古い電文が再配信されると updatedAt が
@@ -1312,6 +1410,7 @@ export class EventStateTracker {
     // なって再通知してしまうため、最大値で保持する
     if (prev === undefined || e.maxScale > prev) {
       this.quakes.set(eventIdentity(e), e.maxScale);
+      trimMap(this.quakes, STATE_MAX_ENTRIES);
     }
     // 📡 再生分は通知しないが、比較基準の構築には使う（再起動後に
     // 届く再配信を初回検知と誤認しないため）

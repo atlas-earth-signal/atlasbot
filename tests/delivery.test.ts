@@ -41,7 +41,8 @@ test('gateChannelSender suppresses sends and edits when disabled', async () => {
   const {sender, calls} = fakeSender();
   const logs: string[] = [];
   const gated = gateChannelSender(sender, false, m => logs.push(m));
-  assert.equal(await gated.send('c1', message()), null);
+  /* ------- dry-runでも編集追従用の仮IDを返す ----------- */
+  assert.equal(await gated.send('c1', message()), 'dry-run-1');
   await gated.edit('c1', 'm1', message());
   assert.deepEqual(calls, []);
   assert.equal(logs.length, 2);

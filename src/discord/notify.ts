@@ -425,9 +425,8 @@ export class Notifier {
         // 🌦️ 気象情報は系列（官署＋標題）のクールダウンで続報を寄せる
         return this.state.applyWeatherInfo(event, replay);
       case 'power-outage':
-        return powerOutageShouldNotify(event)
-          ? {type: 'notify', change: 'publish'}
-          : {type: 'skip'};
+        /* ------- 集約DTOの再送を抑えるため状態トラッカーで判定する ----------- */
+        return this.state.applyPowerOutage(event, replay);
       case 'telecom-outage':
         // 📶 通信障害はハブが transition を付けないため、前回状態を
         // 保持するトラッカーで発生・悪化・復旧だけを通す
@@ -454,18 +453,27 @@ export class Notifier {
       this.dedupe.mark(event);
       return;
     }
+    /* ------------------
+       実イベントの重複は状態判定より前に落とす。判定を先に
+       通すと、解除済みの警報の古い版の再送で有効集合へ
+       戻ったり、クールダウンが延びたりして状態が壊れる。
+       再生分は状態構築のため常に判定へ通す。
+       ------------------ */
+    if (!opts.replay && !this.dedupe.shouldNotify(event)) return;
     const decision = this.track(event, opts.replay);
     if (opts.replay) {
       this.dedupe.mark(event);
       return;
     }
-    if (!this.dedupe.shouldNotify(event)) return;
-    this.dedupe.mark(event);
-    if (decision.type === 'skip') return;
+    if (decision.type === 'skip') {
+      this.dedupe.mark(event);
+      return;
+    }
     if (decision.type === 'all-released') {
       const kind = event.kind as
         'warning' | 'sediment' | 'heat' | 'lightning' | 'hazard-risk';
       const targets = this.store.targetsForKind(kind);
+      this.dedupe.mark(event);
       if (targets.length === 0) return;
       const embed = allReleasedEmbed(kind);
       let postedChannels = 0;
@@ -480,12 +488,14 @@ export class Notifier {
     // 🌊 河川は即時に送らず、水系単位の集約バッチへ回す（同一水系
     // の悪化を窓の分だけ待って1件にまとめる）
     if (event.kind === 'river') {
+      this.dedupe.mark(event);
       this.enqueueRiver(event);
       return;
     }
     // 🛣️ 道路規制も即時に送らず、都道府県単位の集約バッチへ回す
     // （同じポーリングで同時に始まる規制の束を1件にまとめる）
     if (event.kind === 'road-closure') {
+      this.dedupe.mark(event);
       this.enqueueRoadClosure(event);
       return;
     }
@@ -493,11 +503,15 @@ export class Notifier {
     // （降雪・大規模規制の発生時に同時に発火する観測点の束を
     // 1件にまとめる）
     if (event.kind === 'traffic-anomaly') {
+      this.dedupe.mark(event);
       this.enqueueTrafficAnomaly(event);
       return;
     }
     const targets = this.store.targetsFor(event);
-    if (targets.length === 0) return;
+    if (targets.length === 0) {
+      this.dedupe.mark(event);
+      return;
+    }
     const embed = buildNotificationEmbed(event, decision.change);
     let attachment: OutgoingAttachment | undefined;
     if (this.maps) {
@@ -508,8 +522,18 @@ export class Notifier {
           `地図の生成に失敗しました (kind=${event.kind}): ${describeError(err)}`,
         );
       }
-      if (attachment) embed.setImage(`attachment://${attachment.name}`);
+      if (attachment) {
+        attachment = sanitizeAttachment(attachment);
+        embed.setImage(`attachment://${attachment.name}`);
+      }
     }
+    /* ------------------
+       Embed構築まで成功してから既見にする。構築失敗で既見に
+       すると、再送されても二度と投稿されないためである。
+       送信失敗は一部チャンネルだけ成功しうるため、ここで
+       既見にして重複投稿を避ける。
+       ------------------ */
+    this.dedupe.mark(event);
     // 📬 新規投稿が成功したチャンネル数を数え、イベントごとに
     // 1行だけ投稿記録を残す（編集は数えない。配信時間の実測用）
     let postedChannels = 0;
@@ -572,7 +596,9 @@ export class Notifier {
     }
     if (batch.timer === null) {
       batch.timer = setTimeout(() => {
-        void this.flushRiverBatch(key);
+        void this.flushRiverBatch(key).catch(err =>
+          this.log(`河川バッチの送信に失敗しました: ${describeError(err)}`),
+        );
       }, this.policy.riverBatchWindowMs);
       // 📌 バッチのタイマーだけでプロセスを生かし続けない
       batch.timer.unref?.();
@@ -622,7 +648,10 @@ export class Notifier {
           `地図の生成に失敗しました (kind=river): ${describeError(err)}`,
         );
       }
-      if (attachment) embed.setImage(`attachment://${attachment.name}`);
+      if (attachment) {
+        attachment = sanitizeAttachment(attachment);
+        embed.setImage(`attachment://${attachment.name}`);
+      }
     }
     let postedChannels = 0;
     for (const sub of targets) {
@@ -649,7 +678,9 @@ export class Notifier {
     batch.events.set(eventIdentity(event), event);
     if (batch.timer === null) {
       batch.timer = setTimeout(() => {
-        void this.flushRoadClosureBatch(key);
+        void this.flushRoadClosureBatch(key).catch(err =>
+          this.log(`道路規制バッチの送信に失敗しました: ${describeError(err)}`),
+        );
       }, this.roadPolicy.batchWindowMs);
       // 📌 バッチのタイマーだけでプロセスを生かし続けない
       batch.timer.unref?.();
@@ -711,7 +742,11 @@ export class Notifier {
     batch.events.set(`${event.pointId}:${event.direction}`, event);
     if (batch.timer === null) {
       batch.timer = setTimeout(() => {
-        void this.flushTrafficAnomalyBatch(key);
+        void this.flushTrafficAnomalyBatch(key).catch(err =>
+          this.log(
+            `交通量異常バッチの送信に失敗しました: ${describeError(err)}`,
+          ),
+        );
       }, this.trafficPolicy.batchWindowMs);
       // 📌 バッチのタイマーだけでプロセスを生かし続けない
       batch.timer.unref?.();
@@ -758,7 +793,10 @@ export class Notifier {
           `地図の生成に失敗しました (kind=traffic-anomaly): ${describeError(err)}`,
         );
       }
-      if (attachment) embed.setImage(`attachment://${attachment.name}`);
+      if (attachment) {
+        attachment = sanitizeAttachment(attachment);
+        embed.setImage(`attachment://${attachment.name}`);
+      }
     }
     let postedChannels = 0;
     for (const sub of targets) {
@@ -813,7 +851,18 @@ export class Notifier {
           (serial === existing.serial && !sameRow && (existing.done || !done)));
       const duplicateDone =
         serial === null && existing.done && done && !sameRow;
-      if (stale || duplicateDone) return 'suppressed';
+      /* ------------------
+         最終報・取消報の適用後に、同じ報番号（または報番号
+         不明）の非終了報で表示を戻さない。同一系列行の追補
+         でも、終了表示を消す編集は逆行になるためである。
+         ------------------ */
+      const regressFromDone =
+        existing.done &&
+        !done &&
+        (serial === null ||
+          existing.serial === null ||
+          serial <= existing.serial);
+      if (stale || duplicateDone || regressFromDone) return 'suppressed';
       try {
         await this.sender.edit(channelId, existing.messageId, message);
         existing.serial =
@@ -925,7 +974,7 @@ export class Notifier {
         this.quakeMessages.set(key, {
           messageId: existing.messageId,
           maxScale: Math.max(existing.maxScale, event.maxScale),
-          detailApplied: isQuakeDetailStage(event),
+          detailApplied: existing.detailApplied || isQuakeDetailStage(event),
           at: this.now(),
         });
         return 'edited';
@@ -996,4 +1045,18 @@ export function quakeSeriesKey(event: Pick<QuakeEvent, 'key' | 'id'>): string {
   if (typeof event.id === 'string' && event.id !== '') return event.id;
   const i = event.key.lastIndexOf('|');
   return i > 0 ? event.key.slice(0, i) : event.key;
+}
+
+/* ------------------
+   添付ファイル名を安全な形へ寄せる。種別名など外部由来の
+   文字列が混ざると、空白や区切り文字でattachment参照が
+   壊れて画像だけ表示されなくなるためである。
+   ------------------ */
+function sanitizeAttachment(
+  attachment: OutgoingAttachment,
+): OutgoingAttachment {
+  if (/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(attachment.name)) {
+    return attachment;
+  }
+  return {...attachment, name: 'atlas-map.png'};
 }

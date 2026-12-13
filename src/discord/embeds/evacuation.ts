@@ -9,7 +9,12 @@
 
 import {EmbedBuilder} from 'discord.js';
 import type {EvacuationEvent} from '../../domain/types.js';
-import {EVACUATION_FOOTER, truncateText, setEventTimestamp} from './common.js';
+import {
+  EVACUATION_FOOTER,
+  safeMarkdownLink,
+  truncateText,
+  setEventTimestamp,
+} from './common.js';
 import {
   knownDisplayName,
   placeDisplayName,
@@ -103,7 +108,8 @@ export function buildEvacuationEmbed(e: EvacuationEvent): EmbedBuilder {
     const sourceLabel = e.official
       ? `${pref ?? ''}防災ポータル`
       : 'Yahoo!天気・災害';
-    embed.addFields({name: '出典', value: `[${sourceLabel}](${e.sourceUrl})`});
+    const link = safeMarkdownLink(sourceLabel, e.sourceUrl);
+    if (link) embed.addFields({name: '出典', value: link});
   }
   setEventTimestamp(embed, e.announcedAt ?? (e.time || null));
   return embed;

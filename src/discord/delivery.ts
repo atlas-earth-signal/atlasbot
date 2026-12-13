@@ -22,6 +22,12 @@ export function gateChannelSender(
     const attachment = message.attachment ? ` +${message.attachment.name}` : '';
     return `${title}${attachment}`;
   };
+  /* ------------------
+     dry-runでも仮のメッセージIDを返し、EEW・地震の編集追従が
+     実配信と同じ経路を通るようにする（IDが無いと毎報が新規
+     投稿として扱われ、編集の確認ができないため）。
+     ------------------ */
+  let dryRunSeq = 0;
   return {
     async send(
       channelId: string,
@@ -30,7 +36,8 @@ export function gateChannelSender(
       log(
         `[dry-run] 投稿を抑制しました: channel=${channelId} ${describe(message)}`,
       );
-      return null;
+      dryRunSeq++;
+      return `dry-run-${dryRunSeq}`;
     },
     async edit(
       channelId: string,

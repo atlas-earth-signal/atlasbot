@@ -93,9 +93,19 @@ export class MapService implements MapProvider {
   private readonly log: LogFn;
   private coordIndex: StationCoordIndex | null = null;
   private prefIndex: PrefStationIndex | null = null;
-  // 🧵 描画の直列化キューの末尾。新しい描画はこの Promise の
-  // 後ろへつなぎ、前の描画が終わるまで開始しない
-  private renderTail: Promise<unknown> = Promise.resolve();
+  /* ------------------
+     描画の直列化キュー。EEW・地震・津波を優先し、待ち行列に
+     上限を置く。/testの全種別投稿や通知バーストの後ろで
+     速報の地図が何分も待つ事態と、待ち行列の無制限な
+     膨張を防ぐためである。
+     ------------------ */
+  private renderQueue: {
+    event: NotifiableEvent;
+    priority: boolean;
+    resolve: (v: OutgoingAttachment | null) => void;
+  }[] = [];
+  private rendering = false;
+  private validatedCache = new Map<string, {source: unknown; value: unknown}>();
 
   constructor(
     masterCache: MasterCache,
@@ -148,13 +158,19 @@ export class MapService implements MapProvider {
     )) as EewPolygonsMaster | null;
     const regions = data?.regions;
     if (!regions || typeof regions !== 'object') return null;
-    const valid: Record<string, EewPolygonsMaster['regions'][string]> = {};
-    for (const [name, entry] of Object.entries(regions)) {
-      if (entry && Array.isArray(entry.polygons) && entry.polygons.length > 0) {
-        valid[name] = entry;
+    return this.validated('eew-polygons', data, () => {
+      const valid: Record<string, EewPolygonsMaster['regions'][string]> = {};
+      for (const [name, entry] of Object.entries(regions)) {
+        if (
+          entry &&
+          Array.isArray(entry.polygons) &&
+          entry.polygons.length > 0
+        ) {
+          valid[name] = entry;
+        }
       }
-    }
-    return Object.keys(valid).length > 0 ? valid : null;
+      return Object.keys(valid).length > 0 ? valid : null;
+    });
   }
 
   // 🗾 一次細分区域ポリゴン（primary-areas）を用意する。形が不正な
@@ -165,13 +181,19 @@ export class MapService implements MapProvider {
     )) as PrimaryAreasMaster | null;
     const areas = data?.areas;
     if (!areas || typeof areas !== 'object') return null;
-    const valid: PrimaryAreasMaster['areas'] = {};
-    for (const [code, entry] of Object.entries(areas)) {
-      if (entry && Array.isArray(entry.polygons) && entry.polygons.length > 0) {
-        valid[code] = entry;
+    return this.validated('primary-areas', data, () => {
+      const valid: PrimaryAreasMaster['areas'] = {};
+      for (const [code, entry] of Object.entries(areas)) {
+        if (
+          entry &&
+          Array.isArray(entry.polygons) &&
+          entry.polygons.length > 0
+        ) {
+          valid[code] = entry;
+        }
       }
-    }
-    return Object.keys(valid).length > 0 ? {areas: valid} : null;
+      return Object.keys(valid).length > 0 ? {areas: valid} : null;
+    });
   }
 
   // 🏙️ 市区町村ポリゴン（municipality-polygons）を用意する。形が
@@ -185,13 +207,19 @@ export class MapService implements MapProvider {
     )) as MunicipalityPolygonsMaster | null;
     const municipalities = data?.municipalities;
     if (!municipalities || typeof municipalities !== 'object') return null;
-    const valid: MunicipalityPolygonsMaster['municipalities'] = {};
-    for (const [code, entry] of Object.entries(municipalities)) {
-      if (entry && Array.isArray(entry.polygons) && entry.polygons.length > 0) {
-        valid[code] = entry;
+    return this.validated('municipality-polygons', data, () => {
+      const valid: MunicipalityPolygonsMaster['municipalities'] = {};
+      for (const [code, entry] of Object.entries(municipalities)) {
+        if (
+          entry &&
+          Array.isArray(entry.polygons) &&
+          entry.polygons.length > 0
+        ) {
+          valid[code] = entry;
+        }
       }
-    }
-    return Object.keys(valid).length > 0 ? valid : null;
+      return Object.keys(valid).length > 0 ? valid : null;
+    });
   }
 
   // 🚢 地方海上予報区ポリゴン（marine-areas）を海域名キーの
@@ -207,14 +235,64 @@ export class MapService implements MapProvider {
   // 🗺️ 地図を生成する。実際の描画は直列化キューを通して
   // 1件ずつ実行する（呼び出し経路によらず描画は重ならない）
   async generate(event: NotifiableEvent): Promise<OutgoingAttachment | null> {
-    const run = this.renderTail.then(() => this.generateNow(event));
-    // 📌 末尾は常に解決へ倒し、1件の失敗でキュー全体を止めない
-    // （generateNow は例外を握って null を返す作法だが、念のため）
-    this.renderTail = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    return run;
+    const priority =
+      event.kind === 'eew' ||
+      event.kind === 'quake' ||
+      event.kind === 'tsunami';
+    if (this.renderQueue.length >= 64) {
+      const dropIndex = this.renderQueue.findIndex(q => !q.priority);
+      if (!priority || dropIndex < 0) {
+        this.log(
+          `地図生成の待ち行列が上限に達したため省略しました (kind=${event.kind})`,
+        );
+        return null;
+      }
+      const [dropped] = this.renderQueue.splice(dropIndex, 1);
+      dropped.resolve(null);
+    }
+    return new Promise<OutgoingAttachment | null>(resolve => {
+      const item = {event, priority, resolve};
+      if (priority) {
+        const firstNormal = this.renderQueue.findIndex(q => !q.priority);
+        if (firstNormal < 0) this.renderQueue.push(item);
+        else this.renderQueue.splice(firstNormal, 0, item);
+      } else {
+        this.renderQueue.push(item);
+      }
+      void this.pumpQueue();
+    });
+  }
+
+  /* ------- 待ち行列を1件ずつ処理する ----------- */
+  private async pumpQueue(): Promise<void> {
+    if (this.rendering) return;
+    this.rendering = true;
+    try {
+      for (;;) {
+        const item = this.renderQueue.shift();
+        if (!item) break;
+        try {
+          item.resolve(await this.generateNow(item.event));
+        } catch {
+          item.resolve(null);
+        }
+      }
+    } finally {
+      this.rendering = false;
+    }
+  }
+
+  /* ------------------
+     マスターの検証済み形を、元データが同じ間は再利用する。
+     市区町村ポリゴン等は大きく、描画のたびに全件を走査して
+     作り直すと通知経路を圧迫するためである。
+     ------------------ */
+  private validated<T>(name: string, source: unknown, build: () => T): T {
+    const cached = this.validatedCache.get(name);
+    if (cached && cached.source === source) return cached.value as T;
+    const value = build();
+    this.validatedCache.set(name, {source, value});
+    return value;
   }
 
   // 🗺️ 実際の描画（直列化キューの内側でのみ呼ばれる）

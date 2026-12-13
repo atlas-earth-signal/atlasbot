@@ -47,7 +47,7 @@ for (const file of walk(srcRoot)) {
   if (
     layer !== null &&
     layer !== 'discord' &&
-    /from\s+"discord\.js"/.test(text)
+    /from\s+["']discord\.js["']/.test(text)
   ) {
     violations.push(
       `${relative(root, file)} (${layer}) imports discord.js (discord layer only)`,
@@ -56,7 +56,7 @@ for (const file of walk(srcRoot)) {
   if (
     layer !== null &&
     layer !== 'render' &&
-    /from\s+"@napi-rs\/canvas"/.test(text)
+    /from\s+["']@napi-rs\/canvas["']/.test(text)
   ) {
     violations.push(
       `${relative(root, file)} (${layer}) imports @napi-rs/canvas (render layer only)`,

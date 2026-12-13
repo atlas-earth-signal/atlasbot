@@ -13,7 +13,7 @@ import type {
   RoadClosureCategory,
   RoadClosureEvent,
 } from '../../domain/types.js';
-import {truncateText, setEventTimestamp} from './common.js';
+import {safeMarkdownLink, truncateText, setEventTimestamp} from './common.js';
 import {isoToJstLabel} from '../../domain/presentation/common.js';
 
 // 📌 原因分類の表示名
@@ -150,10 +150,13 @@ export function buildRoadClosureEmbed(e: RoadClosureEvent): EmbedBuilder {
     embed.addFields({name: '備考', value: truncateText(e.note, 1024)});
   }
   if (e.sourceUrl) {
-    embed.addFields({
-      name: '出典',
-      value: `[${e.provider === 'nexco-east-rss' ? 'NEXCO東日本 発表情報' : '道路情報提供システム'}](${e.sourceUrl})`,
-    });
+    const link = safeMarkdownLink(
+      e.provider === 'nexco-east-rss'
+        ? 'NEXCO東日本 発表情報'
+        : '道路情報提供システム',
+      e.sourceUrl,
+    );
+    if (link) embed.addFields({name: '出典', value: link});
   }
   // 📌 フッター時刻は「この通知の時刻」にする。解除では開始時刻
   // （e.time）ではなく発表・解除確認の時刻を使う（2026-12-13 実例:

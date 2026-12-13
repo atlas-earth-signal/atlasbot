@@ -1384,7 +1384,26 @@ export function isNotifiableEvent(e: AtlasEventBase): e is NotifiableEvent {
 // キーで重複排除すると同じ地震を2回投稿してしまう）。ID は
 // 付け替わらないため、キー変更だけでは別イベント
 // にならない
+/* ------------------
+   集約DTOのキーの接頭辞。タイル・市区町村単位の複数イベントを
+   県単位などへ畳んだ集約DTOは、idに最新メンバーのidを引き継ぐ
+   ため、idが付け替わるたびに未見扱いになって再投稿される。
+   集約キーを持つイベントはキーで同一視する（停電の集約も同じ）。
+   ------------------ */
+export const AGGREGATE_KEY_PREFIXES: readonly string[] = [
+  'sediment-tile:',
+  'flood-tile:',
+  'lightning:',
+  'power-outage:',
+];
+
 export function eventIdentity(e: AtlasEventBase): string {
+  if (
+    typeof e.key === 'string' &&
+    AGGREGATE_KEY_PREFIXES.some(prefix => e.key.startsWith(prefix))
+  ) {
+    return e.key;
+  }
   return typeof e.id === 'string' && e.id !== '' ? e.id : e.key;
 }
 
@@ -1508,7 +1527,7 @@ export interface PowerOutageEvent extends AtlasEventBase {
   // 🌐 出典ページの URL
   sourceUrl: string;
   // 🔄 遷移の注記（ハブが配信時にだけ付ける）
-  transition?: PowerOutageTransition;
+  transition?: PowerOutageTransition | null;
 }
 
 // ------------------------------------------
