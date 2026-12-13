@@ -18,3 +18,26 @@ export function volcanoColor(
   if (e.category.includes('降灰')) return 0xf9a825;
   return 0x607d8b;
 }
+
+// ------------------------------------------
+// 📍 対象市町村の正規化
+// ------------------------------------------
+// 📌 旧ATLASの detailAreas には先頭に火山名そのものが混入して
+// いた（降灰予報の「対象火山」項目を地域として集めていた）。
+// 既存DBイベントの再表示でも市町村数・列挙・未特定件数を誤ら
+// ないよう、火山名（火口限定の括弧書きを落とした山名を含む）と
+// 同名の要素・重複・空要素を除いた列を対象市町村として扱う。
+export function volcanoTargetAreas(
+  e: Pick<VolcanoEvent, 'areas' | 'volcanoName'>,
+): string[] {
+  const volcanoName = (e.volcanoName ?? '').trim();
+  const baseName = volcanoName.replace(/（[^）]*）$/, '').trim();
+  const out: string[] = [];
+  for (const area of e.areas ?? []) {
+    if (typeof area !== 'string') continue;
+    const name = area.trim();
+    if (name === '' || name === volcanoName || name === baseName) continue;
+    if (!out.includes(name)) out.push(name);
+  }
+  return out;
+}

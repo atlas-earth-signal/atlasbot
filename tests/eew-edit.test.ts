@@ -2,8 +2,9 @@
 // 🧪 EEW の編集方式のテスト
 // ==========================================
 // ✏️ EEW は報のたびに新規投稿せず、第1報のメッセージを編集して
-// 差し替える。送信境界のフェイクで「投稿→編集→（最終報で）記録破棄」
-// の流れと、編集失敗時のフォールバックを固定する。
+// 差し替える。送信境界のフェイクで「投稿→編集→最終報後も記録を
+// 残して遅れた重複最終報を抑える」流れと、編集失敗時の
+// フォールバックを固定する。
 import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -117,7 +118,7 @@ function report(serial: number, over: Partial<EewEvent> = {}): EewEvent {
   } as EewEvent;
 }
 
-test('EEW: 第1報は投稿、第2報は同じメッセージを編集、最終報で記録を破棄する', async () => {
+test('EEW: 第1報は投稿、第2報は同じメッセージを編集、最終報後も記録を残す', async () => {
   const {notifier, sender, cleanup} = makeNotifier();
   try {
     await notifier.handleEvent(report(1), {replay: false});
@@ -136,16 +137,18 @@ test('EEW: 第1報は投稿、第2報は同じメッセージを編集、最終�
     assert.equal(sender.edits.length, 2);
     assert.match(sender.edits[1].message.embed.toJSON().title ?? '', /最終報/);
 
-    // 📌 最終報で記録が破棄されたため、同じ baseKey の次は新規投稿になる
+    // 📌 最終報後も記録は残るため、報番号が進んだ報は同じ
+    // メッセージの編集になる（新規投稿にしない）
     await notifier.handleEvent(report(4), {replay: false});
-    assert.equal(sender.sends.length, 2);
-    assert.equal(sender.edits.length, 2);
+    assert.equal(sender.sends.length, 1);
+    assert.equal(sender.edits.length, 3);
+    assert.equal(sender.edits[2].messageId, sender.sends[0].messageId);
   } finally {
     cleanup();
   }
 });
 
-test('EEW: 取消報も同じメッセージを編集し、記録を破棄する', async () => {
+test('EEW: 取消報も同じメッセージを編集し、記録を残す', async () => {
   const {notifier, sender, cleanup} = makeNotifier();
   try {
     await notifier.handleEvent(report(1), {replay: false});
@@ -159,11 +162,8 @@ test('EEW: 取消報も同じメッセージを編集し、記録を破棄する
     assert.equal(sender.edits[0].messageId, sender.sends[0].messageId);
 
     await notifier.handleEvent(report(3), {replay: false});
-    assert.equal(
-      sender.sends.length,
-      2,
-      '取消で記録が破棄され、次は新規投稿になる',
-    );
+    assert.equal(sender.sends.length, 1, '取消後も新規投稿にしない');
+    assert.equal(sender.edits.length, 2);
   } finally {
     cleanup();
   }
@@ -253,6 +253,90 @@ test('EEW 以外の種別は常に新規投稿する', async () => {
     });
     assert.equal(sender.sends.length, 2);
     assert.equal(sender.edits.length, 0);
+  } finally {
+    cleanup();
+  }
+});
+
+test('EEW: 別経路から遅れて届く同内容の最終報は新規投稿しない（2026-12-14再現）', async () => {
+  const {notifier, sender, cleanup} = makeNotifier();
+  try {
+    // 📌 dmdss系列: 第1報を投稿し、最終報（第8報）で編集する
+    await notifier.handleEvent(
+      report(1, {id: 'incident-1', key: 'dmdss:dmdss-eew-20261129000000'}),
+      {replay: false},
+    );
+    assert.equal(sender.sends.length, 1);
+    await notifier.handleEvent(
+      report(8, {
+        id: 'incident-1',
+        key: 'dmdss:dmdss-eew-20261129000000',
+        isFinal: true,
+        updatedAt: '2026-11-29T00:01:00.000Z',
+      }),
+      {replay: false},
+    );
+    assert.equal(sender.sends.length, 1);
+    assert.equal(sender.edits.length, 1);
+
+    // 📌 wolfx-httpのポーリングで遅れて届く同じ最終報。id/keyが
+    // 違ってもEventIDと報番号が同じなので、投稿も編集もしない
+    await notifier.handleEvent(
+      report(8, {
+        id: 'incident-other',
+        key: 'wolfx-http:20261129000000',
+        isFinal: true,
+        updatedAt: '2026-11-29T00:02:00.000Z',
+      }),
+      {replay: false},
+    );
+    assert.equal(sender.sends.length, 1, '最終報を二重投稿しない');
+    assert.equal(sender.edits.length, 1, '同内容で編集もしない');
+
+    // 📌 古い報が遅れて届いても表示を逆行させない
+    await notifier.handleEvent(
+      report(5, {
+        id: 'incident-other',
+        key: 'wolfx-ws:20261129000000',
+        updatedAt: '2026-11-29T00:03:00.000Z',
+      }),
+      {replay: false},
+    );
+    assert.equal(sender.sends.length, 1);
+    assert.equal(sender.edits.length, 1);
+  } finally {
+    cleanup();
+  }
+});
+
+test('EEW: 同一報番号の別経路重複は編集で揺らさない', async () => {
+  const {notifier, sender, cleanup} = makeNotifier();
+  try {
+    await notifier.handleEvent(report(3), {replay: false});
+    assert.equal(sender.sends.length, 1);
+    // 📌 同じ第3報が別経路から届いても編集しない（先着を正とする）
+    await notifier.handleEvent(
+      report(3, {
+        id: 'other-id',
+        key: 'wolfx-ws:20261129000000',
+        updatedAt: '2026-11-29T00:00:30.000Z',
+      }),
+      {replay: false},
+    );
+    assert.equal(sender.sends.length, 1);
+    assert.equal(sender.edits.length, 0);
+    // 📌 同じ報番号でも最終化は新情報として編集を通す
+    await notifier.handleEvent(
+      report(3, {
+        id: 'other-id',
+        key: 'wolfx-ws:20261129000000',
+        isFinal: true,
+        updatedAt: '2026-11-29T00:00:40.000Z',
+      }),
+      {replay: false},
+    );
+    assert.equal(sender.sends.length, 1);
+    assert.equal(sender.edits.length, 1);
   } finally {
     cleanup();
   }

@@ -3,7 +3,11 @@
 // ==========================================
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {reformatVolcanoText} from '../src/discord/embeds/volcano.js';
+import {
+  buildVolcanoEmbed,
+  reformatVolcanoText,
+} from '../src/discord/embeds/volcano.js';
+import type {VolcanoEvent} from '../src/domain/types.js';
 
 const TABLE_TEXT = [
   '降灰予報（定時）',
@@ -26,4 +30,23 @@ test('表が無い文はそのまま返す', () => {
 test('ヘッダーだけで行が解釈できない場合は原文のまま', () => {
   const text = ['火口からの方向 降灰の距離', '解釈できない行'].join('\n');
   assert.equal(reformatVolcanoText(text), text);
+});
+
+test('Embed の対象市町村に火山名の混入を数えない', () => {
+  // 📌 旧ATLASの detailAreas は先頭に火山名が混入していた
+  const e = {
+    kind: 'volcano',
+    volcanoName: '阿蘇山',
+    category: '降灰予報',
+    level: 2,
+    levelName: '火口周辺規制',
+    areas: ['阿蘇山', '熊本県八代市', '熊本県阿蘇市'],
+    reportDatetime: '2026-12-14T02:00:00+09:00',
+    headline: '現在、阿蘇山は噴火警戒レベル２（火口周辺規制）です。',
+    text: '',
+  } as VolcanoEvent;
+  const field = buildVolcanoEmbed(e).data.fields?.find(
+    f => f.name === '対象市町村',
+  );
+  assert.equal(field?.value, '熊本県八代市、熊本県阿蘇市');
 });

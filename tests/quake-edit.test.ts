@@ -537,3 +537,40 @@ test('震度不明の先行報→詳細報: 新規投稿せず編集する', asy
     cleanup();
   }
 });
+
+test('震度速報→震源情報→詳細報: 段階ごとに投稿せず1件を編集追従する', async () => {
+  const {notifier, sender, cleanup} = makeNotifier();
+  try {
+    await notifier.handleEvent(promptQuake(), {replay: false});
+    assert.equal(sender.sends.length, 1);
+
+    // 📌 震源情報（Destination）は震度速報の続報。最大震度を持たない
+    // 形（-1）でも新規投稿にせず、同じメッセージを編集する
+    await notifier.handleEvent(
+      detailQuake({
+        issueType: 'Destination',
+        maxScale: -1,
+        prefScales: [],
+        points: [],
+        updatedAt: '2026-11-29T12:52:30.000Z',
+      }),
+      {replay: false},
+    );
+    assert.equal(sender.sends.length, 1, '震源情報で新規投稿しない');
+    assert.equal(sender.edits.length, 1);
+    assert.equal(sender.edits[0].messageId, sender.sends[0].messageId);
+
+    // 📌 詳細報も同じメッセージを編集し、以後は詳細適用済みとして抑える
+    await notifier.handleEvent(detailQuake(), {replay: false});
+    assert.equal(sender.sends.length, 1);
+    assert.equal(sender.edits.length, 2);
+    await notifier.handleEvent(
+      detailQuake({updatedAt: '2026-11-29T12:54:00.000Z'}),
+      {replay: false},
+    );
+    assert.equal(sender.sends.length, 1);
+    assert.equal(sender.edits.length, 2);
+  } finally {
+    cleanup();
+  }
+});

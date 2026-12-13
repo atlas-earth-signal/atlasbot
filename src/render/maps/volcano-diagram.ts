@@ -14,6 +14,7 @@
 // （分かったふりをしない）。降灰の範囲そのものは電文の
 // ポリゴンで描くので、こちらは実形状になる。
 import type {SKRSContext2D} from '@napi-rs/canvas';
+import {volcanoTargetAreas} from '../../domain/presentation/volcano.js';
 import type {VolcanoEvent} from '../../domain/types.js';
 import {
   destinationPoint,
@@ -232,7 +233,9 @@ export function volcanoDiagramUnderlay(
   // の areas は火山周辺の参考列挙で対象範囲ではないため描かない
   const showAreaDots =
     e.category === '降灰予報' || e.category === '噴火警報・予報';
-  const dots = showAreaDots ? resolveAreaPoints(e.areas, municipalities) : [];
+  const dots = showAreaDots
+    ? resolveAreaPoints(volcanoTargetAreas(e), municipalities)
+    : [];
   if (
     bearing === null &&
     windows.length === 0 &&

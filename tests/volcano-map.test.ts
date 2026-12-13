@@ -305,6 +305,67 @@ test('volcanoUnresolvedAreaCount: 引けない市町村だけを数え、マス�
   assert.equal(volcanoUnresolvedAreaCount(e, null), 0);
 });
 
+test('火山名が areas に混入しても市町村数・未特定件数に数えない', () => {
+  // 📌 旧ATLASの detailAreas は先頭に火山名が混入していた
+  // （例: 阿蘇山の降灰予報で対象15市町村が「16市町村」＋
+  // 「1件は位置を特定できず」になっていた）
+  const contaminated = volcanoEvent({
+    areas: [
+      '霧島山（新燃岳）',
+      '宮崎県宮崎市',
+      '宮崎県都城市',
+      '鹿児島県霧島市',
+    ],
+  });
+  assert.equal(volcanoUnresolvedAreaCount(contaminated, MUNICIPALITIES), 0);
+  const areas = volcanoPanelItems(
+    contaminated,
+    volcanoUnresolvedAreaCount(contaminated, MUNICIPALITIES),
+  ).find(i => i.label === '対象市町村');
+  assert.equal(areas?.values[0], '3市町村');
+  assert.ok(!(areas?.note ?? '').includes('特定できず'));
+  assert.ok(!(areas?.note ?? '').includes('霧島山（新燃岳）'));
+  // 📌 括弧書きを落とした山名だけの混入も除く
+  const baseOnly = volcanoEvent({
+    areas: ['霧島山', '宮崎県宮崎市', '宮崎県都城市', '鹿児島県霧島市'],
+  });
+  assert.equal(volcanoUnresolvedAreaCount(baseOnly, MUNICIPALITIES), 0);
+  assert.equal(
+    volcanoPanelItems(baseOnly).find(i => i.label === '対象市町村')?.values[0],
+    '3市町村',
+  );
+});
+
+test('volcanoPanelItems: 降灰予報で対象市町村が落ちても市町村数は注記に残る', () => {
+  // 📌 レベルラダー＋降灰範囲でパネルがあふれる実降灰予報の形
+  const e = volcanoEvent({
+    ashfall: {
+      windows: [
+        {
+          startTime: '2026-12-14T03:00:00+09:00',
+          endTime: '2026-12-14T06:00:00+09:00',
+          polygon: [
+            {lat: 31.9, lon: 130.8},
+            {lat: 31.8, lon: 130.9},
+            {lat: 31.85, lon: 131.0},
+          ],
+          direction: '東',
+          distanceKm: 50,
+          areas: ['宮崎県宮崎市'],
+        },
+      ],
+      ejectaDistanceKm: 5,
+      ejectaSizeCm: 1,
+    },
+  });
+  const items = volcanoPanelItems(e, 0);
+  const ash = items.find(i => i.label === '降灰範囲');
+  assert.equal(ash?.values[0], '最大 50 km');
+  if (!items.some(i => i.label === '対象市町村')) {
+    assert.ok(ash?.note?.includes('3市町村'));
+  }
+});
+
 test('火山の画角: 対象市町村なしでは最大ズームで火山がメイン図の中心に来る', () => {
   const e = sakurajimaObservation();
   const coord = resolveVolcanoCoord(e, VOLCANOES);

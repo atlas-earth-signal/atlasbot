@@ -17,7 +17,10 @@ import {
   isoToJstLabel,
   knownDisplayName,
 } from '../../domain/presentation/common.js';
-import {volcanoColor} from '../../domain/presentation/volcano.js';
+import {
+  volcanoColor,
+  volcanoTargetAreas,
+} from '../../domain/presentation/volcano.js';
 
 export function volcanoLevelLabel(
   e: Pick<VolcanoEvent, 'level' | 'levelName'>,
@@ -107,7 +110,8 @@ export function buildVolcanoEmbed(e: VolcanoEvent): EmbedBuilder {
   const level = volcanoLevelLabel(e);
   if (level)
     embed.addFields({name: '噴火警戒レベル', value: level, inline: true});
-  const areas = formatNameList(e.areas ?? [], {
+  // 📌 火山名の混入（旧ATLASの detailAreas）は対象市町村に数えない
+  const areas = formatNameList(volcanoTargetAreas(e), {
     maxItems: 15,
     restUnit: '市町村',
   });

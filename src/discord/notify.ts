@@ -226,14 +226,26 @@ export class Notifier {
   private log: (message: string) => void;
   private readonly now: () => number;
   // ✏️ EEW の報系列ごとに「現在表示しているメッセージ」を覚える表。
-  // キーは `${channelId}\n${安定 ID または baseKey}`、値は投稿済み
-  // メッセージ ID と最終更新時刻。第1報は通常投稿し、第2報以降は
-  // 同じメッセージを編集して差し替える。最終報・取消報
-  // を適用したら記録を破棄する。メモリ上のみの保持で、Bot 再起動を
-  // 跨ぐとその系列の次の報は新規投稿になる
+  // キーは `${channelId}\n${系列キー}`（系列キーは JMA EventID を
+  // 正とし、無ければ安定 ID、baseKey の順。経路ごとに id が
+  // 変わっても EventID は共通のため）、値は投稿済みメッセージ ID、
+  // 適用済みの最大報番号、最終報・取消報を適用済みかと最終更新
+  // 時刻。第1報は通常投稿し、第2報以降は同じメッセージを編集して
+  // 差し替える。最終報・取消報を適用しても記録は破棄せず残す:
+  // 別経路から遅れて届く同内容の最終報（wolfx-http のポーリング
+  // 等）を新規投稿にしないためである（2026-12-14 岩手県沿岸北部で
+  // 最終報が編集と新規投稿の2回出た実例）。記録は3時間で間引く。
+  // メモリ上のみの保持で、Bot 再起動を跨ぐとその系列の次の報は
+  // 新規投稿になる
   private readonly eewMessages = new Map<
     string,
-    {messageId: string; at: number}
+    {
+      messageId: string;
+      serial: number | null;
+      done: boolean;
+      at: number;
+      key: string;
+    }
   >();
   // ✏️ 地震の系列ごとに「そのチャンネルで表示中の投稿」を覚える表。
   // 震度速報の段階で投稿したメッセージは震源・規模・深さが無く情報が
@@ -760,24 +772,57 @@ export class Notifier {
 
   // ✏️ EEW の1報分を届ける。第2報以降は第1報のメッセージを編集し、
   // 編集に失敗したら新規投稿にフォールバックする（報を取りこぼさない）。
-  // 戻り値は投稿記録用: 新規投稿="posted" / 編集="edited" / 失敗="failed"
+  // 適用済みより古い報、同一報番号の重複（別経路の同報）、最終報・
+  // 取消報の適用後に遅れて届く同内容の報は、投稿も編集もしない。
+  // 戻り値は投稿記録用: 新規投稿="posted" / 編集="edited" /
+  // 抑制="suppressed" / 失敗="failed"
   private async deliverEew(
     channelId: string,
     event: EewEvent,
     message: OutgoingMessage,
-  ): Promise<'posted' | 'edited' | 'failed'> {
+  ): Promise<'posted' | 'edited' | 'suppressed' | 'failed'> {
     this.sweepEewMessages();
-    // 📌 系列の同一性は安定 ID (id) を正とし、無い場合だけ baseKey
-    // で取る (id の経緯は quakeSeriesKey のコメント参照)
-    const key = `${channelId}\n${typeof event.id === 'string' && event.id !== '' ? event.id : event.baseKey}`;
-    // 📌 最終報・取消報を届けたら系列は終わりなので記録を残さない
+    // 📌 系列の同一性は JMA EventID を正とする（dmdss / wolfx-ws /
+    // wolfx-http で共通）。無い場合だけ安定 ID (id)、baseKey の順で
+    // 取る (id の経緯は quakeSeriesKey のコメント参照)
+    const seriesKey =
+      typeof event.eventId === 'string' && event.eventId !== ''
+        ? `eew:${event.eventId}`
+        : typeof event.id === 'string' && event.id !== ''
+          ? event.id
+          : event.baseKey;
+    const key = `${channelId}\n${seriesKey}`;
     const done = event.isFinal || event.cancel;
+    const serial =
+      typeof event.serial === 'number' && Number.isFinite(event.serial)
+        ? event.serial
+        : null;
     const existing = this.eewMessages.get(key);
     if (existing) {
+      // 📌 古い報への逆行と、同報の重複適用を防ぐ。同一報番号でも
+      // 未適用の最終報・取消報だけは編集を通す（最終化は新情報）。
+      // 報番号が取れない報は、終了適用後の終了報だけを重複とみなす。
+      // 同じ系列行（key一致）の同報更新は、VXSE45側だけが持つ
+      // 長周期階級等の追補がありうるため編集を通し、別経路の同報
+      // 重複だけを抑える
+      const sameRow = event.key === existing.key;
+      const stale =
+        serial !== null &&
+        existing.serial !== null &&
+        (serial < existing.serial ||
+          (serial === existing.serial && !sameRow && (existing.done || !done)));
+      const duplicateDone =
+        serial === null && existing.done && done && !sameRow;
+      if (stale || duplicateDone) return 'suppressed';
       try {
         await this.sender.edit(channelId, existing.messageId, message);
-        if (done) this.eewMessages.delete(key);
-        else existing.at = this.now();
+        existing.serial =
+          serial === null
+            ? existing.serial
+            : Math.max(existing.serial ?? serial, serial);
+        existing.done = existing.done || done;
+        existing.key = event.key;
+        existing.at = this.now();
         return 'edited';
       } catch (err) {
         this.log(
@@ -797,12 +842,20 @@ export class Notifier {
       );
     }
     if (!delivered) return 'failed'; // 📌 既存の記録はそのまま残し、次の報で編集を再試行する
-    if (done || messageId === null) {
-      // 📌 系列の終了、またはメッセージ ID を得られず追跡できない場合は
-      // 記録を残さない（次報は新規投稿になる）
+    if (messageId === null) {
+      // 📌 メッセージ ID を得られず追跡できない場合は記録を残さない
+      // （次報は新規投稿になる）
       this.eewMessages.delete(key);
     } else {
-      this.eewMessages.set(key, {messageId, at: this.now()});
+      // 📌 最終報・取消報でも記録を残し、遅れて届く別経路の同内容を
+      // 抑える（間引きは sweepEewMessages の3時間）
+      this.eewMessages.set(key, {
+        messageId,
+        serial,
+        done,
+        at: this.now(),
+        key: event.key,
+      });
     }
     return 'posted';
   }
@@ -848,23 +901,31 @@ export class Notifier {
     if (existing?.detailApplied && event.maxScale <= existing.maxScale) {
       return 'suppressed';
     }
-    // 📌 詳細報が「そのチャンネルで表示中の最大震度」を上回らない
-    // 場合だけ編集する。上回る場合は下の新規投稿に進み、その投稿が
-    // 系列の新しい基準になる
+    // 📌 続報（震源情報 Destination と詳細報）が「そのチャンネルで
+    // 表示中の最大震度」を上回らない場合だけ編集する。上回る場合は
+    // 下の新規投稿に進み、その投稿が系列の新しい基準になる。
+    // 震源情報は震度速報の続報であり、新規投稿にすると同じ地震が
+    // 段階ごとに並ぶ（2026-12-14実測: 震度速報・震源情報で2投稿）。
+    // 震源情報自体は最大震度を持たないことがあるため、基準の
+    // 最大震度は後退させず、詳細適用済みにもしない（後続の詳細報で
+    // 再び差し替える）
+    const isDestinationStage =
+      !event.foreign && event.issueType === 'Destination';
     if (
       existing &&
-      isQuakeDetailStage(event) &&
+      (isQuakeDetailStage(event) || isDestinationStage) &&
       (existing.maxScale <= 0 || event.maxScale <= existing.maxScale)
     ) {
       try {
         await this.sender.edit(channelId, existing.messageId, message);
         // 📌 詳細を適用したら記録は破棄せず「詳細適用済み」として
-        // 残す。基準の最大震度は、編集後の投稿が表示している詳細報
-        // の最大震度に置き換える。以後の同程度更新は上の判定で抑える
+        // 残す。基準の最大震度は、編集後の投稿が表示している最大
+        // 震度に置き換える（震源情報で不明な場合は従来値を保つ）。
+        // 以後の同程度更新は上の判定で抑える
         this.quakeMessages.set(key, {
           messageId: existing.messageId,
-          maxScale: event.maxScale,
-          detailApplied: true,
+          maxScale: Math.max(existing.maxScale, event.maxScale),
+          detailApplied: isQuakeDetailStage(event),
           at: this.now(),
         });
         return 'edited';

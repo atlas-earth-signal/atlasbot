@@ -21,7 +21,10 @@
 // 火山名ラベルは ▲ マーカーに被らない位置へ置く
 // （hypoLabelAvoidsMarker）。
 import {isoToJstLabel} from '../../domain/presentation/common.js';
-import {volcanoColor} from '../../domain/presentation/volcano.js';
+import {
+  volcanoColor,
+  volcanoTargetAreas,
+} from '../../domain/presentation/volcano.js';
 import type {VolcanoEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
@@ -138,13 +141,12 @@ function splitPrefixedAreaName(
  * 火山中心の枠にする。
  */
 export function volcanoViewCoords(
-  e: Pick<VolcanoEvent, 'areas' | 'ashfall'>,
+  e: Pick<VolcanoEvent, 'areas' | 'ashfall' | 'volcanoName'>,
   coord: {lat: number; lon: number},
   municipalities: MunicipalitiesMaster['municipalities'] | null,
 ): {lat: number; lon: number}[] {
   const areaPoints: {lat: number; lon: number}[] = [];
-  for (const area of e.areas ?? []) {
-    if (typeof area !== 'string' || area === '') continue;
+  for (const area of volcanoTargetAreas(e)) {
     const split = splitPrefixedAreaName(area);
     if (!split) continue;
     const entry = resolveMunicipality(municipalities, split);
@@ -164,13 +166,13 @@ export function volcanoViewCoords(
  * 無い場合は判定できないため 0（注記を出さない）。
  */
 export function volcanoUnresolvedAreaCount(
-  e: Pick<VolcanoEvent, 'areas'>,
+  e: Pick<VolcanoEvent, 'areas' | 'volcanoName'>,
   municipalities: MunicipalitiesMaster['municipalities'] | null,
 ): number {
   if (!municipalities) return 0;
   let count = 0;
-  for (const area of e.areas ?? []) {
-    if (typeof area !== 'string' || area === '') continue;
+  // 📌 火山名の混入（旧ATLASの detailAreas）は未特定に数えない
+  for (const area of volcanoTargetAreas(e)) {
     const split = splitPrefixedAreaName(area);
     if (!split || !resolveMunicipality(municipalities, split)) count++;
   }
@@ -333,7 +335,8 @@ export function volcanoPanelItems(
       : dateValues(isoToJstLabel(e.reportDatetime)),
     kind: 'date',
   });
-  const areas = (e.areas ?? []).filter(a => typeof a === 'string' && a !== '');
+  // 📌 火山名の混入（旧ATLASの detailAreas）は市町村数に数えない
+  const areas = volcanoTargetAreas(e);
   if (areas.length > 0) {
     // 📝 注記は先頭2件（都道府県の接頭辞は共通なら落とす）＋残件数
     const prefs = new Set(
@@ -368,7 +371,24 @@ export function volcanoPanelItems(
     '噴火日時',
     '火口',
   ]);
-  return dropPanelItemsToFit(items, i => DROPPABLE.has(i.label));
+  const fitted = dropPanelItemsToFit(items, i => DROPPABLE.has(i.label));
+  // 📌 レベルラダー＋降灰範囲がある降灰予報では対象市町村が
+  // あふれて落ちるため、市町村数だけは降灰範囲の注記へ残す
+  // （列挙は Embed 側が持つ）
+  const ashItem = fitted.find(i => i.label === '降灰範囲');
+  if (
+    ashItem &&
+    areas.length > 0 &&
+    !fitted.some(i => i.label === '対象市町村')
+  ) {
+    const countNote =
+      `${areas.length}市町村` +
+      (unresolvedAreaCount > 0
+        ? `（${unresolvedAreaCount}件は位置を特定できず表示していません）`
+        : '');
+    ashItem.note = ashItem.note ? `${ashItem.note}・${countNote}` : countNote;
+  }
+  return fitted;
 }
 
 /**
