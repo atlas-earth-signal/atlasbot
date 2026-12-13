@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Layout/wrap tests measure Japanese text with canvas. Without a
+      # CJK font the runner falls back to tofu metrics and wrapping
+      # differs from the bundled BIZ UDPGothic/Noto Sans JP metrics,
+      # so install Noto Sans CJK to match a Japanese-font environment.
+      - name: Install CJK font for text measurement
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run check:boundaries
+      - run: npm run check:public
+      - run: node scripts/check-public.mjs --history
+      - run: npm run build
+      # Map-asset-dependent tests skip with a reason when
+      # assets/fonts, assets/osmstyle, assets/world are absent
+      # (see docs/assets.md); everything else must pass.
+      # Surface failing test names as annotations so failures are
+      # diagnosable from the run summary without downloading logs.
+      - name: Tests
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee /tmp/test-output.txt || {
+            grep -E '✖|not ok|AssertionError' /tmp/test-output.txt | head -20 |
+              while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }

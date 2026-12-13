@@ -1,0 +1,33 @@
+{
+  "name": "atlasbot",
+  "version": "1.0.0",
+  "description": "防災 Discord Bot atlasbot（ATLAS からの防災情報を Discord に届ける）",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "dist/src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node --env-file=.env dist/src/index.js",
+    "start:global": "node --env-file=.env.global dist/src/index-global.js",
+    "start:dedicated": "node --env-file=.env.dedicated dist/src/index-dedicated.js",
+    "deploy": "node --env-file=.env dist/src/discord/deploy.js",
+    "deploy:global": "node --env-file=.env.global dist/src/discord/global/deploy.js",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check:public": "node scripts/check-public.mjs",
+    "check": "npm run typecheck && npm run check:boundaries && npm run check:public && npm test"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "discord.js": "14.28.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3"
+  }
+}

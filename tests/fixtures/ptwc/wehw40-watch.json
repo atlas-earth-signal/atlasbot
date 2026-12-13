@@ -1,0 +1,255 @@
+{
+  "kind": "tsunami",
+  "key": "ptwc:25210002:WEHW40",
+  "time": "2025/07/30 08:34:01",
+  "cancelled": false,
+  "grade": "Warning",
+  "areas": [
+    {
+      "name": "ALL COUNTIES IN THE STATE OF HAWAII",
+      "grade": "Warning",
+      "maxHeightLabel": null,
+      "maxHeightValue": null,
+      "arrivalLabel": null,
+      "firstHeightCondition": null
+    }
+  ],
+  "cap": {
+    "identifier": "PHEB-1-25210002",
+    "bulletinNr": 1,
+    "center": "PTWC",
+    "product": "WEHW40",
+    "msgType": "Alert",
+    "sent": "2025-07-29T23:34:01-00:00",
+    "references": null,
+    "incident": "25210002",
+    "quake": {
+      "locationName": "OFF THE EAST COAST OF KAMCHATKA  RUSSIA",
+      "magnitude": 8,
+      "magnitudeType": "Mwp",
+      "originTime": "2025-07-29T23:24:52-00:00",
+      "depthKm": 74,
+      "lat": 52.209,
+      "lon": 159.979
+    },
+    "infos": [
+      {
+        "eventType": "Tsunami Watch",
+        "grade": "Warning",
+        "responseType": "Prepare",
+        "urgency": "Expected",
+        "severity": "Moderate",
+        "certainty": "Likely",
+        "headline": "TSUNAMI WATCH",
+        "description": "TSUNAMI WATCH - Event details: Preliminary magnitude 8.0 (Mwp) earthquake / Lat: 52.209, Lon: 159.979 at 2025-07-29T23:24:52Z",
+        "instruction": "N/A",
+        "effective": null,
+        "onset": "2025-07-29T23:34:01-00:00",
+        "expires": "2025-07-30T02:34:01-00:00",
+        "senderName": "NWS PACIFIC TSUNAMI WARNING CENTER HONOLULU HI",
+        "web": "http://www.tsunami.gov/events/PHEB/2025/07/29/25210002/1/WEHW40/WEHW40.txt",
+        "areas": [
+          {
+            "desc": "ALL COUNTIES IN THE STATE OF HAWAII",
+            "geocodes": [
+              {
+                "name": "UGC",
+                "value": "HIZ001"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ003"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ006"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ007"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ009"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ016"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ017"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ018"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ023"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ026"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ029"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ030"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ031"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ032"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ033"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ034"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ035"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ037"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ038"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ039"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ040"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ041"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ042"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ043"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ044"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ045"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ046"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ047"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ048"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ049"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ050"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ051"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ052"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ053"
+              },
+              {
+                "name": "UGC",
+                "value": "HIZ054"
+              }
+            ],
+            "polygon": null,
+            "circle": null
+          }
+        ],
+        "parameters": [
+          {
+            "name": "EventLocationName",
+            "value": "OFF THE EAST COAST OF KAMCHATKA  RUSSIA"
+          },
+          {
+            "name": "EventPreliminaryMagnitude",
+            "value": "8.0"
+          },
+          {
+            "name": "EventPreliminaryMagnitudeType",
+            "value": "Mwp"
+          },
+          {
+            "name": "EventOriginTime",
+            "value": "2025-07-29T23:24:52-00:00"
+          },
+          {
+            "name": "EventDepth",
+            "value": "74 kilometers"
+          },
+          {
+            "name": "EventLatLon",
+            "value": "52.209,159.979 0.000"
+          },
+          {
+            "name": "VTEC",
+            "value": "/O.NEW.PHEB.TS.A.0001.250729T2333Z-000000T0000Z/"
+          },
+          {
+            "name": "NWSUGC",
+            "value": "HIZ001-003-006>007-009-016>018-023-026-029>035-037>050-051>054-300134-"
+          },
+          {
+            "name": "ProductDefinition",
+            "value": ""
+          },
+          {
+            "name": "WEHW40",
+            "value": "Tsunami Warning, Watch, and/or Advisory Bulletin for confirmed or potentially destructive teletsunamis generated anywhere in the Pacific Basin."
+          },
+          {
+            "name": "EAS-ORG",
+            "value": "WXR"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "ptwc",
+  "sources": [
+    "ptwc"
+  ],
+  "receivedAt": "2025-07-30T00:00:00.000Z",
+  "updatedAt": "2025-07-30T00:00:00.000Z"
+}

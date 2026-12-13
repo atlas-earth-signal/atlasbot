@@ -1,0 +1,114 @@
+{
+  "kind": "tsunami",
+  "key": "ptwc:25210002:WEHW40",
+  "time": "2025/07/31 03:59:40",
+  "cancelled": true,
+  "grade": "Unknown",
+  "areas": [
+    {
+      "name": "OFF THE EAST COAST OF KAMCHATKA  RUSSIA",
+      "grade": "Unknown",
+      "maxHeightLabel": null,
+      "maxHeightValue": null,
+      "arrivalLabel": null,
+      "firstHeightCondition": null
+    }
+  ],
+  "cap": {
+    "identifier": "PHEB-20-25210002",
+    "bulletinNr": 20,
+    "center": "PTWC",
+    "product": "WEHW40",
+    "msgType": "Update",
+    "sent": "2025-07-30T18:59:40-00:00",
+    "references": "ntwc@noaa.gov,PHEB-1-25210002,2025-07-29T23:35:13-00:00 ntwc@noaa.gov,PHEB-2-25210002,2025-07-30T00:19:25-00:00 ntwc@noaa.gov,PHEB-3-25210002,2025-07-30T01:40:01-00:00 ntwc@noaa.gov,PHEB-4-25210002,2025-07-30T01:52:04-00:00 ntwc@noaa.gov,PHEB-5-25210002,2025-07-30T03:12:20-00:00 ntwc@noaa.gov,PHEB-6-25210002,2025-07-30T05:05:08-00:00 ntwc@noaa.gov,PHEB-7-25210002,2025-07-30T06:26:26-00:00 ntwc@noaa.gov,PHEB-8-25210002,2025-07-30T07:29:13-00:00 ntwc@noaa.gov,PHEB-9-25210002,2025-07-30T08:39:33-00:00 ntwc@noaa.gov,PHEB-10-25210002,2025-07-30T09:40:13-00:00 ntwc@noaa.gov,PHEB-11-25210002,2025-07-30T11:06:56-00:00 ntwc@noaa.gov,PHEB-12-25210002,2025-07-30T12:11:25-00:00 ntwc@noaa.gov,PHEB-13-25210002,2025-07-30T13:21:42-00:00 ntwc@noaa.gov,PHEB-14-25210002,2025-07-30T14:22:11-00:00 ntwc@noaa.gov,PHEB-15-25210002,2025-07-30T15:21:33-00:00 ntwc@noaa.gov,PHEB-16-25210002,2025-07-30T16:34:19-00:00 ntwc@noaa.gov,PHEB-17-25210002,2025-07-30T17:38:55-00:00 ntwc@noaa.gov,PHEB-18-25210002,2025-07-30T18:38:28-00:00 ntwc@noaa.gov,PHEB-19-25210002,2025-07-30T18:39:27-00:00",
+    "incident": "25210002",
+    "quake": {
+      "locationName": "OFF THE EAST COAST OF KAMCHATKA  RUSSIA",
+      "magnitude": 8.8,
+      "magnitudeType": "Mwp",
+      "originTime": "2025-07-29T23:24:52-00:00",
+      "depthKm": 74,
+      "lat": 52.209,
+      "lon": 159.979
+    },
+    "infos": [
+      {
+        "eventType": "Tsunami Cancellation",
+        "grade": "Unknown",
+        "responseType": "None",
+        "urgency": "Past",
+        "severity": "Unknown",
+        "certainty": "Unlikely",
+        "headline": "FINAL TSUNAMI ADVISORY",
+        "description": "FINAL TSUNAMI ADVISORY - Event details: Preliminary magnitude 8.8 (Mwp) earthquake / Lat: 52.209, Lon: 159.979 at 2025-07-29T23:24:52Z",
+        "instruction": "N/A",
+        "effective": null,
+        "onset": "2025-07-30T18:59:40-00:00",
+        "expires": "2025-07-30T19:59:40-00:00",
+        "senderName": "NWS PACIFIC TSUNAMI WARNING CENTER HONOLULU HI",
+        "web": "http://www.tsunami.gov/events/PHEB/2025/07/29/25210002/20/WEHW40/WEHW40.txt",
+        "areas": [
+          {
+            "desc": "OFF THE EAST COAST OF KAMCHATKA  RUSSIA",
+            "geocodes": [],
+            "polygon": null,
+            "circle": "52.209,159.979 0.0"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "EventLocationName",
+            "value": "OFF THE EAST COAST OF KAMCHATKA  RUSSIA"
+          },
+          {
+            "name": "EventPreliminaryMagnitude",
+            "value": "8.8"
+          },
+          {
+            "name": "EventPreliminaryMagnitudeType",
+            "value": "Mwp"
+          },
+          {
+            "name": "EventOriginTime",
+            "value": "2025-07-29T23:24:52-00:00"
+          },
+          {
+            "name": "EventDepth",
+            "value": "74 kilometers"
+          },
+          {
+            "name": "EventLatLon",
+            "value": "52.209,159.979 0.000"
+          },
+          {
+            "name": "VTEC",
+            "value": "/O.CAN.PHEB.TS.Y.0001.000000T0000Z-000000T0000Z/"
+          },
+          {
+            "name": "NWSUGC",
+            "value": "HIZ001-003-006>007-009-016>018-023-026-029>035-037>050-051>054-302059-"
+          },
+          {
+            "name": "ProductDefinition",
+            "value": ""
+          },
+          {
+            "name": "WEHW40",
+            "value": "Tsunami Warning, Watch, and/or Advisory Bulletin for confirmed or potentially destructive teletsunamis generated anywhere in the Pacific Basin."
+          },
+          {
+            "name": "EAS-ORG",
+            "value": "WXR"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "ptwc",
+  "sources": [
+    "ptwc"
+  ],
+  "receivedAt": "2025-07-31T00:00:00.000Z",
+  "updatedAt": "2025-07-31T00:00:00.000Z"
+}

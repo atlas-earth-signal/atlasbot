@@ -1,0 +1,24 @@
+# systemd unit template for one atlasbot instance.
+# Copy per instance and adjust: WorkingDirectory, EnvironmentFile
+# (.env / .env.global / .env.dedicated), ExecStart entrypoint
+# (index.js / index-global.js / index-dedicated.js), and User.
+[Unit]
+Description=atlasbot Discord bot (ja profile)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/atlasbot
+EnvironmentFile=/opt/atlasbot/.env
+ExecStart=/usr/bin/node dist/src/index.js
+Restart=on-failure
+RestartSec=5
+# Map rendering peaks well above 512M under notification bursts.
+MemoryMax=1G
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/atlasbot/data
+
+[Install]
+WantedBy=multi-user.target

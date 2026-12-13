@@ -1,0 +1,129 @@
+{
+ "kind": "hazard-risk",
+ "key": "hazard-risk:43",
+ "prefCode": "43",
+ "prefName": "熊本県",
+ "maxLevel": 2,
+ "maxLevelName": "注意",
+ "hazards": [
+  {
+   "hazard": "land",
+   "hazardName": "土砂災害",
+   "maxLevel": 2,
+   "maxLevelName": "注意",
+   "meshCount": 1127,
+   "levelCounts": {
+    "2": 1127
+   },
+   "municipalities": [
+    {
+     "code": "43103",
+     "name": "熊本市西区",
+     "maxLevel": 2,
+     "meshCount": 18
+    },
+    {
+     "code": "43105",
+     "name": "熊本市北区",
+     "maxLevel": 2,
+     "meshCount": 83
+    },
+    {
+     "code": "43206",
+     "name": "玉名市",
+     "maxLevel": 2,
+     "meshCount": 5
+    },
+    {
+     "code": "43208",
+     "name": "山鹿市",
+     "maxLevel": 2,
+     "meshCount": 276
+    },
+    {
+     "code": "43210",
+     "name": "菊池市",
+     "maxLevel": 2,
+     "meshCount": 252
+    },
+    {
+     "code": "43214",
+     "name": "阿蘇市",
+     "maxLevel": 2,
+     "meshCount": 31
+    },
+    {
+     "code": "43216",
+     "name": "合志市",
+     "maxLevel": 2,
+     "meshCount": 47
+    },
+    {
+     "code": "43364",
+     "name": "玉東町",
+     "maxLevel": 2,
+     "meshCount": 6
+    },
+    {
+     "code": "43369",
+     "name": "和水町",
+     "maxLevel": 2,
+     "meshCount": 19
+    },
+    {
+     "code": "43403",
+     "name": "大津町",
+     "maxLevel": 2,
+     "meshCount": 92
+    },
+    {
+     "code": "43404",
+     "name": "菊陽町",
+     "maxLevel": 2,
+     "meshCount": 29
+    },
+    {
+     "code": "43423",
+     "name": "南小国町",
+     "maxLevel": 2,
+     "meshCount": 109
+    },
+    {
+     "code": "43424",
+     "name": "小国町",
+     "maxLevel": 2,
+     "meshCount": 93
+    },
+    {
+     "code": "43425",
+     "name": "産山村",
+     "maxLevel": 2,
+     "meshCount": 52
+    },
+    {
+     "code": "43432",
+     "name": "西原村",
+     "maxLevel": 2,
+     "meshCount": 4
+    },
+    {
+     "code": "43433",
+     "name": "南阿蘇村",
+     "maxLevel": 2,
+     "meshCount": 3
+    },
+    {
+     "code": "43443",
+     "name": "益城町",
+     "maxLevel": 2,
+     "meshCount": 1
+    }
+   ]
+  }
+ ],
+ "baseTime": "2026-12-07T18:20:00.000Z",
+ "validTime": "2026-12-07T18:20:00.000Z",
+ "released": false,
+ "time": "2026-12-07T18:20:00.000Z",
+ "sourceUrl": "https://www.jma.go.jp/bosai/risk/"
+}

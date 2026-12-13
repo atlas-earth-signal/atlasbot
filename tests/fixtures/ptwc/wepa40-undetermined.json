@@ -1,0 +1,102 @@
+{
+  "kind": "tsunami",
+  "key": "ptwc:26334000:WEPA40",
+  "time": "2026/11/30 12:16:34",
+  "cancelled": false,
+  "grade": "Unknown",
+  "areas": [
+    {
+      "name": "except Alaska",
+      "grade": "Unknown",
+      "maxHeightLabel": null,
+      "maxHeightValue": null,
+      "arrivalLabel": null,
+      "firstHeightCondition": null
+    }
+  ],
+  "cap": {
+    "identifier": "PHEB-1-26334000",
+    "bulletinNr": 1,
+    "center": "PTWC",
+    "product": "WEPA40",
+    "msgType": "Alert",
+    "sent": "2026-11-30T03:16:34-00:00",
+    "references": null,
+    "incident": "26334000",
+    "quake": {
+      "locationName": "RAT ISLANDS  ALEUTIAN ISLANDS  ALASKA",
+      "magnitude": 7.5,
+      "magnitudeType": "Mwp",
+      "originTime": "2026-11-30T03:07:45-00:00",
+      "depthKm": 31,
+      "lat": 51.623,
+      "lon": 176.986
+    },
+    "infos": [
+      {
+        "eventType": "Tsunami Undetermined",
+        "grade": "Unknown",
+        "responseType": "None",
+        "urgency": "Unknown",
+        "severity": "Unknown",
+        "certainty": "Unknown",
+        "headline": "PTWC TSUNAMI THREAT MESSAGE",
+        "description": "PTWC TSUNAMI THREAT MESSAGE - Event details: Preliminary magnitude 7.5 (Mwp) earthquake / Lat: 51.623, Lon: 176.986 at 2026-11-30T03:07:45Z",
+        "instruction": "N/A",
+        "effective": null,
+        "onset": null,
+        "expires": null,
+        "senderName": "NWS PACIFIC TSUNAMI WARNING CENTER HONOLULU HI",
+        "web": "http://www.tsunami.gov/events/PHEB/2026/11/30/26334000/1/WEPA40/WEPA40.txt",
+        "areas": [
+          {
+            "desc": "except Alaska",
+            "geocodes": [],
+            "polygon": null,
+            "circle": null
+          }
+        ],
+        "parameters": [
+          {
+            "name": "EventLocationName",
+            "value": "RAT ISLANDS  ALEUTIAN ISLANDS  ALASKA"
+          },
+          {
+            "name": "EventPreliminaryMagnitude",
+            "value": "7.5"
+          },
+          {
+            "name": "EventPreliminaryMagnitudeType",
+            "value": "Mwp"
+          },
+          {
+            "name": "EventOriginTime",
+            "value": "2026-11-30T03:07:45-00:00"
+          },
+          {
+            "name": "EventDepth",
+            "value": "31 kilometers"
+          },
+          {
+            "name": "EventLatLon",
+            "value": "51.623,176.986 0.000"
+          },
+          {
+            "name": "WEPA40",
+            "value": "Tsunami Warning, Watch, and/or Advisory Bulletin issued by Pacific Tsunami Warning Center (PTWC) to its U.S. and international AOR for confirmed or potentially destructive teletsunamis generated anywhere in the Pacific Basin."
+          },
+          {
+            "name": "EAS-ORG",
+            "value": "WXR"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "ptwc",
+  "sources": [
+    "ptwc"
+  ],
+  "receivedAt": "2026-12-01T00:00:00.000Z",
+  "updatedAt": "2026-12-01T00:00:00.000Z"
+}

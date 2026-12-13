@@ -1,0 +1,18 @@
+# 変更履歴
+
+## 未リリース
+
+## v1.0.0
+
+### 追加
+
+- 初版。ATLAS ハブの正規化イベントストリーム（SSE `/v1/stream`＋REST 回収）を購読し、防災情報を Discord チャンネルへ通知する Bot
+- 全28種別（地震情報・緊急地震速報・津波情報・気象警報・注意報・台風情報・指定河川洪水予報・土砂災害警戒情報・竜巻注意情報・記録的短時間大雨情報・顕著な大雨に関する情報・火山情報・河川情報・ダム諸量・熱中症警戒アラート・避難情報・地震関連の臨時・解説情報・気象情報・停電情報・通信障害情報・道路規制情報・雷活動度・危険度分布・災害被害報・海上警報・海上予報・見通し情報・潮位観測情報・交通量異常）の Embed 通知。種別ごとに購読の既定値（既定 ON / OFF）を宣言し、チャンネル単位で切り替え可能。地震は最小震度フィルタつき
+- 全21種別のレポート形式マップ画像（1280×720、@napi-rs/canvas による自前描画）。対象地域・座標を特定できる場合に添付し、生成失敗時はテキストのみへ縮退
+- 3インスタンス構成（ja / global / dedicated）を同一コードベースの env 差分として提供。global は国外地震専用の英語プロファイル（ATLAS Global）、dedicated は単一ギルド専用モード
+- コマンド: /subscribe /unsubscribe /status /help /quake /forecast /monitor /stats /test（global は /subscribe /unsubscribe /subscriptions /latest /status /test /help）
+- 地震の古さガード（発生から60分以上経った地震の初回検知は通知せず記録のみ）、警報系の全解除1件通知、河川・ダムの遷移通知とクールダウン、日刊地震サマリー（07:00 JST）
+- 通知配信は既定で dry-run。`ATLASBOT_DELIVERY_ENABLED=1` の明示 opt-in で有効化し、`ATLASBOT_DRY_RUN=1` で強制抑制
+- 設定検証: 未知の `ATLASBOT_*` キー・不正な ID/URL/`LOG_LEVEL` は起動時エラー
+- 地図素材（フォント・下地データ等）の配置解決と、欠落時のフォールバック描画。取得手順は [docs/assets.md](docs/assets.md)
+- pm2 定義（`ecosystem.config.cjs`）と systemd 雛形（`deploy/atlasbot.service`）

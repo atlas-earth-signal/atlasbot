@@ -1,0 +1,719 @@
+{
+  "jaCommands": [
+    {
+      "options": [
+        {
+          "type": 2,
+          "name": "earthquake",
+          "description": "地震・火山の情報",
+          "options": [
+            {
+              "type": 1,
+              "name": "quake",
+              "description": "地震情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                },
+                {
+                  "type": 4,
+                  "choices": [
+                    {
+                      "name": "震度1以上",
+                      "value": 10
+                    },
+                    {
+                      "name": "震度2以上",
+                      "value": 20
+                    },
+                    {
+                      "name": "震度3以上",
+                      "value": 30
+                    },
+                    {
+                      "name": "震度4以上",
+                      "value": 40
+                    },
+                    {
+                      "name": "震度5弱以上",
+                      "value": 45
+                    },
+                    {
+                      "name": "震度5強以上",
+                      "value": 50
+                    },
+                    {
+                      "name": "震度6弱以上",
+                      "value": 55
+                    },
+                    {
+                      "name": "震度6強以上",
+                      "value": 60
+                    },
+                    {
+                      "name": "震度7",
+                      "value": 70
+                    }
+                  ],
+                  "name": "min_scale",
+                  "description": "通知する最小震度（地震情報のみ）",
+                  "required": false
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "eew",
+              "description": "緊急地震速報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "quake-advisory",
+              "description": "地震関連の臨時・解説情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "volcano",
+              "description": "火山情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": 2,
+          "name": "tsunami",
+          "description": "津波・海洋の情報",
+          "options": [
+            {
+              "type": 1,
+              "name": "tsunami",
+              "description": "津波情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "marine-warning",
+              "description": "海上警報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "marine-forecast",
+              "description": "海上予報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "tide",
+              "description": "潮位観測情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": 2,
+          "name": "weather",
+          "description": "気象の情報",
+          "options": [
+            {
+              "type": 1,
+              "name": "warning",
+              "description": "気象警報・注意報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "weather-info",
+              "description": "気象情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "typhoon",
+              "description": "台風情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "heat",
+              "description": "熱中症警戒アラートの通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "tornado",
+              "description": "竜巻注意情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "linear-rain",
+              "description": "顕著な大雨に関する情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "record-rain",
+              "description": "記録的短時間大雨情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "lightning",
+              "description": "雷活動度の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "outlook",
+              "description": "見通し情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "forecast-daily",
+              "description": "天気日報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                },
+                {
+                  "autocomplete": true,
+                  "type": 3,
+                  "name": "location",
+                  "description": "天気日報の地点（県庁所在地。ON には指定が必要）",
+                  "required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": 2,
+          "name": "water",
+          "description": "水害・河川の情報",
+          "options": [
+            {
+              "type": 1,
+              "name": "flood",
+              "description": "指定河川洪水予報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "sediment",
+              "description": "土砂災害警戒情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "river",
+              "description": "河川情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "dam",
+              "description": "ダム諸量の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "hazard-risk",
+              "description": "危険度分布の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": 2,
+          "name": "infrastructure",
+          "description": "生活の情報",
+          "options": [
+            {
+              "type": 1,
+              "name": "power-outage",
+              "description": "停電情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "telecom-outage",
+              "description": "通信障害情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "evacuation",
+              "description": "避難情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "road-closure",
+              "description": "道路規制情報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "fdma-report",
+              "description": "災害被害報の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "traffic-anomaly",
+              "description": "交通量異常の通知を切り替える",
+              "options": [
+                {
+                  "name": "enabled",
+                  "description": "通知を受け取るか（省略時は ON）",
+                  "required": false,
+                  "type": 5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": 1,
+          "name": "list",
+          "description": "このチャンネルの購読状態（種別ごとの ON/OFF）を表示する",
+          "options": []
+        }
+      ],
+      "name": "subscribe",
+      "description": "このチャンネルで防災情報の通知を受け取る（種別ごとに切り替え）",
+      "default_member_permissions": "16",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "unsubscribe",
+      "description": "このチャンネルの防災情報の通知を止める",
+      "default_member_permissions": "16",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "status",
+      "description": "ATLAS との接続状態と、このチャンネルの購読状態を表示する",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "help",
+      "description": "ATLAS の使い方を表示する",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "quake",
+      "description": "最新の地震情報を表示する",
+      "type": 1
+    },
+    {
+      "options": [
+        {
+          "autocomplete": true,
+          "type": 3,
+          "name": "location",
+          "description": "地点（県庁所在地。省略すると天気日報の地点、無ければ東京）",
+          "required": false
+        }
+      ],
+      "name": "forecast",
+      "description": "天気予報を複数の情報源（気象庁・ECMWF・GFS・気象庁モデル）で比べて表示する",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "monitor",
+      "description": "ATLAS の稼働状態（バージョン・取り込み経路・保持件数）と Bot の状態を表示する",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "stats",
+      "description": "保持期間内の地震の集計（件数・最大震度など）を表示する",
+      "type": 1
+    },
+    {
+      "options": [
+        {
+          "autocomplete": true,
+          "type": 3,
+          "name": "kind",
+          "description": "投稿するテスト通知の種類（省略するとすべて）",
+          "required": false
+        }
+      ],
+      "name": "test",
+      "description": "テスト通知をこのチャンネルに投稿する（通知の表示確認用）",
+      "default_member_permissions": "16",
+      "type": 1
+    }
+  ],
+  "globalCommands": [
+    {
+      "options": [
+        {
+          "max_value": 10,
+          "min_value": 0,
+          "type": 10,
+          "name": "min_magnitude",
+          "description": "Minimum magnitude to notify (default 5.0)",
+          "required": false
+        },
+        {
+          "type": 3,
+          "choices": [
+            {
+              "name": "All regions",
+              "value": "all"
+            },
+            {
+              "name": "Kamchatka & Kuril Islands",
+              "value": "kamchatka-kuril"
+            },
+            {
+              "name": "Taiwan",
+              "value": "taiwan"
+            },
+            {
+              "name": "Philippines",
+              "value": "philippines"
+            },
+            {
+              "name": "Indonesia",
+              "value": "indonesia"
+            },
+            {
+              "name": "Asia (other)",
+              "value": "asia"
+            },
+            {
+              "name": "Oceania",
+              "value": "oceania"
+            },
+            {
+              "name": "Pacific Ocean",
+              "value": "pacific"
+            },
+            {
+              "name": "Americas",
+              "value": "americas"
+            },
+            {
+              "name": "Europe",
+              "value": "europe"
+            },
+            {
+              "name": "Africa",
+              "value": "africa"
+            },
+            {
+              "name": "Other",
+              "value": "other"
+            }
+          ],
+          "name": "region",
+          "description": "Only notify quakes in this region (default: all regions)",
+          "required": false
+        }
+      ],
+      "name": "subscribe",
+      "description": "Subscribe this channel to worldwide earthquake alerts",
+      "default_member_permissions": "16",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "unsubscribe",
+      "description": "Remove this channel's earthquake alert subscription",
+      "default_member_permissions": "16",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "subscriptions",
+      "description": "List this server's earthquake alert subscriptions",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "latest",
+      "description": "Show the most recent worldwide earthquakes seen by ATLAS Global",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "status",
+      "description": "Show the ATLAS connection state and bot counters",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "test",
+      "description": "Post a labelled test alert to this channel",
+      "default_member_permissions": "16",
+      "type": 1
+    },
+    {
+      "options": [],
+      "name": "help",
+      "description": "Show how to use ATLAS Global",
+      "type": 1
+    }
+  ],
+  "eventKinds": [
+    "quake",
+    "eew",
+    "tsunami",
+    "warning",
+    "typhoon",
+    "flood",
+    "sediment",
+    "tornado",
+    "record-rain",
+    "linear-rain",
+    "volcano",
+    "river",
+    "dam",
+    "heat",
+    "evacuation",
+    "quake-advisory",
+    "weather-info",
+    "power-outage",
+    "telecom-outage",
+    "road-closure",
+    "lightning",
+    "hazard-risk",
+    "fdma-report",
+    "marine-warning",
+    "marine-forecast",
+    "outlook",
+    "tide",
+    "traffic-anomaly"
+  ],
+  "kindDefaults": {
+    "quake": true,
+    "eew": true,
+    "tsunami": true,
+    "warning": true,
+    "typhoon": true,
+    "flood": true,
+    "sediment": true,
+    "tornado": true,
+    "record-rain": true,
+    "linear-rain": true,
+    "volcano": true,
+    "river": true,
+    "dam": true,
+    "heat": true,
+    "evacuation": true,
+    "quake-advisory": true,
+    "weather-info": true,
+    "power-outage": true,
+    "telecom-outage": true,
+    "road-closure": true,
+    "lightning": false,
+    "hazard-risk": false,
+    "fdma-report": false,
+    "marine-warning": false,
+    "marine-forecast": false,
+    "outlook": false,
+    "tide": false,
+    "traffic-anomaly": false
+  }
+}
