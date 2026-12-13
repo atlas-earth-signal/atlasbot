@@ -14,14 +14,14 @@
 // 購読ファイルと同じ場所の dedupe-state.json (summary 等の状態
 // ファイルと同じ作法)
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { eventIdentity, type AtlasEventBase } from "../types.js";
-import { describeError } from "../../platform/log.js";
+import {mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {dirname, join} from 'node:path';
+import {eventIdentity, type AtlasEventBase} from '../types.js';
+import {describeError} from '../../platform/log.js';
 
 // 💾 重複排除の状態ファイルの場所 (購読ファイルと同じフォルダ)
 export function dedupeStatePath(subscriptionsFile: string): string {
-  return join(dirname(subscriptionsFile), "dedupe-state.json");
+  return join(dirname(subscriptionsFile), 'dedupe-state.json');
 }
 
 // 💾 永続化の指定 (ファイルパスとログ出力先)
@@ -88,13 +88,15 @@ export class DedupeTracker {
   // 場合は空から始める (seed が土台として残るため致命的ではない)
   private load(): void {
     try {
-      const raw = JSON.parse(readFileSync(this.filePath!, "utf-8")) as { entries?: unknown };
+      const raw = JSON.parse(readFileSync(this.filePath!, 'utf-8')) as {
+        entries?: unknown;
+      };
       if (!Array.isArray(raw.entries)) return;
       for (const pair of raw.entries) {
         if (
           Array.isArray(pair) &&
-          typeof pair[0] === "string" &&
-          typeof pair[1] === "string"
+          typeof pair[0] === 'string' &&
+          typeof pair[1] === 'string'
         ) {
           this.seen.set(pair[0], pair[1]);
         }
@@ -125,7 +127,7 @@ export class DedupeTracker {
     if (!this.filePath || !this.dirty) return;
     this.dirty = false;
     try {
-      mkdirSync(dirname(this.filePath), { recursive: true });
+      mkdirSync(dirname(this.filePath), {recursive: true});
       const tmp = `${this.filePath}.tmp`;
       writeFileSync(
         tmp,
@@ -133,7 +135,7 @@ export class DedupeTracker {
           version: 1,
           savedAt: new Date().toISOString(),
           entries: [...this.seen],
-        }) + "\n",
+        }) + '\n',
       );
       renameSync(tmp, this.filePath);
     } catch (err) {

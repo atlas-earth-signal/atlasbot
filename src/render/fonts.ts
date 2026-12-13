@@ -26,14 +26,14 @@
 // 依存して壊れるため使わない）。
 // 登録に失敗しても例外は投げず、sans-serif フォールバックで描画を
 // 継続する（画像生成を止めない方針）。
-import { GlobalFonts } from "@napi-rs/canvas";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { assetPath } from "../platform/assets.js";
+import {GlobalFonts} from '@napi-rs/canvas';
+import {existsSync} from 'node:fs';
+import {join} from 'node:path';
+import {assetPath} from '../platform/assets.js';
 
-export const FONT_FAMILY_UD = "BIZ UDPGothic";
-export const FONT_FAMILY = "Noto Sans JP";
-export const FONT_FAMILY_TC = "Noto Sans TC";
+export const FONT_FAMILY_UD = 'BIZ UDPGothic';
+export const FONT_FAMILY = 'Noto Sans JP';
+export const FONT_FAMILY_TC = 'Noto Sans TC';
 
 // 📚 キャンバス用のフォントスタック（UD 本体＋JP／TC フォールバック）
 export const FONT_STACK = `"${FONT_FAMILY_UD}", "${FONT_FAMILY}", "${FONT_FAMILY_TC}"`;
@@ -43,13 +43,13 @@ export const FONT_STACK = `"${FONT_FAMILY_UD}", "${FONT_FAMILY}", "${FONT_FAMILY
 // どれか1つでも TTF があればそのディレクトリを使い、無い
 // フォントは登録を省いて sans-serif へ倒す
 export function bundledFontsDir(): string | null {
-  const dir = assetPath("fonts");
+  const dir = assetPath('fonts');
   const candidates = [
-    "BIZUDPGothic-Regular.ttf",
-    "NotoSansJP-Regular.ttf",
-    "NotoSansTC-Regular.ttf",
+    'BIZUDPGothic-Regular.ttf',
+    'NotoSansJP-Regular.ttf',
+    'NotoSansTC-Regular.ttf',
   ];
-  return candidates.some((f) => existsSync(join(dir, f))) ? dir : null;
+  return candidates.some(f => existsSync(join(dir, f))) ? dir : null;
 }
 
 // ------------------------------------------
@@ -62,15 +62,16 @@ function registerBundledFonts(): boolean {
     if (!dir) return false;
     // 🗾 主フォント（BIZ UDPGothic）。ファイルが無い環境では登録せず、
     // Noto Sans JP へ倒して描画を継続する
-    const udRegular = join(dir, "BIZUDPGothic-Regular.ttf");
+    const udRegular = join(dir, 'BIZUDPGothic-Regular.ttf');
     let udKey: ReturnType<typeof GlobalFonts.registerFromPath> = null;
     if (existsSync(udRegular)) {
       udKey = GlobalFonts.registerFromPath(udRegular, FONT_FAMILY_UD);
-      const udBold = join(dir, "BIZUDPGothic-Bold.ttf");
-      if (existsSync(udBold)) GlobalFonts.registerFromPath(udBold, FONT_FAMILY_UD);
+      const udBold = join(dir, 'BIZUDPGothic-Bold.ttf');
+      if (existsSync(udBold))
+        GlobalFonts.registerFromPath(udBold, FONT_FAMILY_UD);
     }
-    const regular = join(dir, "NotoSansJP-Regular.ttf");
-    const bold = join(dir, "NotoSansJP-Bold.ttf");
+    const regular = join(dir, 'NotoSansJP-Regular.ttf');
+    const bold = join(dir, 'NotoSansJP-Bold.ttf');
     let key: ReturnType<typeof GlobalFonts.registerFromPath> = null;
     if (existsSync(regular)) {
       key = GlobalFonts.registerFromPath(regular, FONT_FAMILY);
@@ -78,11 +79,12 @@ function registerBundledFonts(): boolean {
     }
     // 🌏 繁体字フォールバック。ファイルが無い環境では登録しない
     // （その場合は JP のみで描画を継続する）
-    const tcRegular = join(dir, "NotoSansTC-Regular.ttf");
+    const tcRegular = join(dir, 'NotoSansTC-Regular.ttf');
     if (existsSync(tcRegular)) {
       GlobalFonts.registerFromPath(tcRegular, FONT_FAMILY_TC);
-      const tcBold = join(dir, "NotoSansTC-Bold.ttf");
-      if (existsSync(tcBold)) GlobalFonts.registerFromPath(tcBold, FONT_FAMILY_TC);
+      const tcBold = join(dir, 'NotoSansTC-Bold.ttf');
+      if (existsSync(tcBold))
+        GlobalFonts.registerFromPath(tcBold, FONT_FAMILY_TC);
     }
     return (udKey ?? key) !== null;
   } catch {

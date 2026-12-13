@@ -2,9 +2,26 @@
 // 🗾 レポート形式マップ描画エンジン: Web メルカトル射影と画角計画
 // ==========================================
 // 📌 公開名は src/render/maps/core.ts のバレルが再 export する。
-import { MAP_X, MAP_Y, MAP_W, MAP_H, INSET_W, INSET_H, INSET_MARGIN, INSET_SNAP, INSET_LABEL, INSET_LABEL_OGASAWARA, INSET_LABEL_OVERFLOW, MAX_INSETS, TILE_SIZE, MIN_ZOOM, MAX_ZOOM, JAPAN_EXTENT } from "./constants.js";
-import { type MapPoint } from "./panel.js";
-import { type MapRegion } from "./assemble.js";
+import {
+  MAP_X,
+  MAP_Y,
+  MAP_W,
+  MAP_H,
+  INSET_W,
+  INSET_H,
+  INSET_MARGIN,
+  INSET_SNAP,
+  INSET_LABEL,
+  INSET_LABEL_OGASAWARA,
+  INSET_LABEL_OVERFLOW,
+  MAX_INSETS,
+  TILE_SIZE,
+  MIN_ZOOM,
+  MAX_ZOOM,
+  JAPAN_EXTENT,
+} from './constants.js';
+import {type MapPoint} from './panel.js';
+import {type MapRegion} from './assemble.js';
 
 // ------------------------------------------
 // 🌐 Web メルカトルの射影
@@ -16,7 +33,11 @@ export function lonToWorldX(lon: number, zoom: number): number {
 export function latToWorldY(lat: number, zoom: number): number {
   const clamped = Math.max(-85.0511, Math.min(85.0511, lat));
   const rad = (clamped * Math.PI) / 180;
-  return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * TILE_SIZE * 2 ** zoom;
+  return (
+    ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) *
+    TILE_SIZE *
+    2 ** zoom
+  );
 }
 
 export function worldXToLon(x: number, zoom: number): number {
@@ -30,8 +51,8 @@ export function worldYToLat(y: number, zoom: number): number {
 
 export function isValidCoord(lat: unknown, lon: unknown): boolean {
   return (
-    typeof lat === "number" &&
-    typeof lon === "number" &&
+    typeof lat === 'number' &&
+    typeof lon === 'number' &&
     Number.isFinite(lat) &&
     Number.isFinite(lon) &&
     lat >= -90 &&
@@ -78,22 +99,25 @@ const MIN_LON_SPAN = 1.0;
  * 収まらなかった点の扱いは呼び出し側（planMainView）が担う。
  */
 export function computeMapView(
-  coords: { lat: number; lon: number }[],
+  coords: {lat: number; lon: number}[],
   vpW: number = MAP_W,
   vpH: number = MAP_H,
   snap: number = TILE_SIZE,
   allowFreeOrigin: boolean = false,
   maxZoom: number = MAX_ZOOM,
-  minSpan?: { lat: number; lon: number },
+  minSpan?: {lat: number; lon: number},
 ): MapView {
   const minLatSpan = minSpan?.lat ?? MIN_LAT_SPAN;
   const minLonSpan = minSpan?.lon ?? MIN_LON_SPAN;
-  const pts = coords.length > 0 ? coords : [
-    { lat: JAPAN_EXTENT.latMin, lon: JAPAN_EXTENT.lonMin },
-    { lat: JAPAN_EXTENT.latMax, lon: JAPAN_EXTENT.lonMax },
-  ];
-  const lats = pts.map((c) => c.lat);
-  const lons = pts.map((c) => c.lon);
+  const pts =
+    coords.length > 0
+      ? coords
+      : [
+          {lat: JAPAN_EXTENT.latMin, lon: JAPAN_EXTENT.lonMin},
+          {lat: JAPAN_EXTENT.latMax, lon: JAPAN_EXTENT.lonMax},
+        ];
+  const lats = pts.map(c => c.lat);
+  const lons = pts.map(c => c.lon);
   let latMin = Math.min(...lats);
   let latMax = Math.max(...lats);
   let lonMin = Math.min(...lons);
@@ -108,15 +132,19 @@ export function computeMapView(
     lonMin = c - minLonSpan / 2;
     lonMax = c + minLonSpan / 2;
   }
-  const centredOrigin = (zoom: number): { left: number; top: number } => {
+  const centredOrigin = (zoom: number): {left: number; top: number} => {
     const cx = (lonToWorldX(lonMin, zoom) + lonToWorldX(lonMax, zoom)) / 2;
     const cy = (latToWorldY(latMin, zoom) + latToWorldY(latMax, zoom)) / 2;
-    return { left: cx - vpW / 2, top: cy - vpH / 2 };
+    return {left: cx - vpW / 2, top: cy - vpH / 2};
   };
   const makeView = (zoom: number): MapView => {
-    const { left, top } = centredOrigin(zoom);
-    if (allowFreeOrigin || snap <= 0) return { zoom, left, top };
-    return { zoom, left: Math.floor(left / snap) * snap, top: Math.floor(top / snap) * snap };
+    const {left, top} = centredOrigin(zoom);
+    if (allowFreeOrigin || snap <= 0) return {zoom, left, top};
+    return {
+      zoom,
+      left: Math.floor(left / snap) * snap,
+      top: Math.floor(top / snap) * snap,
+    };
   };
   // 📌 最小ズームでのみ試す追加のスナップ候補。中心寄せ原点の
   // floor / ceil の組み合わせ（先頭は通常の floor/floor）。
@@ -125,22 +153,28 @@ export function computeMapView(
   const snapCandidates = (zoom: number): MapView[] => {
     const first = makeView(zoom);
     if (allowFreeOrigin || snap <= 0) return [first];
-    const { left, top } = centredOrigin(zoom);
+    const {left, top} = centredOrigin(zoom);
     const xs = [Math.floor(left / snap) * snap, Math.ceil(left / snap) * snap];
     const ys = [Math.floor(top / snap) * snap, Math.ceil(top / snap) * snap];
     const views: MapView[] = [];
     for (const y of ys) {
       for (const x of xs) {
-        if (!views.some((v) => v.left === x && v.top === y)) views.push({ zoom, left: x, top: y });
+        if (!views.some(v => v.left === x && v.top === y))
+          views.push({zoom, left: x, top: y});
       }
     }
     return views;
   };
   const fits = (view: MapView): boolean =>
-    pts.every((c) => {
+    pts.every(c => {
       const x = lonToWorldX(c.lon, view.zoom) - view.left;
       const y = latToWorldY(c.lat, view.zoom) - view.top;
-      return x >= VIEW_MARGIN && y >= VIEW_MARGIN && x <= vpW - VIEW_MARGIN && y <= vpH - VIEW_MARGIN;
+      return (
+        x >= VIEW_MARGIN &&
+        y >= VIEW_MARGIN &&
+        x <= vpW - VIEW_MARGIN &&
+        y <= vpH - VIEW_MARGIN
+      );
     });
   for (let z = maxZoom; z >= MIN_ZOOM; z--) {
     const candidates = z === MIN_ZOOM ? snapCandidates(z) : [makeView(z)];
@@ -152,7 +186,11 @@ export function computeMapView(
 }
 
 // 📍 ビューに対する射影（ビューポート内のピクセル座標）
-export function projectInView(view: MapView, lat: number, lon: number): { x: number; y: number } {
+export function projectInView(
+  view: MapView,
+  lat: number,
+  lon: number,
+): {x: number; y: number} {
   return {
     x: lonToWorldX(lon, view.zoom) - view.left,
     y: latToWorldY(lat, view.zoom) - view.top,
@@ -176,15 +214,15 @@ export interface MainViewPlan<T> {
  * 収まるまで繰り返す。震源は常に対象外で、メイン図に残る
  * （: 点を黙って落とさないための振り分け）。
  */
-export function planMainView<T extends { lat: number; lon: number }>(
+export function planMainView<T extends {lat: number; lon: number}>(
   points: T[],
-  hypo: { lat: number; lon: number } | null,
+  hypo: {lat: number; lon: number} | null,
   vpW: number = MAP_W,
   vpH: number = MAP_H,
   snap: number = TILE_SIZE,
-  anchors: { lat: number; lon: number }[] = [],
+  anchors: {lat: number; lon: number}[] = [],
   freeOrigin = false,
-  minSpan?: { lat: number; lon: number },
+  minSpan?: {lat: number; lon: number},
 ): MainViewPlan<T> {
   let kept = [...points];
   const overflow: T[] = [];
@@ -192,11 +230,19 @@ export function planMainView<T extends { lat: number; lon: number }>(
     // 📌 anchors はビューの範囲決めにだけ含める（描画も overflow
     // 判定もしない。区域塗りのみの地図で塗り範囲へ寄せるため）
     const coords = [...(hypo ? [...kept, hypo] : kept), ...anchors];
-    const view = computeMapView(coords, vpW, vpH, snap, freeOrigin, MAX_ZOOM, minSpan);
+    const view = computeMapView(
+      coords,
+      vpW,
+      vpH,
+      snap,
+      freeOrigin,
+      MAX_ZOOM,
+      minSpan,
+    );
     let worst: T | null = null;
     let worstOver = 0;
     for (const p of kept) {
-      const { x, y } = projectInView(view, p.lat, p.lon);
+      const {x, y} = projectInView(view, p.lat, p.lon);
       const over = Math.hypot(
         Math.max(VIEW_MARGIN - x, x - (vpW - VIEW_MARGIN), 0),
         Math.max(VIEW_MARGIN - y, y - (vpH - VIEW_MARGIN), 0),
@@ -206,8 +252,8 @@ export function planMainView<T extends { lat: number; lon: number }>(
         worst = p;
       }
     }
-    if (!worst) return { view, kept, overflow };
-    kept = kept.filter((p) => p !== worst);
+    if (!worst) return {view, kept, overflow};
+    kept = kept.filter(p => p !== worst);
     overflow.push(worst);
   }
 }
@@ -220,27 +266,30 @@ const SW_LON_MAX = 132.0;
 const OG_LAT_MAX = 33.5;
 const OG_LON_MIN = 139.5;
 
-export type RemoteRegionId = "southwest" | "ogasawara";
+export type RemoteRegionId = 'southwest' | 'ogasawara';
 
-export function remoteRegionOf(lat: number, lon: number): RemoteRegionId | null {
-  if (lat < SW_LAT_MAX && lon < SW_LON_MAX) return "southwest";
-  if (lat < OG_LAT_MAX && lon >= OG_LON_MIN) return "ogasawara";
+export function remoteRegionOf(
+  lat: number,
+  lon: number,
+): RemoteRegionId | null {
+  if (lat < SW_LAT_MAX && lon < SW_LON_MAX) return 'southwest';
+  if (lat < OG_LAT_MAX && lon >= OG_LON_MIN) return 'ogasawara';
   return null;
 }
 
-export function splitRemotePoints<T extends { lat: number; lon: number }>(
+export function splitRemotePoints<T extends {lat: number; lon: number}>(
   points: T[],
-): { main: T[]; southwest: T[]; ogasawara: T[] } {
+): {main: T[]; southwest: T[]; ogasawara: T[]} {
   const main: T[] = [];
   const southwest: T[] = [];
   const ogasawara: T[] = [];
   for (const p of points) {
     const region = remoteRegionOf(p.lat, p.lon);
-    if (region === "southwest") southwest.push(p);
-    else if (region === "ogasawara") ogasawara.push(p);
+    if (region === 'southwest') southwest.push(p);
+    else if (region === 'ogasawara') ogasawara.push(p);
     else main.push(p);
   }
-  return { main, southwest, ogasawara };
+  return {main, southwest, ogasawara};
 }
 
 export interface ReportRegionPlanOptions {
@@ -256,14 +305,14 @@ export interface ReportRegionPlanOptions {
   // 区域塗りのみの地図（警報など）で、塗る区域の範囲にメイン図を
   // 合わせるために使う。メイン図に収まらなくても差し込み図へは
   // 移さない（点ではないため）
-  viewCoords?: { lat: number; lon: number }[];
+  viewCoords?: {lat: number; lon: number}[];
   // 📍 メインビューの原点をタイル境界に吸着させない（任意）。
   // 台風のように対象が遠方でスパンの余りが小さく、吸着のずらし
   // （最大1タイル）で対象が画面外へ押し出される場合に使う
   freeOrigin?: boolean;
   // 📐 画角の最小スパン（任意。市区町村規模の地図が最小スパン
   // 0.8/1.0度に引きずられて広くなりすぎる場合に小さくする）
-  minSpan?: { lat: number; lon: number };
+  minSpan?: {lat: number; lon: number};
   // 📝 震源ラベルが震源マーカー自体に被らないようにする（任意）。
   // 火山の ▲ は塗りつぶしマーカーで、ラベルが右隣の第一候補に
   // 置かれるとマーカーの大部分を覆ってしまうため、火山だけが
@@ -273,7 +322,7 @@ export interface ReportRegionPlanOptions {
   // ビューへ投影した外接矩形がラベル配置の障害物になる。噴煙の
   // 流向ウェッジのように「図形の上へラベルを置きたくない」場合
   // に使う
-  labelAvoidPolygons?: { lat: number; lon: number }[][];
+  labelAvoidPolygons?: {lat: number; lon: number}[][];
   // 📐 メイン図の高さ（任意。既定は MAP_H）。地図下部に帯
   // （震度別ストリップなど）を置くビルダーが、帯の分だけ
   // メイン図を縮めるために指定する。差し込み図の積み位置も
@@ -283,7 +332,7 @@ export interface ReportRegionPlanOptions {
 
 // 📍 震源位置マーカーの形。cross=震源の × 印、triangle=火山の ▲、
 // typhoon=台風の ◎
-export type HypoMarkerKind = "cross" | "triangle" | "typhoon";
+export type HypoMarkerKind = 'cross' | 'triangle' | 'typhoon';
 
 /**
  * 🗾 レポート形式マップの地域構成を計画する（純粋関数）。
@@ -294,21 +343,31 @@ export type HypoMarkerKind = "cross" | "triangle" | "typhoon";
  */
 export function planReportRegions(
   points: MapPoint[],
-  hypo: { lat: number; lon: number } | null,
+  hypo: {lat: number; lon: number} | null,
   opts: ReportRegionPlanOptions = {},
 ): MapRegion[] {
   // 📐 メイン図の高さ（帯を置く場合は呼び出し側が縮めた値を渡す）
   const mapH = opts.mapH ?? MAP_H;
-  const allCoords: { lat: number; lon: number }[] = [...points];
+  const allCoords: {lat: number; lon: number}[] = [...points];
   if (hypo) allCoords.push(hypo);
   const split = splitRemotePoints(allCoords);
-  const hasRemote = (split.southwest.length > 0 || split.ogasawara.length > 0) && split.main.length > 0;
-  const pointsOf = (list: { lat: number; lon: number }[]): MapPoint[] =>
-    points.filter((p) => list.some((c) => c.lat === p.lat && c.lon === p.lon));
-  const hypoIn = (list: { lat: number; lon: number }[]): { lat: number; lon: number } | null =>
-    hypo && list.some((c) => c.lat === hypo.lat && c.lon === hypo.lon) ? hypo : null;
+  const hasRemote =
+    (split.southwest.length > 0 || split.ogasawara.length > 0) &&
+    split.main.length > 0;
+  const pointsOf = (list: {lat: number; lon: number}[]): MapPoint[] =>
+    points.filter(p => list.some(c => c.lat === p.lat && c.lon === p.lon));
+  const hypoIn = (
+    list: {lat: number; lon: number}[],
+  ): {lat: number; lon: number} | null =>
+    hypo && list.some(c => c.lat === hypo.lat && c.lon === hypo.lon)
+      ? hypo
+      : null;
 
-  const insets: { points: MapPoint[]; hypo: { lat: number; lon: number } | null; label: string }[] = [];
+  const insets: {
+    points: MapPoint[];
+    hypo: {lat: number; lon: number} | null;
+    label: string;
+  }[] = [];
   let mainPoints = points;
   let mainHypo = hypo;
   if (hasRemote) {
@@ -346,13 +405,25 @@ export function planReportRegions(
   if (plan.overflow.length > 0 && insets.length < MAX_INSETS) {
     mainView = plan.view;
     mainPoints = plan.kept;
-    insets.push({ points: plan.overflow, hypo: null, label: opts.overflowLabel ?? INSET_LABEL_OVERFLOW });
+    insets.push({
+      points: plan.overflow,
+      hypo: null,
+      label: opts.overflowLabel ?? INSET_LABEL_OVERFLOW,
+    });
   } else {
     const coords = [
       ...(mainHypo ? [...mainPoints, mainHypo] : mainPoints),
       ...(opts.viewCoords ?? []),
     ];
-    mainView = computeMapView(coords, MAP_W, mapH, TILE_SIZE, opts.freeOrigin ?? false, MAX_ZOOM, opts.minSpan);
+    mainView = computeMapView(
+      coords,
+      MAP_W,
+      mapH,
+      TILE_SIZE,
+      opts.freeOrigin ?? false,
+      MAX_ZOOM,
+      opts.minSpan,
+    );
   }
 
   const regions: MapRegion[] = [

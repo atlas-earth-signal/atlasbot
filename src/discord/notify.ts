@@ -1,14 +1,22 @@
 // ==========================================
 // 📡 通知の調停（イベントから Embed・送信へ）
 // ==========================================
-import type { EmbedBuilder } from "discord.js";
-import type { AtlasEventBase, EewEvent, NotifiableEvent, QuakeEvent, RiverEvent, RoadClosureEvent, TrafficAnomalyEvent } from "../domain/types.js";
-import type { MapProvider, OutgoingAttachment } from "../domain/ports.js";
-import { eventIdentity, isNotifiableEvent } from "../domain/types.js";
-import { DedupeTracker } from "../domain/atlas/dedupe.js";
-import { SubscriptionStore, type Subscription } from "../domain/store.js";
-import { describeError } from "../platform/log.js";
-import { formatPostLog } from "../domain/post-log.js";
+import type {EmbedBuilder} from 'discord.js';
+import type {
+  AtlasEventBase,
+  EewEvent,
+  NotifiableEvent,
+  QuakeEvent,
+  RiverEvent,
+  RoadClosureEvent,
+  TrafficAnomalyEvent,
+} from '../domain/types.js';
+import type {MapProvider, OutgoingAttachment} from '../domain/ports.js';
+import {eventIdentity, isNotifiableEvent} from '../domain/types.js';
+import {DedupeTracker} from '../domain/atlas/dedupe.js';
+import {SubscriptionStore, type Subscription} from '../domain/store.js';
+import {describeError} from '../platform/log.js';
+import {formatPostLog} from '../domain/post-log.js';
 import {
   EventStateTracker,
   foreignQuakePolicyFromEnv,
@@ -24,101 +32,120 @@ import {
   type RoadClosurePolicy,
   type TrafficAnomalyPolicy,
   type TrackDecision,
-} from "../domain/state.js";
+} from '../domain/state.js';
 
-export { telecomOutageShouldNotify };
-import { buildQuakeEmbed, isQuakeDetailStage } from "./embeds/quake.js";
-import { buildEewEmbed } from "./embeds/eew.js";
-import { buildTsunamiEmbed } from "./embeds/tsunami.js";
-import { buildWarningEmbed, buildWarningAllReleasedEmbed } from "./embeds/warning.js";
-import { buildTyphoonEmbed } from "./embeds/typhoon.js";
-import { buildFloodEmbed } from "./embeds/flood.js";
-import { buildSedimentEmbed, buildSedimentAllReleasedEmbed } from "./embeds/sediment.js";
-import { buildTornadoEmbed } from "./embeds/tornado.js";
-import { buildRecordRainEmbed } from "./embeds/record-rain.js";
-import { buildLinearRainEmbed } from "./embeds/linear-rain.js";
-import { buildVolcanoEmbed } from "./embeds/volcano.js";
-import { buildRiverEmbed, buildRiverBatchEmbed } from "./embeds/river.js";
-import { buildDamEmbed } from "./embeds/dam.js";
-import { buildHeatEmbed, buildHeatAllReleasedEmbed } from "./embeds/heat.js";
-import { buildEvacuationEmbed } from "./embeds/evacuation.js";
-import { buildQuakeAdvisoryEmbed } from "./embeds/quake-advisory.js";
-import { buildWeatherInfoEmbed } from "./embeds/weather-info.js";
-import { buildPowerOutageEmbed } from "./embeds/power-outage.js";
-import { buildTelecomOutageEmbed } from "./embeds/telecom-outage.js";
-import { buildRoadClosureEmbed, buildRoadClosureBatchEmbed, roadClosureGroupLabel } from "./embeds/road-closure.js";
-import { buildLightningEmbed, buildLightningAllReleasedEmbed } from "./embeds/lightning.js";
-import { buildHazardRiskEmbed, buildHazardRiskAllReleasedEmbed } from "./embeds/hazard-risk.js";
-import { buildFdmaReportEmbed } from "./embeds/fdma-report.js";
-import { buildMarineWarningEmbed } from "./embeds/marine-warning.js";
-import { buildMarineForecastEmbed } from "./embeds/marine-forecast.js";
-import { buildOutlookEmbed } from "./embeds/outlook.js";
-import { buildTideEmbed } from "./embeds/tide.js";
-import { buildTrafficAnomalyEmbed, buildTrafficAnomalyBatchEmbed } from "./embeds/traffic-anomaly.js";
-import type { PowerOutageEvent } from "../domain/types.js";
+export {telecomOutageShouldNotify};
+import {buildQuakeEmbed, isQuakeDetailStage} from './embeds/quake.js';
+import {buildEewEmbed} from './embeds/eew.js';
+import {buildTsunamiEmbed} from './embeds/tsunami.js';
+import {
+  buildWarningEmbed,
+  buildWarningAllReleasedEmbed,
+} from './embeds/warning.js';
+import {buildTyphoonEmbed} from './embeds/typhoon.js';
+import {buildFloodEmbed} from './embeds/flood.js';
+import {
+  buildSedimentEmbed,
+  buildSedimentAllReleasedEmbed,
+} from './embeds/sediment.js';
+import {buildTornadoEmbed} from './embeds/tornado.js';
+import {buildRecordRainEmbed} from './embeds/record-rain.js';
+import {buildLinearRainEmbed} from './embeds/linear-rain.js';
+import {buildVolcanoEmbed} from './embeds/volcano.js';
+import {buildRiverEmbed, buildRiverBatchEmbed} from './embeds/river.js';
+import {buildDamEmbed} from './embeds/dam.js';
+import {buildHeatEmbed, buildHeatAllReleasedEmbed} from './embeds/heat.js';
+import {buildEvacuationEmbed} from './embeds/evacuation.js';
+import {buildQuakeAdvisoryEmbed} from './embeds/quake-advisory.js';
+import {buildWeatherInfoEmbed} from './embeds/weather-info.js';
+import {buildPowerOutageEmbed} from './embeds/power-outage.js';
+import {buildTelecomOutageEmbed} from './embeds/telecom-outage.js';
+import {
+  buildRoadClosureEmbed,
+  buildRoadClosureBatchEmbed,
+  roadClosureGroupLabel,
+} from './embeds/road-closure.js';
+import {
+  buildLightningEmbed,
+  buildLightningAllReleasedEmbed,
+} from './embeds/lightning.js';
+import {
+  buildHazardRiskEmbed,
+  buildHazardRiskAllReleasedEmbed,
+} from './embeds/hazard-risk.js';
+import {buildFdmaReportEmbed} from './embeds/fdma-report.js';
+import {buildMarineWarningEmbed} from './embeds/marine-warning.js';
+import {buildMarineForecastEmbed} from './embeds/marine-forecast.js';
+import {buildOutlookEmbed} from './embeds/outlook.js';
+import {buildTideEmbed} from './embeds/tide.js';
+import {
+  buildTrafficAnomalyEmbed,
+  buildTrafficAnomalyBatchEmbed,
+} from './embeds/traffic-anomaly.js';
+import type {PowerOutageEvent} from '../domain/types.js';
 
 // 🔄 イベントを Embed に変換する（全28種別）。
 // warning は発表/切替の区別をタイトルに反映するため change を受ける
 export function buildNotificationEmbed(
   event: NotifiableEvent,
-  change: "publish" | "change" = "publish",
+  change: 'publish' | 'change' = 'publish',
 ): EmbedBuilder {
   switch (event.kind) {
-    case "quake":
+    case 'quake':
       return buildQuakeEmbed(event);
-    case "eew":
+    case 'eew':
       return buildEewEmbed(event);
-    case "tsunami":
+    case 'tsunami':
       return buildTsunamiEmbed(event);
-    case "warning":
+    case 'warning':
       return buildWarningEmbed(event, change);
-    case "typhoon":
+    case 'typhoon':
       return buildTyphoonEmbed(event);
-    case "flood":
+    case 'flood':
       return buildFloodEmbed(event);
-    case "sediment":
+    case 'sediment':
       return buildSedimentEmbed(event);
-    case "tornado":
+    case 'tornado':
       return buildTornadoEmbed(event);
-    case "record-rain":
+    case 'record-rain':
       return buildRecordRainEmbed(event);
-    case "linear-rain":
+    case 'linear-rain':
       return buildLinearRainEmbed(event);
-    case "volcano":
+    case 'volcano':
       return buildVolcanoEmbed(event);
-    case "river":
+    case 'river':
       return buildRiverEmbed(event);
-    case "dam":
+    case 'dam':
       return buildDamEmbed(event);
-    case "heat":
+    case 'heat':
       return buildHeatEmbed(event);
-    case "evacuation":
+    case 'evacuation':
       return buildEvacuationEmbed(event);
-    case "quake-advisory":
+    case 'quake-advisory':
       return buildQuakeAdvisoryEmbed(event);
-    case "weather-info":
+    case 'weather-info':
       return buildWeatherInfoEmbed(event);
-    case "power-outage":
+    case 'power-outage':
       return buildPowerOutageEmbed(event);
-    case "telecom-outage":
+    case 'telecom-outage':
       return buildTelecomOutageEmbed(event);
-    case "road-closure":
+    case 'road-closure':
       return buildRoadClosureEmbed(event);
-    case "lightning":
+    case 'lightning':
       return buildLightningEmbed(event);
-    case "hazard-risk":
+    case 'hazard-risk':
       return buildHazardRiskEmbed(event);
-    case "fdma-report":
+    case 'fdma-report':
       return buildFdmaReportEmbed(event);
-    case "marine-warning":
+    case 'marine-warning':
       return buildMarineWarningEmbed(event);
-    case "marine-forecast":
+    case 'marine-forecast':
       return buildMarineForecastEmbed(event);
-    case "outlook":
+    case 'outlook':
       return buildOutlookEmbed(event);
-    case "tide":
+    case 'tide':
       return buildTideEmbed(event, change);
-    case "traffic-anomaly":
+    case 'traffic-anomaly':
       return buildTrafficAnomalyEmbed(event);
   }
 }
@@ -134,8 +161,8 @@ export function buildNotificationEmbed(
 
 export function powerOutageShouldNotify(event: PowerOutageEvent): boolean {
   switch (event.transition) {
-    case "shrank":
-    case "changed":
+    case 'shrank':
+    case 'changed':
       return false;
     default:
       return true;
@@ -160,21 +187,27 @@ export interface ChannelSender {
   send(channelId: string, message: OutgoingMessage): Promise<string | null>;
   // ✏️ 投稿済みメッセージを差し替える（Embed と添付を丸ごと置き換え、
   // 古い地図ファイルが残らないことまでが送信境界の責務）
-  edit(channelId: string, messageId: string, message: OutgoingMessage): Promise<void>;
+  edit(
+    channelId: string,
+    messageId: string,
+    message: OutgoingMessage,
+  ): Promise<void>;
 }
 
 // 📌 全解除のまとめ通知の Embed（種別ごと）
-function allReleasedEmbed(kind: "warning" | "sediment" | "heat" | "lightning" | "hazard-risk"): EmbedBuilder {
+function allReleasedEmbed(
+  kind: 'warning' | 'sediment' | 'heat' | 'lightning' | 'hazard-risk',
+): EmbedBuilder {
   switch (kind) {
-    case "warning":
+    case 'warning':
       return buildWarningAllReleasedEmbed();
-    case "sediment":
+    case 'sediment':
       return buildSedimentAllReleasedEmbed();
-    case "heat":
+    case 'heat':
       return buildHeatAllReleasedEmbed();
-    case "lightning":
+    case 'lightning':
       return buildLightningAllReleasedEmbed();
-    case "hazard-risk":
+    case 'hazard-risk':
       return buildHazardRiskAllReleasedEmbed();
   }
 }
@@ -198,7 +231,10 @@ export class Notifier {
   // 同じメッセージを編集して差し替える。最終報・取消報
   // を適用したら記録を破棄する。メモリ上のみの保持で、Bot 再起動を
   // 跨ぐとその系列の次の報は新規投稿になる
-  private readonly eewMessages = new Map<string, { messageId: string; at: number }>();
+  private readonly eewMessages = new Map<
+    string,
+    {messageId: string; at: number}
+  >();
   // ✏️ 地震の系列ごとに「そのチャンネルで表示中の投稿」を覚える表。
   // 震度速報の段階で投稿したメッセージは震源・規模・深さが無く情報が
   // 薄いため、詳細報が届いたら新規投稿ではなくその投稿を編集して
@@ -217,7 +253,7 @@ export class Notifier {
   // 新規投稿になる
   private readonly quakeMessages = new Map<
     string,
-    { messageId: string; maxScale: number; detailApplied: boolean; at: number }
+    {messageId: string; maxScale: number; detailApplied: boolean; at: number}
   >();
   // 🌊 河川の集約バッチ。水系名をキーに、窓（既定60秒）内に届いた
   // 悪化イベントを観測所コード単位で保持する（同じ観測所は最も
@@ -227,7 +263,10 @@ export class Notifier {
   // その分に限られる）
   private readonly riverBatches = new Map<
     string,
-    { events: Map<string, RiverEvent>; timer: ReturnType<typeof setTimeout> | null }
+    {
+      events: Map<string, RiverEvent>;
+      timer: ReturnType<typeof setTimeout> | null;
+    }
   >();
   // 🛣️ 道路規制の集約バッチ。「状態＋都道府県グループ」をキーに、
   // 窓（既定60秒）内に届いた開始／解除を同一性単位で保持する。
@@ -236,7 +275,10 @@ export class Notifier {
   // 河川バッチと同じ（メモリ上のみ、再起動で未送信分は破棄）
   private readonly roadClosureBatches = new Map<
     string,
-    { events: Map<string, RoadClosureEvent>; timer: ReturnType<typeof setTimeout> | null }
+    {
+      events: Map<string, RoadClosureEvent>;
+      timer: ReturnType<typeof setTimeout> | null;
+    }
   >();
   // 🚗 交通量異常の集約バッチ。状態（発生／解消）をキーに、窓
   // （既定60秒）内に届いた異常を観測点・方向単位で保持する。
@@ -246,10 +288,13 @@ export class Notifier {
   // 破棄）。キーを都道府県で分けないのは、ペイロードに
   // 都道府県が無く（roadName / municipality は常に null）、
   // 座標から都道府県を引く解決器を通知経路が持たないため
-  // 
+  //
   private readonly trafficAnomalyBatches = new Map<
     string,
-    { events: Map<string, TrafficAnomalyEvent>; timer: ReturnType<typeof setTimeout> | null }
+    {
+      events: Map<string, TrafficAnomalyEvent>;
+      timer: ReturnType<typeof setTimeout> | null;
+    }
   >();
   // 🌊 河川・ダムの通知量抑制ポリシー（state.ts。環境変数で上書き可）
   private readonly policy: RiverDamPolicy;
@@ -284,14 +329,20 @@ export class Notifier {
   ) {
     this.dedupe = new DedupeTracker(
       5000,
-      dedupeFile ? { filePath: dedupeFile, log: log ?? (() => {}) } : undefined,
+      dedupeFile ? {filePath: dedupeFile, log: log ?? (() => {})} : undefined,
     );
     this.policy = policy;
     this.infoPolicy = infoPolicy;
     this.foreignPolicy = foreignPolicy;
     this.roadPolicy = roadPolicy;
     this.trafficPolicy = trafficPolicy;
-    this.state = new EventStateTracker(now, policy, infoPolicy, roadPolicy, trafficPolicy);
+    this.state = new EventStateTracker(
+      now,
+      policy,
+      infoPolicy,
+      roadPolicy,
+      trafficPolicy,
+    );
     this.log = log ?? (() => {});
     this.now = now;
   }
@@ -301,7 +352,7 @@ export class Notifier {
   // 常に通知対象（重複排除は別途かかる）
   private track(event: NotifiableEvent, replay: boolean): TrackDecision {
     switch (event.kind) {
-      case "quake": {
+      case 'quake': {
         const decision = this.state.applyQuake(event, replay);
         // 🌍 国外地震の投稿ゲート（日本語プロファイルのみ。英語
         // プロファイルは別の調停役で対象外）。抑制してもトラッカー
@@ -310,80 +361,83 @@ export class Notifier {
         // （deliverQuake）で行うため、抑制されたイベントは
         // シリーズも始めない
         if (
-          decision.type === "notify" &&
+          decision.type === 'notify' &&
           !foreignQuakeShouldNotify(event, this.foreignPolicy)
         ) {
-          return { type: "skip" };
+          return {type: 'skip'};
         }
         return decision;
       }
-      case "warning":
+      case 'warning':
         return this.state.applyWarning(event, replay);
-      case "sediment":
+      case 'sediment':
         return this.state.applySediment(event, replay);
-      case "heat":
+      case 'heat':
         return this.state.applyHeat(event, replay);
-      case "lightning":
+      case 'lightning':
         // ⚡ 雷活動度は県単位の有効集合で、新規発生・活動度3以上へ
         // の上昇・全解除だけをトラッカーで通す
         return this.state.applyLightning(event, replay);
-      case "hazard-risk":
+      case 'hazard-risk':
         // 🌧️ 危険度分布は県単位の有効集合で、新規発生・危険度4以上
         // への上昇・全解除だけをトラッカーで通す
         return this.state.applyHazardRisk(event, replay);
-      case "fdma-report":
+      case 'fdma-report':
         // 🚒 被害報は災害単位の最新値型で、新規災害と被害数値が
         // 変わった報だけをトラッカーで通す
         return this.state.applyFdmaReport(event, replay);
-      case "marine-warning":
+      case 'marine-warning':
         // 🚢 海上警報は官署（系列）単位のスナップショット型で、
         // 新規発表・種別の新規追加（格上げを含む）・全解除だけ
         // をトラッカーで通す。海上予報は定時の発表ごとに通知
         // するためトラッカーを通さない（既定の通知判定）
         return this.state.applyMarineWarning(event, replay);
-      case "outlook":
+      case 'outlook':
         // 🔭 長期見通しは系列（系統＋官署＋標題＋対象周期）の
         // 初回だけをトラッカーで通す。早期注意情報は定時電文の
         // 常設型のためトラッカーで常に抑える
         return this.state.applyOutlook(event, replay);
-      case "tide":
+      case 'tide':
         // 🌊 潮位観測情報は観測点ごとの最新値型で、基準潮位との
         // 位置づけ（standardState）が警報級以上へ上がった遷移と
         // 超過からの回復だけをトラッカーで通す
         return this.state.applyTide(event, replay);
-      case "river":
+      case 'river':
         return this.state.applyRiver(event, replay);
-      case "dam":
+      case 'dam':
         return this.state.applyDam(event, replay);
-      case "flood":
+      case 'flood':
         // 🌊 洪水予報は予報ごとの深刻度遷移をトラッカーで節目だけ通す
         return this.state.applyFlood(event, replay);
-      case "weather-info":
+      case 'weather-info':
         // 🌦️ 気象情報は系列（官署＋標題）のクールダウンで続報を寄せる
         return this.state.applyWeatherInfo(event, replay);
-      case "power-outage":
+      case 'power-outage':
         return powerOutageShouldNotify(event)
-          ? { type: "notify", change: "publish" }
-          : { type: "skip" };
-      case "telecom-outage":
+          ? {type: 'notify', change: 'publish'}
+          : {type: 'skip'};
+      case 'telecom-outage':
         // 📶 通信障害はハブが transition を付けないため、前回状態を
         // 保持するトラッカーで発生・悪化・復旧だけを通す
         return this.state.applyTelecomOutage(event, replay);
-      case "road-closure":
+      case 'road-closure':
         // 🛣️ 道路規制は開始と解除の節目だけをトラッカーで通す
         // （内容の更新は抑え、初回誤認は古さガードで防ぐ）
         return this.state.applyRoadClosure(event, replay);
-      case "traffic-anomaly":
+      case 'traffic-anomaly':
         // 🚗 交通量異常は観測点・方向ごとの有効集合で、発火と
         // 解消だけをトラッカーで通す（発火条件そのものが節目
         // であり、継続中の更新は抑える）
         return this.state.applyTrafficAnomaly(event, replay);
       default:
-        return { type: "notify", change: "publish" };
+        return {type: 'notify', change: 'publish'};
     }
   }
 
-  async handleEvent(event: AtlasEventBase, opts: { replay: boolean }): Promise<void> {
+  async handleEvent(
+    event: AtlasEventBase,
+    opts: {replay: boolean},
+  ): Promise<void> {
     if (!isNotifiableEvent(event)) {
       this.dedupe.mark(event);
       return;
@@ -395,15 +449,16 @@ export class Notifier {
     }
     if (!this.dedupe.shouldNotify(event)) return;
     this.dedupe.mark(event);
-    if (decision.type === "skip") return;
-    if (decision.type === "all-released") {
-      const kind = event.kind as "warning" | "sediment" | "heat" | "lightning" | "hazard-risk";
+    if (decision.type === 'skip') return;
+    if (decision.type === 'all-released') {
+      const kind = event.kind as
+        'warning' | 'sediment' | 'heat' | 'lightning' | 'hazard-risk';
       const targets = this.store.targetsForKind(kind);
       if (targets.length === 0) return;
       const embed = allReleasedEmbed(kind);
       let postedChannels = 0;
       for (const sub of targets) {
-        if (await this.trySend(sub.channelId, { embed })) postedChannels++;
+        if (await this.trySend(sub.channelId, {embed})) postedChannels++;
       }
       if (postedChannels > 0) {
         this.log(formatPostLog(event, postedChannels, this.now()));
@@ -412,20 +467,20 @@ export class Notifier {
     }
     // 🌊 河川は即時に送らず、水系単位の集約バッチへ回す（同一水系
     // の悪化を窓の分だけ待って1件にまとめる）
-    if (event.kind === "river") {
+    if (event.kind === 'river') {
       this.enqueueRiver(event);
       return;
     }
     // 🛣️ 道路規制も即時に送らず、都道府県単位の集約バッチへ回す
     // （同じポーリングで同時に始まる規制の束を1件にまとめる）
-    if (event.kind === "road-closure") {
+    if (event.kind === 'road-closure') {
       this.enqueueRoadClosure(event);
       return;
     }
     // 🚗 交通量異常も即時に送らず、状態単位の集約バッチへ回す
     // （降雪・大規模規制の発生時に同時に発火する観測点の束を
     // 1件にまとめる）
-    if (event.kind === "traffic-anomaly") {
+    if (event.kind === 'traffic-anomaly') {
       this.enqueueTrafficAnomaly(event);
       return;
     }
@@ -447,16 +502,25 @@ export class Notifier {
     // 1行だけ投稿記録を残す（編集は数えない。配信時間の実測用）
     let postedChannels = 0;
     for (const sub of targets) {
-      if (event.kind === "eew") {
-        if ((await this.deliverEew(sub.channelId, event, { embed, attachment })) === "posted") {
+      if (event.kind === 'eew') {
+        if (
+          (await this.deliverEew(sub.channelId, event, {embed, attachment})) ===
+          'posted'
+        ) {
           postedChannels++;
         }
-      } else if (event.kind === "quake") {
-        if ((await this.deliverQuake(sub.channelId, event, { embed, attachment })) === "posted") {
+      } else if (event.kind === 'quake') {
+        if (
+          (await this.deliverQuake(sub.channelId, event, {
+            embed,
+            attachment,
+          })) === 'posted'
+        ) {
           postedChannels++;
         }
       } else {
-        if (await this.trySend(sub.channelId, { embed, attachment })) postedChannels++;
+        if (await this.trySend(sub.channelId, {embed, attachment}))
+          postedChannels++;
       }
     }
     if (postedChannels > 0) {
@@ -464,7 +528,10 @@ export class Notifier {
     }
   }
 
-  private async trySend(channelId: string, message: OutgoingMessage): Promise<boolean> {
+  private async trySend(
+    channelId: string,
+    message: OutgoingMessage,
+  ): Promise<boolean> {
     try {
       await this.sender.send(channelId, message);
       return true;
@@ -481,10 +548,10 @@ export class Notifier {
   // ピークで無期限に先送りされないため）。同じ観測所が窓内で
   // さらに悪化した場合は、最も深刻な版だけを残す
   private enqueueRiver(event: RiverEvent): void {
-    const key = event.systemName || event.riverName || "(水系不明)";
+    const key = event.systemName || event.riverName || '(水系不明)';
     let batch = this.riverBatches.get(key);
     if (!batch) {
-      batch = { events: new Map(), timer: null };
+      batch = {events: new Map(), timer: null};
       this.riverBatches.set(key, batch);
     }
     const prev = batch.events.get(event.stationCode);
@@ -518,16 +585,22 @@ export class Notifier {
     if (!batch) return;
     this.riverBatches.delete(key);
     if (batch.timer !== null) clearTimeout(batch.timer);
-    const events = [...batch.events.values()].sort((a, b) => b.stateSeverity - a.stateSeverity);
+    const events = [...batch.events.values()].sort(
+      (a, b) => b.stateSeverity - a.stateSeverity,
+    );
     if (events.length === 0) return;
     const representative = events[0];
     const byChannel = new Map<string, Subscription>();
     for (const e of events) {
-      for (const sub of this.store.targetsFor(e)) byChannel.set(sub.channelId, sub);
+      for (const sub of this.store.targetsFor(e))
+        byChannel.set(sub.channelId, sub);
     }
     const targets = [...byChannel.values()];
     if (targets.length === 0) return;
-    const embed = events.length === 1 ? buildRiverEmbed(events[0]) : buildRiverBatchEmbed(events);
+    const embed =
+      events.length === 1
+        ? buildRiverEmbed(events[0])
+        : buildRiverBatchEmbed(events);
     let attachment: OutgoingAttachment | undefined;
     if (this.maps) {
       try {
@@ -541,7 +614,8 @@ export class Notifier {
     }
     let postedChannels = 0;
     for (const sub of targets) {
-      if (await this.trySend(sub.channelId, { embed, attachment })) postedChannels++;
+      if (await this.trySend(sub.channelId, {embed, attachment}))
+        postedChannels++;
     }
     if (postedChannels > 0) {
       this.log(formatPostLog(representative, postedChannels, this.now()));
@@ -557,7 +631,7 @@ export class Notifier {
     const key = `${event.status}\n${roadClosureGroupLabel(event)}`;
     let batch = this.roadClosureBatches.get(key);
     if (!batch) {
-      batch = { events: new Map(), timer: null };
+      batch = {events: new Map(), timer: null};
       this.roadClosureBatches.set(key, batch);
     }
     batch.events.set(eventIdentity(event), event);
@@ -592,15 +666,18 @@ export class Notifier {
     const representative = events[0];
     const byChannel = new Map<string, Subscription>();
     for (const e of events) {
-      for (const sub of this.store.targetsFor(e)) byChannel.set(sub.channelId, sub);
+      for (const sub of this.store.targetsFor(e))
+        byChannel.set(sub.channelId, sub);
     }
     const targets = [...byChannel.values()];
     if (targets.length === 0) return;
     const embed =
-      events.length === 1 ? buildRoadClosureEmbed(events[0]) : buildRoadClosureBatchEmbed(events);
+      events.length === 1
+        ? buildRoadClosureEmbed(events[0])
+        : buildRoadClosureBatchEmbed(events);
     let postedChannels = 0;
     for (const sub of targets) {
-      if (await this.trySend(sub.channelId, { embed })) postedChannels++;
+      if (await this.trySend(sub.channelId, {embed})) postedChannels++;
     }
     if (postedChannels > 0) {
       this.log(formatPostLog(representative, postedChannels, this.now()));
@@ -613,10 +690,10 @@ export class Notifier {
   // の後続はタイマーを延長しない。同じ観測点・方向が窓内で
   // 再び届いた場合は新しい版で置き換える
   private enqueueTrafficAnomaly(event: TrafficAnomalyEvent): void {
-    const key = event.released ? "released" : "started";
+    const key = event.released ? 'released' : 'started';
     let batch = this.trafficAnomalyBatches.get(key);
     if (!batch) {
-      batch = { events: new Map(), timer: null };
+      batch = {events: new Map(), timer: null};
       this.trafficAnomalyBatches.set(key, batch);
     }
     batch.events.set(`${event.pointId}:${event.direction}`, event);
@@ -651,7 +728,8 @@ export class Notifier {
     const representative = events[0];
     const byChannel = new Map<string, Subscription>();
     for (const e of events) {
-      for (const sub of this.store.targetsFor(e)) byChannel.set(sub.channelId, sub);
+      for (const sub of this.store.targetsFor(e))
+        byChannel.set(sub.channelId, sub);
     }
     const targets = [...byChannel.values()];
     if (targets.length === 0) return;
@@ -672,7 +750,8 @@ export class Notifier {
     }
     let postedChannels = 0;
     for (const sub of targets) {
-      if (await this.trySend(sub.channelId, { embed, attachment })) postedChannels++;
+      if (await this.trySend(sub.channelId, {embed, attachment}))
+        postedChannels++;
     }
     if (postedChannels > 0) {
       this.log(formatPostLog(representative, postedChannels, this.now()));
@@ -686,11 +765,11 @@ export class Notifier {
     channelId: string,
     event: EewEvent,
     message: OutgoingMessage,
-  ): Promise<"posted" | "edited" | "failed"> {
+  ): Promise<'posted' | 'edited' | 'failed'> {
     this.sweepEewMessages();
     // 📌 系列の同一性は安定 ID (id) を正とし、無い場合だけ baseKey
     // で取る (id の経緯は quakeSeriesKey のコメント参照)
-    const key = `${channelId}\n${typeof event.id === "string" && event.id !== "" ? event.id : event.baseKey}`;
+    const key = `${channelId}\n${typeof event.id === 'string' && event.id !== '' ? event.id : event.baseKey}`;
     // 📌 最終報・取消報を届けたら系列は終わりなので記録を残さない
     const done = event.isFinal || event.cancel;
     const existing = this.eewMessages.get(key);
@@ -699,7 +778,7 @@ export class Notifier {
         await this.sender.edit(channelId, existing.messageId, message);
         if (done) this.eewMessages.delete(key);
         else existing.at = this.now();
-        return "edited";
+        return 'edited';
       } catch (err) {
         this.log(
           `EEW のメッセージ編集に失敗しました (channel=${channelId}): ${describeError(err)} — 新規投稿に切り替えます`,
@@ -717,15 +796,15 @@ export class Notifier {
         `通知の送信に失敗しました (channel=${channelId}): ${describeError(err)}`,
       );
     }
-    if (!delivered) return "failed"; // 📌 既存の記録はそのまま残し、次の報で編集を再試行する
+    if (!delivered) return 'failed'; // 📌 既存の記録はそのまま残し、次の報で編集を再試行する
     if (done || messageId === null) {
       // 📌 系列の終了、またはメッセージ ID を得られず追跡できない場合は
       // 記録を残さない（次報は新規投稿になる）
       this.eewMessages.delete(key);
     } else {
-      this.eewMessages.set(key, { messageId, at: this.now() });
+      this.eewMessages.set(key, {messageId, at: this.now()});
     }
-    return "posted";
+    return 'posted';
   }
 
   // 🧹 終わらなかった系列の記録が溜まり続けないよう、最終更新から
@@ -751,7 +830,7 @@ export class Notifier {
     channelId: string,
     event: QuakeEvent,
     message: OutgoingMessage,
-  ): Promise<"posted" | "edited" | "suppressed" | "failed"> {
+  ): Promise<'posted' | 'edited' | 'suppressed' | 'failed'> {
     this.sweepQuakeMessages();
     // 🌍 国外地震も系列の追跡対象にする。国外は複数機関の統合で
     // 更新される: 先に届いた機関の版を投稿した直後、ハブが別機関を
@@ -767,13 +846,16 @@ export class Notifier {
     // が積み上がるのを防ぐための抑制で、日常の配信をログに残さない
     // 既存の作法に合わせ、抑制自体はログに出さない
     if (existing?.detailApplied && event.maxScale <= existing.maxScale) {
-      return "suppressed";
+      return 'suppressed';
     }
     // 📌 詳細報が「そのチャンネルで表示中の最大震度」を上回らない
     // 場合だけ編集する。上回る場合は下の新規投稿に進み、その投稿が
     // 系列の新しい基準になる
-    if (existing && isQuakeDetailStage(event) &&
-        (existing.maxScale <= 0 || event.maxScale <= existing.maxScale)) {
+    if (
+      existing &&
+      isQuakeDetailStage(event) &&
+      (existing.maxScale <= 0 || event.maxScale <= existing.maxScale)
+    ) {
       try {
         await this.sender.edit(channelId, existing.messageId, message);
         // 📌 詳細を適用したら記録は破棄せず「詳細適用済み」として
@@ -785,7 +867,7 @@ export class Notifier {
           detailApplied: true,
           at: this.now(),
         });
-        return "edited";
+        return 'edited';
       } catch (err) {
         this.log(
           `地震のメッセージ編集に失敗しました (channel=${channelId}): ${describeError(err)} — 新規投稿に切り替えます`,
@@ -803,7 +885,7 @@ export class Notifier {
         `通知の送信に失敗しました (channel=${channelId}): ${describeError(err)}`,
       );
     }
-    if (!delivered) return "failed"; // 📌 既存の記録はそのまま残し、次の更新で再試行する
+    if (!delivered) return 'failed'; // 📌 既存の記録はそのまま残し、次の更新で再試行する
     if (messageId === null) {
       // 📌 メッセージ ID を得られず追跡できない場合は記録を残さない
       // （次は新規投稿になる）
@@ -824,7 +906,7 @@ export class Notifier {
         at: this.now(),
       });
     }
-    return "posted";
+    return 'posted';
   }
 
   // 🧹 系列の記録（詳細適用済みのものを含む）が溜まり続けないよう、
@@ -849,8 +931,8 @@ export class Notifier {
 // （未判明時は「不明」）から `@<緯度,経度>` へ変わるが、
 // 前半部分は変わらない（「|」が無いキーはキー全体を系列キーと
 // する）
-export function quakeSeriesKey(event: Pick<QuakeEvent, "key" | "id">): string {
-  if (typeof event.id === "string" && event.id !== "") return event.id;
-  const i = event.key.lastIndexOf("|");
+export function quakeSeriesKey(event: Pick<QuakeEvent, 'key' | 'id'>): string {
+  if (typeof event.id === 'string' && event.id !== '') return event.id;
+  const i = event.key.lastIndexOf('|');
   return i > 0 ? event.key.slice(0, i) : event.key;
 }

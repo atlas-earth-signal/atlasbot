@@ -11,7 +11,7 @@
 // 通知の意味になる。貯水率はゲージで併記する（河川の水位
 // ゲージと同じ共有エンジン。貯水率が欠測なら文字だけに戻す）。
 // 📌 河川がマスターに無い場合は null（Embed のみ）。
-import type { DamEvent } from "../../domain/types.js";
+import type {DamEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
   dateValues,
@@ -19,36 +19,34 @@ import {
   isValidCoord,
   OVERVIEW_Y,
   fittedPanelBottom,
-  panelLayout,
   panelYsFor,
   type MapPoint,
   type PanelGaugeBoundary,
   type PanelGaugeSpec,
   type ReportPanelItem,
-} from "./core.js";
+} from './core.js';
 import {
   resolveRiverLinesForSystem,
   riverAnchors,
   riverLineUnderlay,
   riverOverviewLines,
   type RiversMaster,
-} from "./flood-map.js";
-import { colorHex } from "./river-map.js";
+} from './flood-map.js';
 
 // 🎨 放流状態の色（Embed の buildDamEmbed と同じ段階）
-export function damStateColor(e: Pick<DamEvent, "discharging">): string {
-  return e.discharging ? "#ef6c00" : "#42a5f5";
+export function damStateColor(e: Pick<DamEvent, 'discharging'>): string {
+  return e.discharging ? '#ef6c00' : '#42a5f5';
 }
 
 // 🔢 数値の表記（Embed と同じく欠測はその旨）
 function numLabel(v: number | null | undefined, unit: string): string {
-  return v !== null && v !== undefined ? `${v}${unit}` : "欠測";
+  return v !== null && v !== undefined ? `${v}${unit}` : '欠測';
 }
 
 // 🎨 貯水率ゲージの「空き」側（現在値より上）の帯の色。塗り
 // （現在値まで）は放流状態の色（damStateColor）で示し、残りは
 // 落ち着いた青灰で「まだ入っていない」ことを示す
-export const DAM_GAUGE_TRACK_COLOR = "#455a64";
+export const DAM_GAUGE_TRACK_COLOR = '#455a64';
 
 /**
  * 📏 貯水率ゲージの指定を作る（純粋関数）。スケールは 0〜100%
@@ -66,23 +64,24 @@ export const DAM_GAUGE_TRACK_COLOR = "#455a64";
  * （河川ゲージの同値の寄せと同じ作法）。
  */
 export function damGaugeSpec(
-  e: Pick<DamEvent, "storageRate" | "discharging">,
+  e: Pick<DamEvent, 'storageRate' | 'discharging'>,
 ): PanelGaugeSpec | null {
   const rate = e.storageRate;
-  if (rate === null || rate === undefined || !Number.isFinite(rate)) return null;
+  if (rate === null || rate === undefined || !Number.isFinite(rate))
+    return null;
   const fill = damStateColor(e);
   const clamped = Math.min(100, Math.max(0, rate));
   const boundaries: PanelGaugeBoundary[] = [];
   if (clamped > 0) {
-    boundaries.push({ value: 0, label: "0%", color: fill });
+    boundaries.push({value: 0, label: '0%', color: fill});
   }
   boundaries.push({
     value: clamped,
-    label: clamped === 0 ? "0%・現在" : clamped === 100 ? "現在・100%" : "現在",
+    label: clamped === 0 ? '0%・現在' : clamped === 100 ? '現在・100%' : '現在',
     color: DAM_GAUGE_TRACK_COLOR,
   });
   if (clamped < 100) {
-    boundaries.push({ value: 100, label: "100%", color: DAM_GAUGE_TRACK_COLOR });
+    boundaries.push({value: 100, label: '100%', color: DAM_GAUGE_TRACK_COLOR});
   }
   return {
     min: 0,
@@ -97,7 +96,7 @@ export function damGaugeSpec(
 // 📐 パネルから落としてよい項目（ヒーロー・ダム名・貯水率・
 // 観測時刻は落とさない）
 const DAM_DROPPABLE = (i: ReportPanelItem): boolean =>
-  i.label === "全流入量" || i.label === "貯水位" || i.label === "河川";
+  i.label === '全流入量' || i.label === '貯水位' || i.label === '河川';
 
 // 📋 ダム諸量レポートのパネル項目
 export function damPanelItems(e: DamEvent): ReportPanelItem[] {
@@ -106,35 +105,44 @@ export function damPanelItems(e: DamEvent): ReportPanelItem[] {
   // 📐 ゲージを入れると（落とせる項目を落としても）概観図へ
   // あふれる場合は、文字だけのパネルへ倒す（河川ゲージと
   // 同じ作法）。それでもあふれる場合は落とす
-  if (spec && fittedPanelBottom(dropPanelItemsToFit(items, DAM_DROPPABLE)) > OVERVIEW_Y) {
+  if (
+    spec &&
+    fittedPanelBottom(dropPanelItemsToFit(items, DAM_DROPPABLE)) > OVERVIEW_Y
+  ) {
     items = buildDamPanelItems(e, null);
   }
   return dropPanelItemsToFit(items, DAM_DROPPABLE);
 }
 
-function buildDamPanelItems(e: DamEvent, spec: PanelGaugeSpec | null): ReportPanelItem[] {
+function buildDamPanelItems(
+  e: DamEvent,
+  spec: PanelGaugeSpec | null,
+): ReportPanelItem[] {
   const items: ReportPanelItem[] = [
     {
-      label: "放流状態",
-      sub: "Discharge",
-      values: [e.discharging ? "放流中" : "放流なし"],
-      kind: "grade",
+      label: '放流状態',
+      sub: 'Discharge',
+      values: [e.discharging ? '放流中' : '放流なし'],
+      kind: 'grade',
       color: damStateColor(e),
     },
     {
-      label: "ダム名",
-      sub: "Dam",
+      label: 'ダム名',
+      sub: 'Dam',
       values: [e.name],
-      kind: "epicenter",
+      kind: 'epicenter',
     },
   ];
   if (e.riverName) {
     items.push({
-      label: "河川",
-      sub: "River",
+      label: '河川',
+      sub: 'River',
       values: [e.riverName],
-      kind: "epicenter",
-      note: e.systemName && e.systemName !== e.riverName ? `${e.systemName}` : undefined,
+      kind: 'epicenter',
+      note:
+        e.systemName && e.systemName !== e.riverName
+          ? `${e.systemName}`
+          : undefined,
     });
   }
   // 📏 貯水率: ゲージが出せる場合は文字の代わりにゲージを置く
@@ -142,44 +150,44 @@ function buildDamPanelItems(e: DamEvent, spec: PanelGaugeSpec | null): ReportPan
   // ゲージが出せない場合は文字（欠測）で示す
   if (spec) {
     items.push({
-      label: "貯水率",
-      sub: "Storage Rate",
+      label: '貯水率',
+      sub: 'Storage Rate',
       values: [],
-      kind: "gauge",
+      kind: 'gauge',
       gauge: spec,
     });
   } else {
     items.push({
-      label: "貯水率",
-      sub: "Storage Rate",
-      values: [numLabel(e.storageRate, "%")],
-      kind: "value",
+      label: '貯水率',
+      sub: 'Storage Rate',
+      values: [numLabel(e.storageRate, '%')],
+      kind: 'value',
     });
   }
   items.push(
     {
-      label: "貯水位",
-      sub: "Storage Level",
-      values: [numLabel(e.storageLevel, "m")],
-      kind: "value",
+      label: '貯水位',
+      sub: 'Storage Level',
+      values: [numLabel(e.storageLevel, 'm')],
+      kind: 'value',
     },
     {
-      label: "全流入量",
-      sub: "Inflow",
-      values: [numLabel(e.inflow, "m³/s")],
-      kind: "value",
+      label: '全流入量',
+      sub: 'Inflow',
+      values: [numLabel(e.inflow, 'm³/s')],
+      kind: 'value',
     },
     {
-      label: "全放流量",
-      sub: "Outflow",
-      values: [numLabel(e.outflow, "m³/s")],
-      kind: "value",
+      label: '全放流量',
+      sub: 'Outflow',
+      values: [numLabel(e.outflow, 'm³/s')],
+      kind: 'value',
     },
     {
-      label: "観測時刻",
-      sub: "Observed",
+      label: '観測時刻',
+      sub: 'Observed',
       values: dateValues(e.observedAt),
-      kind: "date",
+      kind: 'date',
     },
   );
   return items;
@@ -192,9 +200,13 @@ function buildDamPanelItems(e: DamEvent, spec: PanelGaugeSpec | null): ReportPan
 export async function buildDamMapPng(
   e: DamEvent,
   master: RiversMaster | null,
-  opts: { now?: Date } = {},
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
-  const resolved = resolveRiverLinesForSystem(e.systemName, e.riverName, master);
+  const resolved = resolveRiverLinesForSystem(
+    e.systemName,
+    e.riverName,
+    master,
+  );
   if (resolved.length === 0) return null;
   const anchors = riverAnchors(resolved);
   if (anchors.length === 0) return null;
@@ -211,23 +223,23 @@ export async function buildDamMapPng(
             rank: 100,
             radius: 11,
             color,
-            markerLabel: "",
+            markerLabel: '',
             darkLabel: false,
           },
         ]
       : [];
   const items = damPanelItems(e);
   return assembleReportMap({
-    titleMain: "ダム諸量",
-    titleSub: "Dam Observation",
+    titleMain: 'ダム諸量',
+    titleSub: 'Dam Observation',
     issueTime: e.observedAt,
     points,
     hypo: null,
     viewCoords: anchors,
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: "地図: 国土地理院 / 出典: 国土交通省 川の防災情報｜ATLAS 編集電文",
-    labelMode: "plan",
+    credit: '地図: 国土地理院 / 出典: 国土交通省 川の防災情報｜ATLAS 編集電文',
+    labelMode: 'plan',
     underlayFor: riverLineUnderlay(resolved, color),
     overviewLines: riverOverviewLines(resolved, color),
     now: opts.now,

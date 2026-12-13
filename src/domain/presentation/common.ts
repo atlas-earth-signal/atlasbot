@@ -4,7 +4,7 @@
 // 📌 Embed（src/discord/embeds/common.ts）と地図描画
 // （src/render/maps/）の双方が使う表示用ラベル・色・整形を、
 // discord.js に依存しない domain 層に置く。
-// 
+//
 // ------------------------------------------
 // 🕐 時刻・文字列の整形
 // ------------------------------------------
@@ -14,22 +14,34 @@ export function isoToJstLabel(iso: string): string {
   // 📌 タイムゾーン指定のない表記（竜巻の validUntil 等の JST 壁時計
   // "YYYY/MM/DD HH:mm:ss"）は JST として解釈する。そのまま Date に
   // 渡すと実行環境のタイムゾーン（UTC 等）で解釈され9時間ずれる
-  const naive = /^(\d{4})[/-](\d{2})[/-](\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(iso.trim());
+  const naive =
+    /^(\d{4})[/-](\d{2})[/-](\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(
+      iso.trim(),
+    );
   const d = naive
-    ? new Date(Date.UTC(Number(naive[1]), Number(naive[2]) - 1, Number(naive[3]), Number(naive[4]) - 9, Number(naive[5]), Number(naive[6] ?? 0)))
+    ? new Date(
+        Date.UTC(
+          Number(naive[1]),
+          Number(naive[2]) - 1,
+          Number(naive[3]),
+          Number(naive[4]) - 9,
+          Number(naive[5]),
+          Number(naive[6] ?? 0),
+        ),
+      )
     : new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const parts = new Intl.DateTimeFormat("ja-JP", {
-    timeZone: "Asia/Tokyo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
+  const parts = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
     hour12: false,
   }).formatToParts(d);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("year")}/${get("month")}/${get("day")} ${get("hour")}:${get("minute")}`;
+  const get = (t: string) => parts.find(p => p.type === t)?.value ?? '';
+  return `${get('year')}/${get('month')}/${get('day')} ${get('hour')}:${get('minute')}`;
 }
 
 // ------------------------------------------
@@ -40,10 +52,20 @@ export function isoToJstLabel(iso: string): string {
 // 「不明不明」のような見出しになるため、表示側では未判明として
 // 項目ごと伏せる。空文字・内部文字列（null / undefined / N/A）も
 // 同じ扱いにする
-const UNKNOWN_DISPLAY_NAMES = new Set(["", "不明", "不明不明", "null", "undefined", "N/A", "-"]);
+const UNKNOWN_DISPLAY_NAMES = new Set([
+  '',
+  '不明',
+  '不明不明',
+  'null',
+  'undefined',
+  'N/A',
+  '-',
+]);
 
-export function knownDisplayName(value: string | null | undefined): string | null {
-  const text = (value ?? "").trim();
+export function knownDisplayName(
+  value: string | null | undefined,
+): string | null {
+  const text = (value ?? '').trim();
   return UNKNOWN_DISPLAY_NAMES.has(text) ? null : text;
 }
 
@@ -67,25 +89,27 @@ export function placeDisplayName(
 // （文字数上限で切る場合は末尾の名前を落として件数に回す）
 export function formatNameList(
   names: readonly (string | null | undefined)[],
-  opts: { maxItems?: number; maxLength?: number; restUnit?: string } = {},
+  opts: {maxItems?: number; maxLength?: number; restUnit?: string} = {},
 ): string {
   const maxItems = opts.maxItems ?? 12;
   const maxLength = opts.maxLength ?? 1000;
-  const unit = opts.restUnit ?? "件";
+  const unit = opts.restUnit ?? '件';
   const unique: string[] = [];
   for (const name of names) {
     const known = knownDisplayName(name);
     if (known && !unique.includes(known)) unique.push(known);
   }
-  if (unique.length === 0) return "";
+  if (unique.length === 0) return '';
   let shown = unique.slice(0, maxItems);
   const render = (list: string[]): string => {
     const rest = unique.length - list.length;
-    return list.join("、") + (rest > 0 ? `、ほか${rest}${unit}` : "");
+    return list.join('、') + (rest > 0 ? `、ほか${rest}${unit}` : '');
   };
   while (shown.length > 1 && render(shown).length > maxLength) {
     shown = shown.slice(0, -1);
   }
   const text = render(shown);
-  return text.length > maxLength ? `${text.slice(0, Math.max(0, maxLength - 1))}…` : text;
+  return text.length > maxLength
+    ? `${text.slice(0, Math.max(0, maxLength - 1))}…`
+    : text;
 }

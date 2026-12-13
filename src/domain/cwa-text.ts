@@ -7,15 +7,17 @@
 // 日本語の書式へ寄せる。イベントデータ自体は書き換えない。
 // ATLAS Global（英語プロファイル）はこのモジュールを使わない。
 
-import type { QuakeEvent } from "./types.js";
+import type {QuakeEvent} from './types.js';
 
 // CWA 由来イベントかどうか。出典の判定（attribution.ts の
 // quakeAgencyText）と同じく、統合済みの sources を優先し、
 // 無ければ source を見る
-export function isCwaEvent(e: Pick<QuakeEvent, "foreign" | "source" | "sources">): boolean {
+export function isCwaEvent(
+  e: Pick<QuakeEvent, 'foreign' | 'source' | 'sources'>,
+): boolean {
   if (!e.foreign) return false;
   const ids = e.sources && e.sources.length > 0 ? e.sources : [e.source];
-  return ids.includes("cwa");
+  return ids.includes('cwa');
 }
 
 // 繁体字→日本の漢字の置換表。CWA の実データ（県市名・郷鎮市区名・
@@ -27,16 +29,16 @@ export function isCwaEvent(e: Pick<QuakeEvent, "foreign" | "source" | "sources">
 // - 區: 市区名（東山區・安南區・桃源區など）
 // - 萬: 萬那杜（バヌアツの CWA 表記）・萬榮鄉
 const CWA_CHAR_MAP: Record<string, string> = {
-  "縣": "県",
-  "臺": "台",
-  "灣": "湾",
-  "鄉": "郷",
-  "區": "区",
-  "萬": "万",
+  縣: '県',
+  臺: '台',
+  灣: '湾',
+  鄉: '郷',
+  區: '区',
+  萬: '万',
 };
 
 export function localizeCwaChars(text: string): string {
-  return text.replace(/[縣臺灣鄉區萬]/g, (c) => CWA_CHAR_MAP[c] ?? c);
+  return text.replace(/[縣臺灣鄉區萬]/g, c => CWA_CHAR_MAP[c] ?? c);
 }
 
 // CWA の震源地書式:

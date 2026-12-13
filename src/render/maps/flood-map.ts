@@ -6,10 +6,10 @@
 // ポリラインの外接矩形へ合わせる。
 // 📌 河川がマスターに無い場合は null（Embed のみ）。河川名の
 // 推測や近似はしない。
-import type { SKRSContext2D } from "@napi-rs/canvas";
-import { isoToJstLabel } from "../../domain/presentation/common.js";
-import { floodStationLines } from "../../domain/presentation/flood.js";
-import type { FloodEvent } from "../../domain/types.js";
+import type {SKRSContext2D} from '@napi-rs/canvas';
+import {isoToJstLabel} from '../../domain/presentation/common.js';
+import {floodStationLines} from '../../domain/presentation/flood.js';
+import type {FloodEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
   dateValues,
@@ -18,7 +18,7 @@ import {
   panelYsFor,
   type OverviewLineSpec,
   type ReportPanelItem,
-} from "./core.js";
+} from './core.js';
 
 // 📦 ATLAS /v1/master/rivers の形式（ポリラインは [経度, 緯度]）。
 // v2 (ハブ側の仕様) は (水系名, 河川名) キーの systems を正とし、
@@ -26,17 +26,19 @@ import {
 // (systems 無し) もそのまま読める
 export interface RiversMaster {
   version?: string;
-  systems?: Record<string, Record<string, { lines: [number, number][][] }>>;
-  rivers: Record<string, { lines: [number, number][][] }>;
+  systems?: Record<string, Record<string, {lines: [number, number][][]}>>;
+  rivers: Record<string, {lines: [number, number][][]}>;
 }
 
 // 🎨 重要度ごとの線色（Embed の floodColor と同じ段階）
-export function floodSeverityColor(e: Pick<FloodEvent, "severity" | "cancelled">): string {
-  if (e.cancelled || e.severity <= 0) return "#43a047";
-  if (e.severity >= 5) return "#8e24aa";
-  if (e.severity === 4) return "#d32f2f";
-  if (e.severity === 3) return "#ef6c00";
-  return "#f9a825";
+export function floodSeverityColor(
+  e: Pick<FloodEvent, 'severity' | 'cancelled'>,
+): string {
+  if (e.cancelled || e.severity <= 0) return '#43a047';
+  if (e.severity >= 5) return '#8e24aa';
+  if (e.severity === 4) return '#d32f2f';
+  if (e.severity === 3) return '#ef6c00';
+  return '#f9a825';
 }
 
 // 📌 同名河川の分離に使う近接しきい値（度）。マスターは河川名
@@ -51,10 +53,12 @@ export const RIVER_CLUSTER_GAP_DEG = 0.25;
  * 対象の本流域だけを描くための分離。クラスタが1つなら全線を
  * そのまま返す。
  */
-export function mainLineCluster(lines: [number, number][][]): [number, number][][] {
-  const valid = (lines ?? []).filter((l) => Array.isArray(l) && l.length > 0);
+export function mainLineCluster(
+  lines: [number, number][][],
+): [number, number][][] {
+  const valid = (lines ?? []).filter(l => Array.isArray(l) && l.length > 0);
   if (valid.length <= 1) return valid;
-  const bboxes = valid.map((line) => {
+  const bboxes = valid.map(line => {
     let lonMin = Infinity;
     let lonMax = -Infinity;
     let latMin = Infinity;
@@ -66,12 +70,16 @@ export function mainLineCluster(lines: [number, number][][]): [number, number][]
       latMin = Math.min(latMin, lat);
       latMax = Math.max(latMax, lat);
     }
-    return { lonMin, lonMax, latMin, latMax };
+    return {lonMin, lonMax, latMin, latMax};
   });
   // 📌 Union-Find で近接する線を束ねる
   const parent = valid.map((_, i) => i);
-  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
-  const near = (a: (typeof bboxes)[number], b: (typeof bboxes)[number]): boolean =>
+  const find = (i: number): number =>
+    parent[i] === i ? i : (parent[i] = find(parent[i]));
+  const near = (
+    a: (typeof bboxes)[number],
+    b: (typeof bboxes)[number],
+  ): boolean =>
     a.lonMin - RIVER_CLUSTER_GAP_DEG <= b.lonMax &&
     b.lonMin - RIVER_CLUSTER_GAP_DEG <= a.lonMax &&
     a.latMin - RIVER_CLUSTER_GAP_DEG <= b.latMax &&
@@ -81,10 +89,13 @@ export function mainLineCluster(lines: [number, number][][]): [number, number][]
       if (near(bboxes[i], bboxes[j])) parent[find(i)] = find(j);
     }
   }
-  const clusters = new Map<number, { lines: [number, number][][]; points: number }>();
+  const clusters = new Map<
+    number,
+    {lines: [number, number][][]; points: number}
+  >();
   valid.forEach((line, i) => {
     const root = find(i);
-    const c = clusters.get(root) ?? { lines: [], points: 0 };
+    const c = clusters.get(root) ?? {lines: [], points: 0};
     c.lines.push(line);
     c.points += line.length;
     clusters.set(root, c);
@@ -108,15 +119,17 @@ export function mainLineCluster(lines: [number, number][][]): [number, number][]
  */
 export function resolveRiverLinesByNames(
   names: readonly string[],
-  rivers: RiversMaster["rivers"] | null,
-): { name: string; lines: [number, number][][] }[] {
+  rivers: RiversMaster['rivers'] | null,
+): {name: string; lines: [number, number][][]}[] {
   if (!rivers) return [];
-  const unique = [...new Set((names ?? []).filter((n) => typeof n === "string" && n !== ""))];
-  const out: { name: string; lines: [number, number][][] }[] = [];
+  const unique = [
+    ...new Set((names ?? []).filter(n => typeof n === 'string' && n !== '')),
+  ];
+  const out: {name: string; lines: [number, number][][]}[] = [];
   for (const name of unique) {
     const entry = rivers[name];
     if (entry && Array.isArray(entry.lines) && entry.lines.length > 0) {
-      out.push({ name, lines: mainLineCluster(entry.lines) });
+      out.push({name, lines: mainLineCluster(entry.lines)});
     }
   }
   return out;
@@ -134,12 +147,14 @@ export function resolveRiverLinesForSystem(
   systemName: string | null | undefined,
   riverName: string,
   master: RiversMaster | null,
-): { name: string; lines: [number, number][][] }[] {
+): {name: string; lines: [number, number][][]}[] {
   if (!master) return [];
   const entry =
-    systemName && master.systems ? master.systems[systemName]?.[riverName] : undefined;
+    systemName && master.systems
+      ? master.systems[systemName]?.[riverName]
+      : undefined;
   if (entry && Array.isArray(entry.lines) && entry.lines.length > 0) {
-    return [{ name: riverName, lines: mainLineCluster(entry.lines) }];
+    return [{name: riverName, lines: mainLineCluster(entry.lines)}];
   }
   return resolveRiverLinesByNames([riverName], master.rivers ?? null);
 }
@@ -151,15 +166,15 @@ export function resolveRiverLinesForSystem(
  */
 export function resolveRiverLines(
   e: FloodEvent,
-  rivers: RiversMaster["rivers"] | null,
-): { name: string; lines: [number, number][][] }[] {
+  rivers: RiversMaster['rivers'] | null,
+): {name: string; lines: [number, number][][]}[] {
   return resolveRiverLinesByNames([e.river, ...(e.rivers ?? [])], rivers);
 }
 
 // 📍 線群の外接矩形の四隅（ビュー決定専用）
 export function riverAnchors(
-  resolved: { lines: [number, number][][] }[],
-): { lat: number; lon: number }[] {
+  resolved: {lines: [number, number][][]}[],
+): {lat: number; lon: number}[] {
   let lonMin = Infinity;
   let lonMax = -Infinity;
   let latMin = Infinity;
@@ -177,10 +192,10 @@ export function riverAnchors(
   }
   if (!Number.isFinite(lonMin)) return [];
   return [
-    { lat: latMin, lon: lonMin },
-    { lat: latMin, lon: lonMax },
-    { lat: latMax, lon: lonMin },
-    { lat: latMax, lon: lonMax },
+    {lat: latMin, lon: lonMin},
+    {lat: latMin, lon: lonMax},
+    {lat: latMax, lon: lonMin},
+    {lat: latMax, lon: lonMax},
   ];
 }
 
@@ -188,45 +203,50 @@ export function riverAnchors(
 // 📌 undrawnCount は河川マスターで引けず地図に描かれなかった
 // 対象河川の件数。パネルには全河川名が並ぶため、描かれていな
 // い分があることを注記に残す
-export function floodPanelItems(e: FloodEvent, undrawnCount = 0): ReportPanelItem[] {
+export function floodPanelItems(
+  e: FloodEvent,
+  undrawnCount = 0,
+): ReportPanelItem[] {
   const items: ReportPanelItem[] = [
     {
-      label: "種別",
-      sub: "Category",
-      values: [e.category || "指定河川洪水予報"],
-      kind: "grade",
+      label: '種別',
+      sub: 'Category',
+      values: [e.category || '指定河川洪水予報'],
+      kind: 'grade',
       color: floodSeverityColor(e),
     },
   ];
   if (e.cancelled) {
     items.push({
-      label: "状況",
-      sub: "Status",
-      values: ["解除"],
-      kind: "value",
+      label: '状況',
+      sub: 'Status',
+      values: ['解除'],
+      kind: 'value',
     });
   }
   items.push({
-    label: "発表日時",
-    sub: "Date",
+    label: '発表日時',
+    sub: 'Date',
     values: dateValues(isoToJstLabel(e.reportDatetime)),
-    kind: "date",
+    kind: 'date',
   });
   if (e.area) {
     items.push({
-      label: "予報区域",
-      sub: "Forecast Area",
+      label: '予報区域',
+      sub: 'Forecast Area',
       values: [e.area],
-      kind: "epicenter",
+      kind: 'epicenter',
     });
   }
-  const riverNames = [...new Set([e.river, ...(e.rivers ?? [])].filter(Boolean))];
+  const riverNames = [
+    ...new Set([e.river, ...(e.rivers ?? [])].filter(Boolean)),
+  ];
   if (riverNames.length > 0) {
     items.push({
-      label: "対象河川",
-      sub: "Rivers",
+      label: '対象河川',
+      sub: 'Rivers',
       values: [fitPanelListText(riverNames, 2)],
-      kind: "epicenter",
+      kind: 'epicenter',
       note:
         undrawnCount > 0
           ? `対象河川${undrawnCount}件は特定できず表示していません`
@@ -237,43 +257,52 @@ export function floodPanelItems(e: FloodEvent, undrawnCount = 0): ReportPanelIte
   if (stationLines.length > 0) {
     const rest = (e.stations?.length ?? 0) - stationLines.length;
     items.push({
-      label: "対象観測所の現況",
-      sub: "Stations",
+      label: '対象観測所の現況',
+      sub: 'Stations',
       values: [stationLines[0]],
-      kind: "epicenter",
-      note: stationLines.length > 1 || rest > 0 ? `ほか${stationLines.length - 1 + rest}観測所` : undefined,
+      kind: 'epicenter',
+      note:
+        stationLines.length > 1 || rest > 0
+          ? `ほか${stationLines.length - 1 + rest}観測所`
+          : undefined,
     });
   }
   if (e.office) {
     // 📌 洪水予報の発表官署は「河川事務所＋気象台」で長くなる
     // ため、折り返せる epicenter 形式で出す
     items.push({
-      label: "発表官署",
-      sub: "Office",
+      label: '発表官署',
+      sub: 'Office',
       values: [e.office],
-      kind: "epicenter",
+      kind: 'epicenter',
     });
   }
-  return dropPanelItemsToFit(items, (i) => i.label === "発表官署" || i.label === "対象観測所の現況");
+  return dropPanelItemsToFit(
+    items,
+    i => i.label === '発表官署' || i.label === '対象観測所の現況',
+  );
 }
 
 // 🏞️ 対象河川の線を指定色でなぞる下地描画。洪水予報（重要度色）
 // のほか、河川観測値・ダム諸量の地図でも同じなぞり方を使う
 export function riverLineUnderlay(
-  resolved: { name: string; lines: [number, number][][] }[],
+  resolved: {name: string; lines: [number, number][][]}[],
   color: string,
-): () => (ctx: SKRSContext2D, toPx: (lat: number, lon: number) => { x: number; y: number }) => void {
+): () => (
+  ctx: SKRSContext2D,
+  toPx: (lat: number, lon: number) => {x: number; y: number},
+) => void {
   return () => (ctx, toPx) => {
     ctx.strokeStyle = color;
     ctx.globalAlpha = 0.9;
     ctx.lineWidth = 4;
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     ctx.beginPath();
     for (const r of resolved) {
       for (const line of r.lines) {
         (line ?? []).forEach(([lon, lat], i) => {
-          const { x, y } = toPx(lat, lon);
+          const {x, y} = toPx(lat, lon);
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });
@@ -291,19 +320,19 @@ export function riverLineUnderlay(
  * 観測値・ダム諸量でも同じ変換を使う。
  */
 export function riverOverviewLines(
-  resolved: { name: string; lines: [number, number][][] }[],
+  resolved: {name: string; lines: [number, number][][]}[],
   color: string,
 ): OverviewLineSpec {
-  const lines: { lat: number; lon: number }[][] = [];
+  const lines: {lat: number; lon: number}[][] = [];
   for (const r of resolved) {
     for (const line of r.lines) {
       const pts = (line ?? [])
         .filter(([lon, lat]) => Number.isFinite(lon) && Number.isFinite(lat))
-        .map(([lon, lat]) => ({ lat, lon }));
+        .map(([lon, lat]) => ({lat, lon}));
       if (pts.length > 0) lines.push(pts);
     }
   }
-  return { lines, color };
+  return {lines, color};
 }
 
 /**
@@ -312,8 +341,8 @@ export function riverOverviewLines(
  */
 export async function buildFloodMapPng(
   e: FloodEvent,
-  rivers: RiversMaster["rivers"] | null,
-  opts: { now?: Date } = {},
+  rivers: RiversMaster['rivers'] | null,
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
   const resolved = resolveRiverLines(e, rivers);
   if (resolved.length === 0) return null;
@@ -323,22 +352,24 @@ export async function buildFloodMapPng(
   // 名前集合で数える。パネルの注記用）
   const uniqueNames = [
     ...new Set(
-      [e.river, ...(e.rivers ?? [])].filter((n) => typeof n === "string" && n !== ""),
+      [e.river, ...(e.rivers ?? [])].filter(
+        n => typeof n === 'string' && n !== '',
+      ),
     ),
   ];
   const undrawnCount = uniqueNames.length - resolved.length;
   const items = floodPanelItems(e, undrawnCount);
   return assembleReportMap({
-    titleMain: "指定河川洪水予報",
-    titleSub: "Flood Forecast",
+    titleMain: '指定河川洪水予報',
+    titleSub: 'Flood Forecast',
     issueTime: isoToJstLabel(e.reportDatetime),
     points: [],
     hypo: null,
     viewCoords: anchors,
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: "地図: 国土地理院 / 出典: 気象庁 指定河川洪水予報｜ATLAS 編集電文",
-    labelMode: "plan",
+    credit: '地図: 国土地理院 / 出典: 気象庁 指定河川洪水予報｜ATLAS 編集電文',
+    labelMode: 'plan',
     underlayFor: riverLineUnderlay(resolved, floodSeverityColor(e)),
     overviewLines: riverOverviewLines(resolved, floodSeverityColor(e)),
     now: opts.now,

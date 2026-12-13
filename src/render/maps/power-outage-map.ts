@@ -15,10 +15,16 @@
 // の解除と同じ扱い）。範囲が分からなければ都道府県の画角だ
 // けで出し、塗りはしない。
 // 📌 市区町村が1件も解決できなければ null（Embed のみ）。
-import { isoToJstLabel } from "../../domain/presentation/common.js";
-import { powerOutageColor, powerOutageTotalLabel } from "../../domain/presentation/power-outage.js";
-import { knownDisplayName } from "../../domain/presentation/common.js";
-import type { PowerOutageEvent, PowerOutageMunicipality } from "../../domain/types.js";
+import {isoToJstLabel} from '../../domain/presentation/common.js';
+import {
+  powerOutageColor,
+  powerOutageTotalLabel,
+} from '../../domain/presentation/power-outage.js';
+import {knownDisplayName} from '../../domain/presentation/common.js';
+import type {
+  PowerOutageEvent,
+  PowerOutageMunicipality,
+} from '../../domain/types.js';
 import {
   assembleReportMap,
   dateValues,
@@ -27,37 +33,39 @@ import {
   type MapPoint,
   type ReportPanelItem,
   type RegionFillSpec,
-} from "./core.js";
+} from './core.js';
 import {
   MUNICIPALITY_POLYGON_CREDIT_SUFFIX,
   resolveMunicipalityFill,
   type MunicipalityPolygonsMaster,
-} from "./municipality-polygons.js";
+} from './municipality-polygons.js';
 import {
   prefectureAnchors,
   resolveMunicipality,
   type MunicipalitiesMaster,
   type MunicipalityEntry,
-} from "./municipalities.js";
-import type { RegionPolygons } from "./region-fill.js";
-import { colorHex } from "./river-map.js";
+} from './municipalities.js';
+import type {RegionPolygons} from './region-fill.js';
+import {colorHex} from './river-map.js';
 
 // 🎨 戸数の帯ごとの塗り色（停電の深刻度ラダー。赤→橙→黄→
 // 淡黄。Embed の色は合計基準のため、市区町村の帯は同じ系譜
 // の段階色で表す）
-export function powerOutageBandColor(m: Pick<PowerOutageMunicipality, "households" | "lessThan">): string {
-  if (typeof m.households === "number" && Number.isFinite(m.households)) {
-    if (m.households >= 1000) return "#d32f2f";
-    if (m.households >= 300) return "#ef6c00";
-    if (m.households >= 100) return "#f9a825";
-    if (m.households >= 10) return "#fdd835";
+export function powerOutageBandColor(
+  m: Pick<PowerOutageMunicipality, 'households' | 'lessThan'>,
+): string {
+  if (typeof m.households === 'number' && Number.isFinite(m.households)) {
+    if (m.households >= 1000) return '#d32f2f';
+    if (m.households >= 300) return '#ef6c00';
+    if (m.households >= 100) return '#f9a825';
+    if (m.households >= 10) return '#fdd835';
   }
   // 📌 数値が無い・10軒未満は最も淡い帯（数値があるふりをしない）
-  return "#fff59d";
+  return '#fff59d';
 }
 
 // 🎨 復旧時の淡い緑（範囲が復旧したことを示す）
-export const POWER_OUTAGE_RECOVERED_FILL = "#66bb6a";
+export const POWER_OUTAGE_RECOVERED_FILL = '#66bb6a';
 
 // 📍 解決済み市区町村（マスターのエントリ＋イベント側の値）
 export interface PowerOutageResolved {
@@ -73,13 +81,13 @@ export interface PowerOutageResolved {
  */
 export function resolvePowerOutageMunicipalities(
   e: PowerOutageEvent,
-  master: MunicipalitiesMaster["municipalities"] | null,
+  master: MunicipalitiesMaster['municipalities'] | null,
 ): PowerOutageResolved[] {
   if (!master) return [];
-  const recovered = e.status === "recovered";
+  const recovered = e.status === 'recovered';
   const out: PowerOutageResolved[] = [];
   for (const muni of e.municipalities ?? []) {
-    if (!muni || typeof muni.name !== "string" || muni.name === "") continue;
+    if (!muni || typeof muni.name !== 'string' || muni.name === '') continue;
     // 📌 解決の順序は 完全一致 → 郡名プレフィックスを落とした
     // 名前での一致。正規化はマスター検索にだけ使い、イベントの
     // 名前（表示用）には手を入れない
@@ -102,7 +110,9 @@ export function resolvePowerOutageMunicipalities(
     out.push({
       entry,
       muni,
-      color: recovered ? POWER_OUTAGE_RECOVERED_FILL : powerOutageBandColor(muni),
+      color: recovered
+        ? POWER_OUTAGE_RECOVERED_FILL
+        : powerOutageBandColor(muni),
     });
   }
   return out;
@@ -126,7 +136,7 @@ export function stripCountyPrefix(name: string): string {
   const m = COUNTY_PREFIX_RE.exec(name);
   if (!m) return name;
   const rest = name.slice(m[0].length);
-  if (rest === "" || !/[町村]$/.test(rest)) return name;
+  if (rest === '' || !/[町村]$/.test(rest)) return name;
   return rest;
 }
 
@@ -136,35 +146,40 @@ export function powerOutagePanelItems(
   resolved: PowerOutageResolved[],
   unresolvedCount: number,
 ): ReportPanelItem[] {
-  const recovered = e.status === "recovered";
+  const recovered = e.status === 'recovered';
   const items: ReportPanelItem[] = [];
   const totalLabel = powerOutageTotalLabel(e);
   if (totalLabel) {
     items.push({
-      label: recovered ? "復旧前の停電戸数" : "停電戸数（合計）",
-      sub: "Households",
+      label: recovered ? '復旧前の停電戸数' : '停電戸数（合計）',
+      sub: 'Households',
       values: [totalLabel],
-      kind: "big",
+      kind: 'big',
       color: colorHex(powerOutageColor(e)),
     });
   } else {
     items.push({
-      label: "状態",
-      sub: "Status",
-      values: [recovered ? "復旧" : "停電中"],
-      kind: "grade",
+      label: '状態',
+      sub: 'Status',
+      values: [recovered ? '復旧' : '停電中'],
+      kind: 'grade',
       color: colorHex(powerOutageColor(e)),
     });
   }
   const utility = knownDisplayName(e.utilityName);
   if (utility) {
-    items.push({ label: "事業者", sub: "Utility", values: [utility], kind: "value" });
+    items.push({
+      label: '事業者',
+      sub: 'Utility',
+      values: [utility],
+      kind: 'value',
+    });
   }
   items.push({
-    label: "都道府県",
-    sub: "Prefecture",
+    label: '都道府県',
+    sub: 'Prefecture',
     values: [e.prefName],
-    kind: "epicenter",
+    kind: 'epicenter',
     note:
       unresolvedCount > 0
         ? `市区町村${unresolvedCount}件は特定できず表示していません`
@@ -177,25 +192,32 @@ export function powerOutagePanelItems(
       // 📌 表示名は発表側の元の名前のまま（郡名つきで解決した
       // 市区町村も「熊毛郡 田布施町」と出す。正規化した名前は
       // マスター検索専用）
-      .map((r) => (r.muni.householdsLabel ? `${r.muni.name} ${r.muni.householdsLabel}` : r.muni.name));
+      .map(r =>
+        r.muni.householdsLabel
+          ? `${r.muni.name} ${r.muni.householdsLabel}`
+          : r.muni.name,
+      );
     items.push({
-      label: recovered ? "復旧した市区町村" : "停電中の市区町村",
-      sub: "Municipalities",
+      label: recovered ? '復旧した市区町村' : '停電中の市区町村',
+      sub: 'Municipalities',
       values: [`${resolved.length}市区町村`],
-      kind: "value",
-      note: top.join("、"),
+      kind: 'value',
+      note: top.join('、'),
     });
   }
   if (e.reportedAt) {
     items.push({
-      label: "出典時点",
-      sub: "Reported",
+      label: '出典時点',
+      sub: 'Reported',
       values: dateValues(isoToJstLabel(e.reportedAt)),
-      kind: "date",
+      kind: 'date',
     });
   }
   // 📐 あふれる場合は市区町村の内訳から落とす
-  return dropPanelItemsToFit(items, (i) => i.label === "停電中の市区町村" || i.label === "復旧した市区町村");
+  return dropPanelItemsToFit(
+    items,
+    i => i.label === '停電中の市区町村' || i.label === '復旧した市区町村',
+  );
 }
 
 /**
@@ -206,9 +228,9 @@ export function powerOutagePanelItems(
  */
 export async function buildPowerOutageMapPng(
   e: PowerOutageEvent,
-  master: MunicipalitiesMaster["municipalities"] | null,
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null = null,
-  opts: { now?: Date } = {},
+  master: MunicipalitiesMaster['municipalities'] | null,
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null = null,
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
   const resolved = resolvePowerOutageMunicipalities(e, master);
   if (resolved.length === 0) return null;
@@ -218,7 +240,7 @@ export async function buildPowerOutageMapPng(
   const fillRegions: Record<string, RegionPolygons[string]> = {};
   const scaleByName = new Map<string, number>();
   const colorByName = new Map<string, string>();
-  const fillAnchors: { lat: number; lon: number }[] = [];
+  const fillAnchors: {lat: number; lon: number}[] = [];
   const points: MapPoint[] = [];
   for (const r of resolved) {
     const fill = resolveMunicipalityFill(polygons, r.entry);
@@ -238,8 +260,8 @@ export async function buildPowerOutageMapPng(
         rank: 100 + Math.min(900, band),
         radius: band >= 1000 ? 13 : band >= 100 ? 11 : 9,
         color: r.color,
-        markerLabel: "",
-        darkLabel: r.color === "#fdd835" || r.color === "#fff59d",
+        markerLabel: '',
+        darkLabel: r.color === '#fdd835' || r.color === '#fff59d',
       });
     }
   }
@@ -258,24 +280,24 @@ export async function buildPowerOutageMapPng(
     fillAnchors.length > 0
       ? fillAnchors
       : points.length > 0
-        ? points.map((p) => ({ lat: p.lat, lon: p.lon }))
+        ? points.map(p => ({lat: p.lat, lon: p.lon}))
         : prefectureAnchors(master, e.prefCode);
   const items = powerOutagePanelItems(e, resolved, unresolvedCount);
   return assembleReportMap({
-    titleMain: e.status === "recovered" ? "停電復旧" : "停電情報",
-    titleSub: "Power Outage",
-    issueTime: e.reportedAt ? isoToJstLabel(e.reportedAt) : "",
+    titleMain: e.status === 'recovered' ? '停電復旧' : '停電情報',
+    titleSub: 'Power Outage',
+    issueTime: e.reportedAt ? isoToJstLabel(e.reportedAt) : '',
     points,
     hypo: null,
     viewCoords,
     // 📐 市区町村規模へ寄せる（最小スパンとタイル吸着で画角が
     // 広がり・ずれて対象が小さく/端に寄るのを防ぐ）
     freeOrigin: true,
-    minSpan: { lat: 0.35, lon: 0.45 },
+    minSpan: {lat: 0.35, lon: 0.45},
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: `地図: 国土地理院 / 出典: ${e.utilityName || "電力会社"} 停電情報｜ATLAS 編集電文`,
-    labelMode: "plan",
+    credit: `地図: 国土地理院 / 出典: ${e.utilityName || '電力会社'} 停電情報｜ATLAS 編集電文`,
+    labelMode: 'plan',
     regionFill,
     // 🏙️ 表示範囲内の全市区町村の境界線を塗りの下に敷く
     municipalityBoundaries: polygons,

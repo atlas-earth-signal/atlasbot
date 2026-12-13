@@ -17,26 +17,32 @@
 // なければ null（Embed のみ）。
 // 📌 解除は警報の解除と同じく淡色にする（どの市町村の解除か
 // が情報価値になる）。
-import { isoToJstLabel, placeDisplayName } from "../../domain/presentation/common.js";
-import type { SedimentEvent } from "../../domain/types.js";
+import {
+  isoToJstLabel,
+  placeDisplayName,
+} from '../../domain/presentation/common.js';
+import type {SedimentEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
   dateValues,
   panelYsFor,
   type MapPoint,
   type ReportPanelItem,
-} from "./core.js";
-import { fillSpecForRegions } from "./area-fill.js";
+} from './core.js';
+import {fillSpecForRegions} from './area-fill.js';
 import {
   MUNICIPALITY_POLYGON_CREDIT_SUFFIX,
   resolveMunicipalityFill,
   type MunicipalityPolygonsMaster,
-} from "./municipality-polygons.js";
-import { resolveMunicipality, type MunicipalitiesMaster } from "./municipalities.js";
+} from './municipality-polygons.js';
+import {
+  resolveMunicipality,
+  type MunicipalitiesMaster,
+} from './municipalities.js';
 
 // 🎨 警戒色（Embed の buildSedimentEmbed と同じ）と解除の淡色
-export const SEDIMENT_COLOR = "#d32f2f";
-export const SEDIMENT_RELEASED_COLOR = "#90a4ae";
+export const SEDIMENT_COLOR = '#d32f2f';
+export const SEDIMENT_RELEASED_COLOR = '#90a4ae';
 
 // 📋 土砂災害レポートのパネル項目
 export function sedimentPanelItems(e: SedimentEvent): ReportPanelItem[] {
@@ -44,21 +50,26 @@ export function sedimentPanelItems(e: SedimentEvent): ReportPanelItem[] {
   // 📌 ヒーローは種別名そのもの（解除は警報と同じく「解除」を
   // 淡色の帯で示し、種別はタイトル側で示す）
   items.push({
-    label: "種別",
-    sub: "Category",
-    values: [e.released ? "解除" : "土砂災害警戒情報"],
-    kind: "grade",
+    label: '種別',
+    sub: 'Category',
+    values: [e.released ? '解除' : '土砂災害警戒情報'],
+    kind: 'grade',
     color: e.released ? SEDIMENT_RELEASED_COLOR : SEDIMENT_COLOR,
   });
   const place = placeDisplayName(e.prefName, e.cityName);
   if (place) {
-    items.push({ label: "対象市町村", sub: "Municipality", values: [place], kind: "epicenter" });
+    items.push({
+      label: '対象市町村',
+      sub: 'Municipality',
+      values: [place],
+      kind: 'epicenter',
+    });
   }
   items.push({
-    label: "発表日時",
-    sub: "Date",
+    label: '発表日時',
+    sub: 'Date',
     values: dateValues(isoToJstLabel(e.reportDatetime)),
-    kind: "date",
+    kind: 'date',
   });
   // 📌 見出し（headline）はパネルに載せない。文章は Embed
   // （テキスト面）に一本化する
@@ -72,9 +83,9 @@ export function sedimentPanelItems(e: SedimentEvent): ReportPanelItem[] {
  */
 export async function buildSedimentMapPng(
   e: SedimentEvent,
-  master: MunicipalitiesMaster["municipalities"] | null,
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null = null,
-  opts: { now?: Date } = {},
+  master: MunicipalitiesMaster['municipalities'] | null,
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null = null,
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
   const entry = resolveMunicipality(master, {
     cityCode: e.cityCode,
@@ -91,7 +102,7 @@ export async function buildSedimentMapPng(
       rank: 100,
       radius: 12,
       color,
-      markerLabel: "",
+      markerLabel: '',
       darkLabel: false,
     },
   ];
@@ -100,12 +111,17 @@ export async function buildSedimentMapPng(
   // ＋代表点マーカー）
   const fill = resolveMunicipalityFill(polygons, entry);
   const regionFill = fill
-    ? fillSpecForRegions(fill.regions, [fill.key], color, MUNICIPALITY_POLYGON_CREDIT_SUFFIX)
+    ? fillSpecForRegions(
+        fill.regions,
+        [fill.key],
+        color,
+        MUNICIPALITY_POLYGON_CREDIT_SUFFIX,
+      )
     : null;
   const items = sedimentPanelItems(e);
   return assembleReportMap({
-    titleMain: e.released ? "土砂災害警戒情報（解除）" : "土砂災害警戒情報",
-    titleSub: "Sediment Disaster Alert",
+    titleMain: e.released ? '土砂災害警戒情報（解除）' : '土砂災害警戒情報',
+    titleSub: 'Sediment Disaster Alert',
     issueTime: isoToJstLabel(e.reportDatetime),
     points,
     hypo: null,
@@ -113,11 +129,11 @@ export async function buildSedimentMapPng(
     // 📐 市区町村規模へ寄せる（最小スパンとタイル吸着で画角が
     // 広がり・ずれて対象が小さく/端に寄るのを防ぐ）
     freeOrigin: true,
-    minSpan: { lat: 0.35, lon: 0.45 },
+    minSpan: {lat: 0.35, lon: 0.45},
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: "地図: 国土地理院 / 出典: 気象庁 土砂災害警戒情報｜ATLAS 編集電文",
-    labelMode: "plan",
+    credit: '地図: 国土地理院 / 出典: 気象庁 土砂災害警戒情報｜ATLAS 編集電文',
+    labelMode: 'plan',
     regionFill,
     // 🏙️ 表示範囲内の全市区町村の境界線を塗りの下に敷く
     municipalityBoundaries: polygons,

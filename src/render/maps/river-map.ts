@@ -10,38 +10,39 @@
 // そのまま有効になる）。地図のアンカーは河川線そのもの。
 // 📌 河川がマスターに無い場合は null（Embed のみ）。河川名の
 // 推測や近似はしない。
-import { riverColor } from "../../domain/presentation/river.js";
-import type { RiverEvent } from "../../domain/types.js";
+import {riverColor} from '../../domain/presentation/river.js';
+import type {RiverEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
   dropPanelItemsToFit,
   isValidCoord,
   OVERVIEW_Y,
   fittedPanelBottom,
-  panelLayout,
   panelYsFor,
   type MapPoint,
   type PanelGaugeSpec,
   type ReportPanelItem,
-} from "./core.js";
+} from './core.js';
 import {
   resolveRiverLinesForSystem,
   riverAnchors,
   riverLineUnderlay,
   riverOverviewLines,
   type RiversMaster,
-} from "./flood-map.js";
-import { rainfallGaugeSpec } from "./rainfall-gauge.js";
+} from './flood-map.js';
+import {rainfallGaugeSpec} from './rainfall-gauge.js';
 
 // 📌 Embed の色（数値）を地図用の #rrggbb へ
 export function colorHex(n: number): string {
-  return `#${n.toString(16).padStart(6, "0")}`;
+  return `#${n.toString(16).padStart(6, '0')}`;
 }
 
 // 🌊 現在値の表記（水位は m、雨量は mm、欠測はその旨）
-export function riverValueLabel(e: Pick<RiverEvent, "metric" | "value">): string {
-  if (e.value === null || e.value === undefined) return "欠測";
-  return e.metric === "rain" ? `${e.value}mm` : `${e.value}m`;
+export function riverValueLabel(
+  e: Pick<RiverEvent, 'metric' | 'value'>,
+): string {
+  if (e.value === null || e.value === undefined) return '欠測';
+  return e.metric === 'rain' ? `${e.value}mm` : `${e.value}m`;
 }
 
 /**
@@ -51,33 +52,41 @@ export function riverValueLabel(e: Pick<RiverEvent, "metric" | "value">): string
  * 3.42m / 危険 4m」）。現在値が欠測なら階段だけを返す。
  * 基準水位が1つも設定されていなければ空文字列。
  */
-export function riverThresholdLadder(e: Pick<RiverEvent, "thresholds" | "value">): string {
-  const t = e.thresholds ?? { standby: null, caution: null, refuge: null, danger: null, flood: null };
-  const steps: { label: string; value: number }[] = [];
-  if (t.standby !== null) steps.push({ label: "待機", value: t.standby });
-  if (t.caution !== null) steps.push({ label: "注意", value: t.caution });
-  if (t.refuge !== null) steps.push({ label: "避難判断", value: t.refuge });
-  if (t.danger !== null) steps.push({ label: "危険", value: t.danger });
-  if (t.flood !== null) steps.push({ label: "発生", value: t.flood });
-  if (steps.length === 0) return "";
+export function riverThresholdLadder(
+  e: Pick<RiverEvent, 'thresholds' | 'value'>,
+): string {
+  const t = e.thresholds ?? {
+    standby: null,
+    caution: null,
+    refuge: null,
+    danger: null,
+    flood: null,
+  };
+  const steps: {label: string; value: number}[] = [];
+  if (t.standby !== null) steps.push({label: '待機', value: t.standby});
+  if (t.caution !== null) steps.push({label: '注意', value: t.caution});
+  if (t.refuge !== null) steps.push({label: '避難判断', value: t.refuge});
+  if (t.danger !== null) steps.push({label: '危険', value: t.danger});
+  if (t.flood !== null) steps.push({label: '発生', value: t.flood});
+  if (steps.length === 0) return '';
   steps.sort((a, b) => a.value - b.value);
-  const parts = steps.map((s) => `${s.label} ${s.value}m`);
+  const parts = steps.map(s => `${s.label} ${s.value}m`);
   const current = e.value;
   if (current !== null && current !== undefined) {
-    const at = steps.findIndex((s) => current < s.value);
+    const at = steps.findIndex(s => current < s.value);
     parts.splice(at < 0 ? parts.length : at, 0, `現在 ${current}m`);
   }
-  return parts.join(" / ");
+  return parts.join(' / ');
 }
 
 // 📏 基準水位の段階（名称と、その水位帯に入ったときの深刻度。
 // riverColor の canon と対応する）
 const THRESHOLD_STEPS = [
-  { key: "standby", name: "待機", severity: 1 },
-  { key: "caution", name: "注意", severity: 2 },
-  { key: "refuge", name: "避難判断", severity: 3 },
-  { key: "danger", name: "危険", severity: 4 },
-  { key: "flood", name: "発生", severity: 5 },
+  {key: 'standby', name: '待機', severity: 1},
+  {key: 'caution', name: '注意', severity: 2},
+  {key: 'refuge', name: '避難判断', severity: 3},
+  {key: 'danger', name: '危険', severity: 4},
+  {key: 'flood', name: '発生', severity: 5},
 ] as const;
 
 /**
@@ -95,14 +104,14 @@ const THRESHOLD_STEPS = [
  * は深刻度の高い側、ラベルは名称を「・」で併記する。
  */
 export function riverGaugeSpec(
-  e: Pick<RiverEvent, "metric" | "value" | "stateSeverity" | "thresholds">,
+  e: Pick<RiverEvent, 'metric' | 'value' | 'stateSeverity' | 'thresholds'>,
 ): PanelGaugeSpec | null {
-  if (e.metric !== "level") return null;
+  if (e.metric !== 'level') return null;
   if (e.value === null || e.value === undefined) return null;
   if (e.stateSeverity < 0) return null;
   const t = e.thresholds;
   if (!t) return null;
-  const byValue = new Map<number, { names: string[]; severity: number }>();
+  const byValue = new Map<number, {names: string[]; severity: number}>();
   for (const step of THRESHOLD_STEPS) {
     const v = t[step.key];
     if (v === null || v === undefined) continue;
@@ -111,7 +120,7 @@ export function riverGaugeSpec(
       cur.names.push(step.name);
       cur.severity = Math.max(cur.severity, step.severity);
     } else {
-      byValue.set(v, { names: [step.name], severity: step.severity });
+      byValue.set(v, {names: [step.name], severity: step.severity});
     }
   }
   if (byValue.size === 0) return null;
@@ -124,9 +133,13 @@ export function riverGaugeSpec(
     min: lo - pad,
     max: hi + pad,
     baseColor: colorHex(riverColor(0)),
-    boundaries: values.map((v) => {
+    boundaries: values.map(v => {
       const g = byValue.get(v)!;
-      return { value: v, label: `${g.names.join("・")} ${v}m`, color: colorHex(riverColor(g.severity)) };
+      return {
+        value: v,
+        label: `${g.names.join('・')} ${v}m`,
+        color: colorHex(riverColor(g.severity)),
+      };
     }),
     current: e.value,
     currentLabel: `現在 ${e.value}m`,
@@ -138,7 +151,7 @@ export function riverPanelItems(e: RiverEvent): ReportPanelItem[] {
   const spec = riverGaugeSpec(e);
   // 🌧️ 雨量観測所は基準雨量を持たない（thresholds は水位
   // 専用）ため、時間雨量を絶対スケールのゲージで示す
-  const rainSpec = e.metric === "rain" ? rainfallGaugeSpec(e.value) : null;
+  const rainSpec = e.metric === 'rain' ? rainfallGaugeSpec(e.value) : null;
   let items = buildRiverPanelItems(e, spec, rainSpec);
   // 📐 ゲージを入れると概観図へあふれる場合は、文字の階段へ
   // 倒す（階段の方が行数次第で低く収まることがある）。それ
@@ -153,7 +166,7 @@ export function riverPanelItems(e: RiverEvent): ReportPanelItem[] {
   }
   // 📐 あふれる場合は基準水位を落とす（ヒーロー・状態・観測所・
   // 観測時刻は落とさない）
-  return dropPanelItemsToFit(items, (i) => i.label === "基準水位");
+  return dropPanelItemsToFit(items, i => i.label === '基準水位');
 }
 
 function buildRiverPanelItems(
@@ -164,10 +177,10 @@ function buildRiverPanelItems(
   const color = colorHex(riverColor(e.stateSeverity));
   const items: ReportPanelItem[] = [
     {
-      label: e.metric === "rain" ? "時間雨量" : "現在水位",
-      sub: e.metric === "rain" ? "Rainfall" : "Water Level",
+      label: e.metric === 'rain' ? '時間雨量' : '現在水位',
+      sub: e.metric === 'rain' ? 'Rainfall' : 'Water Level',
       values: [riverValueLabel(e)],
-      kind: "big",
+      kind: 'big',
       color,
     },
   ];
@@ -175,49 +188,48 @@ function buildRiverPanelItems(
   // （＝欠測でない）場合は常に平常のため、ゲージ表示時の
   // 平常は項目を省いて枠を空ける。平常以外の状態文字列が
   // あれば残し、あふれる場合はゲージ側が譲る
-  const omitState = e.metric === "rain" && rainSpec !== null && e.levelState === "平常";
+  const omitState =
+    e.metric === 'rain' && rainSpec !== null && e.levelState === '平常';
   if (!omitState) {
     items.push({
-      label: "状態",
-      sub: "State",
+      label: '状態',
+      sub: 'State',
       values: [e.levelState],
-      kind: "value",
+      kind: 'value',
     });
   }
-  items.push(
-    {
-      label: "観測所",
-      sub: "Station",
-      values: [e.stationName],
-      kind: "epicenter",
-      // 📌 河川・水系は観測所の注記に寄せる（パネルの枠に
-      // 基準水位の階段まで収めるため）
-      note: e.riverName
-        ? e.systemName && e.systemName !== e.riverName
-          ? `${e.riverName}（${e.systemName}）`
-          : e.riverName
-        : undefined,
-    },
-  );
-  if (e.metric === "level") {
+  items.push({
+    label: '観測所',
+    sub: 'Station',
+    values: [e.stationName],
+    kind: 'epicenter',
+    // 📌 河川・水系は観測所の注記に寄せる（パネルの枠に
+    // 基準水位の階段まで収めるため）
+    note: e.riverName
+      ? e.systemName && e.systemName !== e.riverName
+        ? `${e.riverName}（${e.systemName}）`
+        : e.riverName
+      : undefined,
+  });
+  if (e.metric === 'level') {
     if (spec) {
       // 📏 ゲージが出せる場合は文字の階段の代わりにゲージを
       // 置く（基準水位の数値はゲージの境界ラベルに残る）
       items.push({
-        label: "基準水位",
-        sub: "Thresholds",
+        label: '基準水位',
+        sub: 'Thresholds',
         values: [],
-        kind: "gauge",
+        kind: 'gauge',
         gauge: spec,
       });
     } else {
       const ladder = riverThresholdLadder(e);
       if (ladder) {
         items.push({
-          label: "基準水位",
-          sub: "Thresholds",
+          label: '基準水位',
+          sub: 'Thresholds',
           values: [ladder],
-          kind: "epicenter",
+          kind: 'epicenter',
           // 📐 階段は安全側の情報（危険・発生の基準水位）まで
           // 欠かさず見せるため3行まで許す。収まらなければ
           // dropPanelItemsToFit が階段ごと落とす
@@ -231,30 +243,30 @@ function buildRiverPanelItems(
     // 出し、10分雨量の数値も併記する
     if (rainSpec) {
       items.push({
-        label: "雨量",
-        sub: "Rainfall",
+        label: '雨量',
+        sub: 'Rainfall',
         values: [],
-        kind: "gauge",
+        kind: 'gauge',
         gauge: rainSpec,
       });
     }
     if (e.rain10m !== null && e.rain10m !== undefined) {
       items.push({
-        label: "10分雨量",
-        sub: "Rain 10min",
+        label: '10分雨量',
+        sub: 'Rain 10min',
         values: [`${e.rain10m}mm`],
-        kind: "value",
+        kind: 'value',
       });
     }
   }
   items.push({
-    label: "観測時刻",
-    sub: "Observed",
+    label: '観測時刻',
+    sub: 'Observed',
     // 📐 日時は1行に寄せる（基準水位の階段を3行まで見せる
     // ための枠のやりくり。2行に分けると階段が収まらず、
     // dropPanelItemsToFit に落とされてしまう）
     values: [e.observedAt],
-    kind: "date",
+    kind: 'date',
   });
   return items;
 }
@@ -266,9 +278,13 @@ function buildRiverPanelItems(
 export async function buildRiverMapPng(
   e: RiverEvent,
   master: RiversMaster | null,
-  opts: { now?: Date } = {},
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
-  const resolved = resolveRiverLinesForSystem(e.systemName, e.riverName, master);
+  const resolved = resolveRiverLinesForSystem(
+    e.systemName,
+    e.riverName,
+    master,
+  );
   if (resolved.length === 0) return null;
   const anchors = riverAnchors(resolved);
   if (anchors.length === 0) return null;
@@ -285,23 +301,23 @@ export async function buildRiverMapPng(
             rank: 100,
             radius: 11,
             color,
-            markerLabel: "",
+            markerLabel: '',
             darkLabel: false,
           },
         ]
       : [];
   const items = riverPanelItems(e);
   return assembleReportMap({
-    titleMain: "河川情報",
-    titleSub: "River Observation",
+    titleMain: '河川情報',
+    titleSub: 'River Observation',
     issueTime: e.observedAt,
     points,
     hypo: null,
     viewCoords: anchors,
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: "地図: 国土地理院 / 出典: 国土交通省 川の防災情報｜ATLAS 編集電文",
-    labelMode: "plan",
+    credit: '地図: 国土地理院 / 出典: 国土交通省 川の防災情報｜ATLAS 編集電文',
+    labelMode: 'plan',
     underlayFor: riverLineUnderlay(resolved, color),
     overviewLines: riverOverviewLines(resolved, color),
     now: opts.now,

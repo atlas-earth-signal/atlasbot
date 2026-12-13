@@ -11,14 +11,14 @@
 // （濃霧・着氷・うねり等）は「発表中」の段階 1 として扱う。
 // これは気象庁の公式な段階ではなく、Bot の調停専用の物差し
 // である。
-import type { MarineWarningEntry } from "./types.js";
+import type {MarineWarningEntry} from './types.js';
 
 // ⚠️ 海上警報種別名の段階（Bot の調停・表示専用）。
 // 「暴風」を含む種別（海上暴風警報・海上暴風雪警報）が最上位、
 // 次いで海上強風警報、海上風警報とその他の現象は 1
 export function marineWarningRank(name: string): number {
-  if (name.includes("暴風")) return 3;
-  if (name.includes("強風")) return 2;
+  if (name.includes('暴風')) return 3;
+  if (name.includes('強風')) return 2;
   return 1;
 }
 
@@ -28,7 +28,7 @@ export function marineWarningRank(name: string): number {
 // 扱う（トラッカーの節目判定で使う）。それ以外の現象
 // （濃霧・着氷・うねり等）は独立した発表として扱う
 export function isMarineWindWarning(name: string): boolean {
-  return name.includes("風");
+  return name.includes('風');
 }
 
 // ⚠️ 警報エントリ列の最大段階（空なら 0）
@@ -63,7 +63,7 @@ export function marineAreaRanks(
 // 統合して重複を除く）。ハブの見出し生成と同じ並びになる
 export function groupMarineWarnings(
   warnings: MarineWarningEntry[],
-): { name: string; areas: string[] }[] {
+): {name: string; areas: string[]}[] {
   const order: string[] = [];
   const byName = new Map<string, string[]>();
   for (const w of warnings ?? []) {
@@ -78,7 +78,7 @@ export function groupMarineWarnings(
       if (area && !areas.includes(area)) areas.push(area);
     }
   }
-  return order.map((name) => ({ name, areas: byName.get(name) ?? [] }));
+  return order.map(name => ({name, areas: byName.get(name) ?? []}));
 }
 
 // 🎨 段階の塗り色（地図用）。気象庁に海上警報の公式の凡例色は
@@ -88,10 +88,10 @@ export function groupMarineWarnings(
 export function marineRankColor(rank: number): string {
   switch (rank) {
     case 3:
-      return "#d32f2f";
+      return '#d32f2f';
     case 2:
-      return "#f57c00";
+      return '#f57c00';
     default:
-      return "#fdd835";
+      return '#fdd835';
   }
 }

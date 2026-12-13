@@ -1,9 +1,9 @@
 // ==========================================
 // 📌 有効集合・遷移の状態トラッカー
 // ==========================================
-import { classifyRegion } from "./regions.js";
-import { isMarineWindWarning, marineWarningRank } from "./marine.js";
-import { eventIdentity } from "./types.js";
+import {classifyRegion} from './regions.js';
+import {isMarineWindWarning, marineWarningRank} from './marine.js';
+import {eventIdentity} from './types.js';
 import type {
   DamEvent,
   FdmaReportEvent,
@@ -24,7 +24,7 @@ import type {
   TrafficAnomalyEvent,
   WarningEvent,
   WeatherInfoEvent,
-} from "./types.js";
+} from './types.js';
 
 // 🔄 有効集合型・遷移型の種別について、Bot 側で前回状態を保持して
 // 「通知すべき変化か」を判定するトラッカー。
@@ -54,7 +54,7 @@ import type {
 //   変わらない報数の更新は抑える。最終報（確定報）の印は
 //   ペイロードに無いため、到着時点での最終報の検知はせず、
 //   数値が変わった報を通すことで実質的な最終値も届ける
-//   
+//
 // - marine-warning: 官署（系列）単位のスナップショット型。
 //   電文ごとに発表中の警報一式が届くため、前回スナップショット
 //   と比べて、海域の新規発表・警報種別の新規追加（格上げを
@@ -64,7 +64,7 @@ import type {
 //   対象周期）の初回だけを通知し、同じ周期の再発表・訂正は
 //   抑える。早期注意情報（possibility）は定時電文として全官署
 //   から1日3回出る常設型で節目にならないため通知しない
-//   
+//
 // - tide: 観測点ごとの最新値型（参照データ）。発生・終了の
 //   概念が無いため、観測点ごとの standardState（基準潮位との
 //   位置づけ）の遷移だけを節目とする: 警報級以上への上昇
@@ -84,7 +84,7 @@ import type {
 // - dam: 放流の開始（非放流→放流）だけを通知する。放流の継続中の
 //   更新と放流の停止は通知しない。ダムごとに3時間のクールダウンを
 //   持ち、停止→開始の繰り返しでもクールダウン中は再通知しない
-//   
+//
 // - flood: 指定河川洪水予報は予報（官署・河川・区域）ごとの同一性
 //   を持ち、深刻度の遷移で届く。初回発表と悪化だけを通知し、同程度
 //   の続報と低下は抑える。解除は系列の締めとして1件だけ通知する。
@@ -121,28 +121,28 @@ import type {
 //   集計・検索には残る）
 
 export type TrackDecision =
-  | { type: "notify"; change: "publish" | "change" }
-  | { type: "skip" }
-  | { type: "all-released" };
+  | {type: 'notify'; change: 'publish' | 'change'}
+  | {type: 'skip'}
+  | {type: 'all-released'};
 
-const SKIP: TrackDecision = { type: "skip" };
+const SKIP: TrackDecision = {type: 'skip'};
 
 // 🚒 被害報の節目判定に使う署名の項目（合計行の被害数値13項目。
 // 固定順で並べ、null は未報告として 0 と区別する）
 const FDMA_DAMAGE_FIELDS = [
-  "deaths",
-  "deathsRelated",
-  "missing",
-  "injuredSerious",
-  "injuredMinor",
-  "injuredTotal",
-  "humanTotal",
-  "housesDestroyed",
-  "housesHalfDestroyed",
-  "housesFloodAbove",
-  "housesFloodBelow",
-  "housesPartial",
-  "housesTotal",
+  'deaths',
+  'deathsRelated',
+  'missing',
+  'injuredSerious',
+  'injuredMinor',
+  'injuredTotal',
+  'humanTotal',
+  'housesDestroyed',
+  'housesHalfDestroyed',
+  'housesFloodAbove',
+  'housesFloodBelow',
+  'housesPartial',
+  'housesTotal',
 ] as const;
 
 // 🚒 被害報の被害署名。合計行の13項目が1つでも変われば別署名に
@@ -150,7 +150,7 @@ const FDMA_DAMAGE_FIELDS = [
 // 合計行だけで足りる（同値の付け替えは数値の変化として現れない）
 export function fdmaDamageSignature(e: FdmaReportEvent): string {
   const t = e.damage.total;
-  return FDMA_DAMAGE_FIELDS.map((f) => String(t[f])).join("/");
+  return FDMA_DAMAGE_FIELDS.map(f => String(t[f])).join('/');
 }
 
 // 🚒 被害報トラッカーの保持上限（災害数）。ハブの保持上限
@@ -168,7 +168,7 @@ const FDMA_REPORT_MAX_ENTRIES = 200;
 // 取るのは、同じ官署が別地域の情報を同時に出すため。海上系は
 // 官署ごとに担当海域が分かれており、官署で足りる）
 export function marineWarningSeriesKey(
-  e: Pick<MarineWarningEvent, "category" | "office">,
+  e: Pick<MarineWarningEvent, 'category' | 'office'>,
 ): string {
   return `${e.category}\n${e.office}`;
 }
@@ -177,7 +177,7 @@ export function marineWarningSeriesKey(
 // 電文の warnings から作る比較基準で、種別名の集合だけを持ち、
 // 海域の和集合（areas）は warnings 側から導出できるため持たない
 export function marineWarningSnapshot(
-  e: Pick<MarineWarningEvent, "warnings">,
+  e: Pick<MarineWarningEvent, 'warnings'>,
 ): Map<string, Set<string>> {
   const snapshot = new Map<string, Set<string>>();
   for (const w of e.warnings ?? []) {
@@ -207,7 +207,15 @@ export function marineWarningSnapshot(
 //   基準日、早期天候情報は対象日が周期の同一性になる。同じ
 //   周期の再発表・訂正は対象周期が同じため同一系列に寄る
 export function outlookSeriesKey(
-  e: Pick<OutlookEvent, "category" | "office" | "title" | "targetDateTime" | "validUntil" | "reportDatetime">,
+  e: Pick<
+    OutlookEvent,
+    | 'category'
+    | 'office'
+    | 'title'
+    | 'targetDateTime'
+    | 'validUntil'
+    | 'reportDatetime'
+  >,
 ): string {
   const cycle = e.targetDateTime ?? e.validUntil ?? e.reportDatetime;
   return `${e.category}\n${e.office}\n${e.title}\n${cycle}`;
@@ -231,9 +239,9 @@ const OUTLOOK_MAX_SERIES = 1000;
 // 有無の変化として静かに記録だけする。applyTide 参照）
 export function tideStandardRank(state: TideStandardState): number {
   switch (state) {
-    case "above-level5":
+    case 'above-level5':
       return 2;
-    case "above-level4":
+    case 'above-level4':
       return 1;
     default:
       return 0;
@@ -242,7 +250,10 @@ export function tideStandardRank(state: TideStandardState): number {
 
 // 📶 通信障害の深刻度（状態比較用。recovered は配信専用の終端で
 // 深刻度比較の対象にしない）
-const TELECOM_SEVERITY: Record<"degraded" | "down", number> = { degraded: 1, down: 2 };
+const TELECOM_SEVERITY: Record<'degraded' | 'down', number> = {
+  degraded: 1,
+  down: 2,
+};
 
 // 📶 通信障害情報の通知要否。前回状態
 // （previousStatus、初回検知では undefined / null）との比較で決める:
@@ -252,11 +263,16 @@ const TELECOM_SEVERITY: Record<"degraded" | "down", number> = { degraded: 1, dow
 // - 状態不変の更新（エリアだけの変動を含む）と、復旧に届かない
 //   改善（down → degraded）は通知しない
 export function telecomOutageShouldNotify(
-  event: Pick<TelecomOutageEvent, "status">,
+  event: Pick<TelecomOutageEvent, 'status'>,
   previousStatus?: TelecomOutageStatus | null,
 ): boolean {
-  if (event.status === "recovered") return true;
-  if (previousStatus === undefined || previousStatus === null || previousStatus === "recovered") return true;
+  if (event.status === 'recovered') return true;
+  if (
+    previousStatus === undefined ||
+    previousStatus === null ||
+    previousStatus === 'recovered'
+  )
+    return true;
   return TELECOM_SEVERITY[event.status] > TELECOM_SEVERITY[previousStatus];
 }
 
@@ -296,17 +312,34 @@ export const DEFAULT_RIVER_DAM_POLICY: RiverDamPolicy = {
 
 // 📌 環境変数からポリシーを読む。不正値（数値でない・負数）は
 // 既定へ倒す（設定ミスで通知が止まる／氾濫する事態を避ける）
-export function riverDamPolicyFromEnv(env: NodeJS.ProcessEnv = process.env): RiverDamPolicy {
+export function riverDamPolicyFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): RiverDamPolicy {
   const num = (name: string, fallback: number): number => {
     const v = Number(env[name]);
     return Number.isFinite(v) && v >= 0 ? v : fallback;
   };
   return {
-    riverMinSeverity: num("RIVER_MIN_SEVERITY", DEFAULT_RIVER_DAM_POLICY.riverMinSeverity),
-    riverTopSeverity: num("RIVER_TOP_SEVERITY", DEFAULT_RIVER_DAM_POLICY.riverTopSeverity),
-    riverCooldownMs: num("RIVER_COOLDOWN_MS", DEFAULT_RIVER_DAM_POLICY.riverCooldownMs),
-    riverBatchWindowMs: num("RIVER_BATCH_WINDOW_MS", DEFAULT_RIVER_DAM_POLICY.riverBatchWindowMs),
-    damCooldownMs: num("DAM_COOLDOWN_MS", DEFAULT_RIVER_DAM_POLICY.damCooldownMs),
+    riverMinSeverity: num(
+      'RIVER_MIN_SEVERITY',
+      DEFAULT_RIVER_DAM_POLICY.riverMinSeverity,
+    ),
+    riverTopSeverity: num(
+      'RIVER_TOP_SEVERITY',
+      DEFAULT_RIVER_DAM_POLICY.riverTopSeverity,
+    ),
+    riverCooldownMs: num(
+      'RIVER_COOLDOWN_MS',
+      DEFAULT_RIVER_DAM_POLICY.riverCooldownMs,
+    ),
+    riverBatchWindowMs: num(
+      'RIVER_BATCH_WINDOW_MS',
+      DEFAULT_RIVER_DAM_POLICY.riverBatchWindowMs,
+    ),
+    damCooldownMs: num(
+      'DAM_COOLDOWN_MS',
+      DEFAULT_RIVER_DAM_POLICY.damCooldownMs,
+    ),
   };
 }
 
@@ -340,16 +373,30 @@ export const DEFAULT_INFO_POLICY: InfoPolicy = {
 
 // 📌 環境変数からポリシーを読む。不正値の扱いは RiverDamPolicy と
 // 同じ（数値でない・負数は既定へ倒す）
-export function infoPolicyFromEnv(env: NodeJS.ProcessEnv = process.env): InfoPolicy {
+export function infoPolicyFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): InfoPolicy {
   const num = (name: string, fallback: number): number => {
     const v = Number(env[name]);
     return Number.isFinite(v) && v >= 0 ? v : fallback;
   };
   return {
-    floodMinSeverity: num("FLOOD_MIN_SEVERITY", DEFAULT_INFO_POLICY.floodMinSeverity),
-    floodTopSeverity: num("FLOOD_TOP_SEVERITY", DEFAULT_INFO_POLICY.floodTopSeverity),
-    floodCooldownMs: num("FLOOD_COOLDOWN_MS", DEFAULT_INFO_POLICY.floodCooldownMs),
-    weatherInfoCooldownMs: num("WEATHER_INFO_COOLDOWN_MS", DEFAULT_INFO_POLICY.weatherInfoCooldownMs),
+    floodMinSeverity: num(
+      'FLOOD_MIN_SEVERITY',
+      DEFAULT_INFO_POLICY.floodMinSeverity,
+    ),
+    floodTopSeverity: num(
+      'FLOOD_TOP_SEVERITY',
+      DEFAULT_INFO_POLICY.floodTopSeverity,
+    ),
+    floodCooldownMs: num(
+      'FLOOD_COOLDOWN_MS',
+      DEFAULT_INFO_POLICY.floodCooldownMs,
+    ),
+    weatherInfoCooldownMs: num(
+      'WEATHER_INFO_COOLDOWN_MS',
+      DEFAULT_INFO_POLICY.weatherInfoCooldownMs,
+    ),
   };
 }
 
@@ -361,7 +408,7 @@ export function infoPolicyFromEnv(env: NodeJS.ProcessEnv = process.env): InfoPol
 // 別地域の同分類の情報を同時に出した場合に、片方の初回を別系列の
 // 続報として抑えてしまわないため（落とさない側に倒す）
 export function weatherInfoSeriesKey(
-  e: Pick<WeatherInfoEvent, "office" | "title">,
+  e: Pick<WeatherInfoEvent, 'office' | 'title'>,
 ): string {
   return `${e.office}\n${e.title}`;
 }
@@ -390,10 +437,12 @@ export const DEFAULT_FOREIGN_QUAKE_POLICY: ForeignQuakePolicy = {
 export function foreignQuakePolicyFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): ForeignQuakePolicy {
-  const v = Number(env["FOREIGN_QUAKE_MIN_MAGNITUDE"]);
+  const v = Number(env['FOREIGN_QUAKE_MIN_MAGNITUDE']);
   return {
     minMagnitude:
-      Number.isFinite(v) && v >= 0 ? v : DEFAULT_FOREIGN_QUAKE_POLICY.minMagnitude,
+      Number.isFinite(v) && v >= 0
+        ? v
+        : DEFAULT_FOREIGN_QUAKE_POLICY.minMagnitude,
   };
 }
 
@@ -405,22 +454,22 @@ export function foreignQuakePolicyFromEnv(
 // Checking（調査中）・Unknown（不明）は「示されている」とは
 // 言えないため満たさない
 const TSUNAMI_POTENTIAL_KINDS: ReadonlySet<string> = new Set([
-  "Warning",
-  "Advisory",
-  "Forecast",
+  'Warning',
+  'Advisory',
+  'Forecast',
 ]);
 
 // 🌍 国外地震を投稿するか（日本語プロファイルの投稿ゲート）。
 // 国内地震は常に対象外（true）。地域分類は regions.ts の
 // classifyRegion（震源座標）で取る
 export function foreignQuakeShouldNotify(
-  e: Pick<QuakeEvent, "foreign" | "lat" | "lon" | "magnitude" | "tsunamiKind">,
+  e: Pick<QuakeEvent, 'foreign' | 'lat' | 'lon' | 'magnitude' | 'tsunamiKind'>,
   policy: ForeignQuakePolicy = DEFAULT_FOREIGN_QUAKE_POLICY,
 ): boolean {
   if (!e.foreign) return true;
   const region = classifyRegion(e.lat, e.lon);
   // 📌 千島・カムチャツカと台湾は全件投稿する
-  if (region === "kamchatka-kuril" || region === "taiwan") return true;
+  if (region === 'kamchatka-kuril' || region === 'taiwan') return true;
   if (e.magnitude !== null && e.magnitude >= policy.minMagnitude) return true;
   return TSUNAMI_POTENTIAL_KINDS.has(e.tsunamiKind);
 }
@@ -470,10 +519,12 @@ export const DEFAULT_TRAFFIC_ANOMALY_POLICY: TrafficAnomalyPolicy = {
 export function trafficAnomalyPolicyFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): TrafficAnomalyPolicy {
-  const v = Number(env["TRAFFIC_ANOMALY_BATCH_WINDOW_MS"]);
+  const v = Number(env['TRAFFIC_ANOMALY_BATCH_WINDOW_MS']);
   return {
     batchWindowMs:
-      Number.isFinite(v) && v >= 0 ? v : DEFAULT_TRAFFIC_ANOMALY_POLICY.batchWindowMs,
+      Number.isFinite(v) && v >= 0
+        ? v
+        : DEFAULT_TRAFFIC_ANOMALY_POLICY.batchWindowMs,
   };
 }
 
@@ -482,10 +533,12 @@ export function trafficAnomalyPolicyFromEnv(
 export function roadClosurePolicyFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): RoadClosurePolicy {
-  const v = Number(env["ROAD_CLOSURE_BATCH_WINDOW_MS"]);
+  const v = Number(env['ROAD_CLOSURE_BATCH_WINDOW_MS']);
   return {
     batchWindowMs:
-      Number.isFinite(v) && v >= 0 ? v : DEFAULT_ROAD_CLOSURE_POLICY.batchWindowMs,
+      Number.isFinite(v) && v >= 0
+        ? v
+        : DEFAULT_ROAD_CLOSURE_POLICY.batchWindowMs,
   };
 }
 
@@ -497,7 +550,7 @@ export const STALE_ROAD_CLOSURE_MS = 60 * 60 * 1000;
 // 由来は announcedAt（発表時刻）で代表し、どちらも無ければ代表
 // 時刻 time を使う（いずれも ISO 8601）。解釈できない場合は null
 export function roadClosureStartedAtMs(
-  e: Pick<RoadClosureEvent, "startedAt" | "announcedAt" | "time">,
+  e: Pick<RoadClosureEvent, 'startedAt' | 'announcedAt' | 'time'>,
 ): number | null {
   const text = e.startedAt ?? e.announcedAt ?? e.time;
   if (!text) return null;
@@ -509,13 +562,22 @@ export function roadClosureStartedAtMs(
 // 国外地震は originTime、国内地震は time を使う（どちらも JST 表記
 // "YYYY/MM/DD HH:mm:ss"）。解釈できない場合は null を返す
 export function quakeOccurredAtMs(
-  e: Pick<QuakeEvent, "time" | "originTime" | "foreign">,
+  e: Pick<QuakeEvent, 'time' | 'originTime' | 'foreign'>,
 ): number | null {
   const text = e.foreign && e.originTime ? e.originTime : e.time;
-  const m = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(text ?? "");
+  const m = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(
+    text ?? '',
+  );
   if (!m) return null;
   return (
-    Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])) -
+    Date.UTC(
+      Number(m[1]),
+      Number(m[2]) - 1,
+      Number(m[3]),
+      Number(m[4]),
+      Number(m[5]),
+      Number(m[6]),
+    ) -
     9 * 60 * 60 * 1000
   );
 }
@@ -528,10 +590,10 @@ interface WarningState {
 
 function alertSetOf(e: WarningEvent): string {
   return e.warnings
-    .filter((w) => w.severity >= 3)
-    .map((w) => `${w.code}:${w.severity}`)
+    .filter(w => w.severity >= 3)
+    .map(w => `${w.code}:${w.severity}`)
     .sort()
-    .join(",");
+    .join(',');
 }
 
 // ------------------------------------------
@@ -545,7 +607,10 @@ export class EventStateTracker {
   private hazardRisks = new Map<string, number>();
   // 🚒 被害報の災害ごとの前回状態（被害署名と公表日時）。
   // メモリ上のみで、再起動すると再生分から再構築される
-  private fdmaReports = new Map<string, { signature: string; publishedMs: number }>();
+  private fdmaReports = new Map<
+    string,
+    {signature: string; publishedMs: number}
+  >();
   // 🚢 海上警報の系列（系統＋官署）ごとの前回スナップショット
   // （海域 → 警報種別名の集合）。メモリ上のみで、再起動すると
   // 再生分から再構築される。全解除を取り込んだ系列は消す
@@ -610,7 +675,18 @@ export class EventStateTracker {
   ) {}
 
   // 🔢 現在把握している有効件数（/status 等の診断用）
-  get activeCounts(): { warning: number; sediment: number; heat: number; lightning: number; hazardRisk: number; fdmaReport: number; marineWarning: number; outlook: number; tide: number; trafficAnomaly: number } {
+  get activeCounts(): {
+    warning: number;
+    sediment: number;
+    heat: number;
+    lightning: number;
+    hazardRisk: number;
+    fdmaReport: number;
+    marineWarning: number;
+    outlook: number;
+    tide: number;
+    trafficAnomaly: number;
+  } {
     // 🌊 潮位は「現在、警報級以上の基準を超過している観測点数」
     // を数える（保持している観測点の総数ではない）
     let tide = 0;
@@ -632,16 +708,23 @@ export class EventStateTracker {
   applyWarning(e: WarningEvent, replay: boolean): TrackDecision {
     if (e.released) {
       const had = this.warnings.delete(eventIdentity(e));
-      if (!replay && had && this.warnings.size === 0) return { type: "all-released" };
+      if (!replay && had && this.warnings.size === 0)
+        return {type: 'all-released'};
       return SKIP;
     }
     const prev = this.warnings.get(eventIdentity(e));
-    const next: WarningState = { maxSeverity: e.maxSeverity, alertSet: alertSetOf(e) };
+    const next: WarningState = {
+      maxSeverity: e.maxSeverity,
+      alertSet: alertSetOf(e),
+    };
     this.warnings.set(eventIdentity(e), next);
     if (replay) return SKIP;
-    if (!prev) return { type: "notify", change: "publish" };
-    if (prev.maxSeverity !== next.maxSeverity || prev.alertSet !== next.alertSet) {
-      return { type: "notify", change: "change" };
+    if (!prev) return {type: 'notify', change: 'publish'};
+    if (
+      prev.maxSeverity !== next.maxSeverity ||
+      prev.alertSet !== next.alertSet
+    ) {
+      return {type: 'notify', change: 'change'};
     }
     return SKIP;
   }
@@ -649,26 +732,28 @@ export class EventStateTracker {
   applySediment(e: SedimentEvent, replay: boolean): TrackDecision {
     if (e.released) {
       const had = this.sediments.delete(eventIdentity(e));
-      if (!replay && had && this.sediments.size === 0) return { type: "all-released" };
+      if (!replay && had && this.sediments.size === 0)
+        return {type: 'all-released'};
       return SKIP;
     }
     const isNew = !this.sediments.has(eventIdentity(e));
     this.sediments.add(eventIdentity(e));
     if (replay) return SKIP;
-    return isNew ? { type: "notify", change: "publish" } : SKIP;
+    return isNew ? {type: 'notify', change: 'publish'} : SKIP;
   }
 
   applyHeat(e: HeatEvent, replay: boolean): TrackDecision {
     if (e.released || e.level <= 0) {
       const had = this.heats.delete(eventIdentity(e));
-      if (!replay && had && this.heats.size === 0) return { type: "all-released" };
+      if (!replay && had && this.heats.size === 0)
+        return {type: 'all-released'};
       return SKIP;
     }
     const prev = this.heats.get(eventIdentity(e));
     this.heats.set(eventIdentity(e), e.level);
     if (replay) return SKIP;
-    if (prev === undefined) return { type: "notify", change: "publish" };
-    return prev !== e.level ? { type: "notify", change: "change" } : SKIP;
+    if (prev === undefined) return {type: 'notify', change: 'publish'};
+    return prev !== e.level ? {type: 'notify', change: 'change'} : SKIP;
   }
 
   // ⚡ 雷活動度の通知判定。都道府県単位の
@@ -685,14 +770,16 @@ export class EventStateTracker {
   applyLightning(e: LightningEvent, replay: boolean): TrackDecision {
     if (e.released || e.maxLevel <= 0) {
       const had = this.lightnings.delete(eventIdentity(e));
-      if (!replay && had && this.lightnings.size === 0) return { type: "all-released" };
+      if (!replay && had && this.lightnings.size === 0)
+        return {type: 'all-released'};
       return SKIP;
     }
     const prev = this.lightnings.get(eventIdentity(e));
     this.lightnings.set(eventIdentity(e), e.maxLevel);
     if (replay) return SKIP;
-    if (prev === undefined) return { type: "notify", change: "publish" };
-    if (e.maxLevel >= 3 && e.maxLevel > prev) return { type: "notify", change: "change" };
+    if (prev === undefined) return {type: 'notify', change: 'publish'};
+    if (e.maxLevel >= 3 && e.maxLevel > prev)
+      return {type: 'notify', change: 'change'};
     return SKIP;
   }
 
@@ -711,14 +798,16 @@ export class EventStateTracker {
   applyHazardRisk(e: HazardRiskEvent, replay: boolean): TrackDecision {
     if (e.released || e.maxLevel <= 0) {
       const had = this.hazardRisks.delete(eventIdentity(e));
-      if (!replay && had && this.hazardRisks.size === 0) return { type: "all-released" };
+      if (!replay && had && this.hazardRisks.size === 0)
+        return {type: 'all-released'};
       return SKIP;
     }
     const prev = this.hazardRisks.get(eventIdentity(e));
     this.hazardRisks.set(eventIdentity(e), e.maxLevel);
     if (replay) return SKIP;
-    if (prev === undefined) return { type: "notify", change: "publish" };
-    if (e.maxLevel >= 4 && e.maxLevel > prev) return { type: "notify", change: "change" };
+    if (prev === undefined) return {type: 'notify', change: 'publish'};
+    if (e.maxLevel >= 4 && e.maxLevel > prev)
+      return {type: 'notify', change: 'change'};
     return SKIP;
   }
 
@@ -743,20 +832,28 @@ export class EventStateTracker {
     const key = eventIdentity(e);
     const prev = this.fdmaReports.get(key);
     const signature = fdmaDamageSignature(e);
-    this.fdmaReports.set(key, { signature, publishedMs: Date.parse(e.publishedAt) });
+    this.fdmaReports.set(key, {
+      signature,
+      publishedMs: Date.parse(e.publishedAt),
+    });
     if (this.fdmaReports.size > FDMA_REPORT_MAX_ENTRIES) {
       // 📌 公表日時の古い災害から間引く（解釈できない日時は
       // 最も古いものとして扱う）
       const entries = [...this.fdmaReports.entries()].sort(
-        (a, b) => (Number.isNaN(a[1].publishedMs) ? -Infinity : a[1].publishedMs) - (Number.isNaN(b[1].publishedMs) ? -Infinity : b[1].publishedMs),
+        (a, b) =>
+          (Number.isNaN(a[1].publishedMs) ? -Infinity : a[1].publishedMs) -
+          (Number.isNaN(b[1].publishedMs) ? -Infinity : b[1].publishedMs),
       );
-      for (const [k] of entries.slice(0, this.fdmaReports.size - FDMA_REPORT_MAX_ENTRIES)) {
+      for (const [k] of entries.slice(
+        0,
+        this.fdmaReports.size - FDMA_REPORT_MAX_ENTRIES,
+      )) {
         this.fdmaReports.delete(k);
       }
     }
     if (replay) return SKIP;
-    if (prev === undefined) return { type: "notify", change: "publish" };
-    if (prev.signature !== signature) return { type: "notify", change: "change" };
+    if (prev === undefined) return {type: 'notify', change: 'publish'};
+    if (prev.signature !== signature) return {type: 'notify', change: 'change'};
     return SKIP;
   }
 
@@ -780,7 +877,7 @@ export class EventStateTracker {
   // 再生分から再構築されるため、継続中の周期が初回として
   // 再通知されることはない（有効集合型と同じ作法）
   applyOutlook(e: OutlookEvent, replay: boolean): TrackDecision {
-    if (e.category === "possibility") return SKIP;
+    if (e.category === 'possibility') return SKIP;
     const key = outlookSeriesKey(e);
     const seen = this.outlooks.has(key);
     if (!seen) {
@@ -794,7 +891,7 @@ export class EventStateTracker {
       }
     }
     if (replay) return SKIP;
-    return seen ? SKIP : { type: "notify", change: "publish" };
+    return seen ? SKIP : {type: 'notify', change: 'publish'};
   }
 
   // 🌊 潮位観測情報の通知判定。潮位は
@@ -828,15 +925,16 @@ export class EventStateTracker {
     this.tides.set(key, rank);
     if (replay) return SKIP;
     if (rank >= 1) {
-      if (prev === undefined || prev === 0) return { type: "notify", change: "publish" };
-      if (rank > prev) return { type: "notify", change: "change" };
+      if (prev === undefined || prev === 0)
+        return {type: 'notify', change: 'publish'};
+      if (rank > prev) return {type: 'notify', change: 'change'};
       return SKIP;
     }
     // 📌 回復は、超過を見ていた観測点が "below" へ戻った場合
     // だけ通す。"unknown" への遷移は基準の有無の変化であり、
     // 実測の回復ではないため静かに記録だけする
-    if (prev !== undefined && prev >= 1 && e.standardState === "below") {
-      return { type: "notify", change: "change" };
+    if (prev !== undefined && prev >= 1 && e.standardState === 'below') {
+      return {type: 'notify', change: 'change'};
     }
     return SKIP;
   }
@@ -862,12 +960,12 @@ export class EventStateTracker {
     if (e.released) {
       const had = this.trafficAnomalies.delete(id);
       if (replay) return SKIP;
-      return had ? { type: "notify", change: "change" } : SKIP;
+      return had ? {type: 'notify', change: 'change'} : SKIP;
     }
     const had = this.trafficAnomalies.has(id);
     this.trafficAnomalies.add(id);
     if (replay) return SKIP;
-    return had ? SKIP : { type: "notify", change: "publish" };
+    return had ? SKIP : {type: 'notify', change: 'publish'};
   }
 
   // 🚢 海上警報の通知判定。海上警報は
@@ -899,12 +997,14 @@ export class EventStateTracker {
     if (replay) return SKIP;
     if (next.size === 0) {
       // 📌 全解除は、発表を見ていた系列についてだけ締めとして通す
-      return prev !== undefined && prev.size > 0 ? { type: "notify", change: "change" } : SKIP;
+      return prev !== undefined && prev.size > 0
+        ? {type: 'notify', change: 'change'}
+        : SKIP;
     }
-    if (prev === undefined) return { type: "notify", change: "publish" };
+    if (prev === undefined) return {type: 'notify', change: 'publish'};
     for (const [area, names] of next) {
       const prevNames = prev.get(area);
-      if (prevNames === undefined) return { type: "notify", change: "change" }; // 📌 海域の新規発表
+      if (prevNames === undefined) return {type: 'notify', change: 'change'}; // 📌 海域の新規発表
       // 🌬️ 風の警報は海域ごとに1つの枠を占めるため、枠内の
       // 差し替えは段階の比較で判定する（格上げだけを通し、
       // 格下げは通さない）。枠の新規出現（前回は風の警報が
@@ -918,10 +1018,11 @@ export class EventStateTracker {
       for (const name of names) {
         if (prevNames.has(name)) continue;
         if (isMarineWindWarning(name)) {
-          if (marineWarningRank(name) > prevWindMax) return { type: "notify", change: "change" };
+          if (marineWarningRank(name) > prevWindMax)
+            return {type: 'notify', change: 'change'};
         } else {
           // 📌 風以外の現象の新規追加は独立した発表として通す
-          return { type: "notify", change: "change" };
+          return {type: 'notify', change: 'change'};
         }
       }
     }
@@ -933,10 +1034,12 @@ export class EventStateTracker {
     // 📌 比較基準は取り込むたびに更新する。復旧は終端なので記録を
     // 消す（保持集合からも外れたイベントであり、同じキーが再び
     // 現れたら新規の発生として扱う）
-    if (e.status === "recovered") this.telecoms.delete(eventIdentity(e));
+    if (e.status === 'recovered') this.telecoms.delete(eventIdentity(e));
     else this.telecoms.set(eventIdentity(e), e.status);
     if (replay) return SKIP;
-    return telecomOutageShouldNotify(e, prev) ? { type: "notify", change: "publish" } : SKIP;
+    return telecomOutageShouldNotify(e, prev)
+      ? {type: 'notify', change: 'publish'}
+      : SKIP;
   }
 
   // 🛣️ 道路規制情報の通知判定。ハブは
@@ -961,10 +1064,10 @@ export class EventStateTracker {
   // 地震の古さガードと同じ割り切り）
   applyRoadClosure(e: RoadClosureEvent, replay: boolean): TrackDecision {
     const id = eventIdentity(e);
-    if (e.status === "lifted") {
+    if (e.status === 'lifted') {
       const had = this.roadClosures.delete(id);
       if (replay) return SKIP;
-      return had ? { type: "notify", change: "change" } : SKIP;
+      return had ? {type: 'notify', change: 'change'} : SKIP;
     }
     if (replay) {
       // 📌 再生分は通知しないが、既知として記録する（後から届く
@@ -978,7 +1081,7 @@ export class EventStateTracker {
       return SKIP; // 📌 継続中の規制の初回誤認（記録もしない）
     }
     this.roadClosures.add(id);
-    return { type: "notify", change: "publish" };
+    return {type: 'notify', change: 'publish'};
   }
 
   // 🌊 河川の通知判定。「氾濫注意以上での変化（低下・横ばい
@@ -1005,11 +1108,15 @@ export class EventStateTracker {
     if (sev < this.policy.riverMinSeverity) return SKIP; // 📌 下限未満への悪化
     const top = sev >= this.policy.riverTopSeverity;
     const lastPost = this.riverPosts.get(id);
-    if (!top && lastPost !== undefined && this.now() - lastPost < this.policy.riverCooldownMs) {
+    if (
+      !top &&
+      lastPost !== undefined &&
+      this.now() - lastPost < this.policy.riverCooldownMs
+    ) {
       return SKIP; // 📌 クールダウン中（最上位への到達だけは通す）
     }
     this.riverPosts.set(id, this.now());
-    return { type: "notify", change: "publish" };
+    return {type: 'notify', change: 'publish'};
   }
 
   // 🏞️ ダムの通知判定。ハブは放流状態の遷移時だけ SSE へ
@@ -1032,11 +1139,14 @@ export class EventStateTracker {
     if (!e.discharging) return SKIP; // 📌 停止・非放流の継続
     if (prev === true) return SKIP; // 📌 放流継続中の更新
     const lastPost = this.damPosts.get(id);
-    if (lastPost !== undefined && this.now() - lastPost < this.policy.damCooldownMs) {
+    if (
+      lastPost !== undefined &&
+      this.now() - lastPost < this.policy.damCooldownMs
+    ) {
       return SKIP; // 📌 クールダウン中の再開
     }
     this.damPosts.set(id, this.now());
-    return { type: "notify", change: "publish" };
+    return {type: 'notify', change: 'publish'};
   }
 
   // 🌊 洪水予報の通知判定。予報は官署・
@@ -1068,24 +1178,28 @@ export class EventStateTracker {
     if (replay) return SKIP;
     if (terminal) {
       // 📌 解除は締めとして1件だけ。初見の解除は通知しない
-      return prev !== undefined ? { type: "notify", change: "change" } : SKIP;
+      return prev !== undefined ? {type: 'notify', change: 'change'} : SKIP;
     }
     if (prev === undefined) {
       // 📌 初回発表。下限未満（深刻度1 = 種別名から推定できなかった
       // 場合）だけの予報は通知しない
       if (e.severity < this.infoPolicy.floodMinSeverity) return SKIP;
       this.floodPosts.set(id, this.now());
-      return { type: "notify", change: "publish" };
+      return {type: 'notify', change: 'publish'};
     }
     if (e.severity <= prev) return SKIP; // 📌 横ばい（同程度の続報）・低下
     if (e.severity < this.infoPolicy.floodMinSeverity) return SKIP; // 📌 下限未満への悪化
     const top = e.severity >= this.infoPolicy.floodTopSeverity;
     const lastPost = this.floodPosts.get(id);
-    if (!top && lastPost !== undefined && this.now() - lastPost < this.infoPolicy.floodCooldownMs) {
+    if (
+      !top &&
+      lastPost !== undefined &&
+      this.now() - lastPost < this.infoPolicy.floodCooldownMs
+    ) {
       return SKIP; // 📌 クールダウン中（最上位への到達だけは通す）
     }
     this.floodPosts.set(id, this.now());
-    return { type: "notify", change: "change" };
+    return {type: 'notify', change: 'change'};
   }
 
   // 🌦️ 気象情報の通知判定。気象情報は
@@ -1114,7 +1228,7 @@ export class EventStateTracker {
       return SKIP; // 📌 系列のクールダウン中の続報
     }
     this.weatherInfoPosts.set(key, this.now());
-    return { type: "notify", change: "publish" };
+    return {type: 'notify', change: 'publish'};
   }
 
   // 🌍 地震の古さガード。ATLAS 側で古い電文が再配信されると updatedAt が
@@ -1138,13 +1252,13 @@ export class EventStateTracker {
     // （古さが証明できないものを落とすと実通知の欠落になり得るため）。
     // 発生から60分未満のイベントも（段階マージの続報を含む）
     if (occurredMs === null || this.now() - occurredMs < STALE_QUAKE_MS) {
-      return { type: "notify", change: "publish" };
+      return {type: 'notify', change: 'publish'};
     }
     // ⚠️ 発生から60分以上経ったイベント。初回検知は記録だけして
     // 通知しない（上の基準記録により既通知として扱われる）。更新は
     // 記録済みの最大震度を上回った場合だけ通知する（気象庁の訂正で
     // 震度が上がる正規ケースを通すため）。同じ・下がる訂正は通知しない
     if (prev === undefined) return SKIP;
-    return e.maxScale > prev ? { type: "notify", change: "change" } : SKIP;
+    return e.maxScale > prev ? {type: 'notify', change: 'change'} : SKIP;
   }
 }

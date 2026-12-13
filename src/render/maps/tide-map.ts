@@ -11,9 +11,9 @@
 // 基準潮位はハブが持つ区域の公式値であり、Bot 側で作った
 // 閾値ではない。基準が無い区域（ゲージが出せない場合）は
 // 文字のパネルに倒す。
-import { tideColor, tideStateLabel } from "../../domain/presentation/tide.js";
-import { isoToJstLabel } from "../../domain/presentation/common.js";
-import type { TideEvent } from "../../domain/types.js";
+import {tideColor, tideStateLabel} from '../../domain/presentation/tide.js';
+import {isoToJstLabel} from '../../domain/presentation/common.js';
+import type {TideEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
   dateValues,
@@ -21,17 +21,16 @@ import {
   isValidCoord,
   OVERVIEW_Y,
   fittedPanelBottom,
-  panelLayout,
   panelYsFor,
   type MapPoint,
   type PanelGaugeBoundary,
   type PanelGaugeSpec,
   type ReportPanelItem,
-} from "./core.js";
-import { colorHex } from "./river-map.js";
+} from './core.js';
+import {colorHex} from './river-map.js';
 
 // 🎨 状態の色（Embed の tideColor と同じ段階）
-export function tideStateColor(e: Pick<TideEvent, "standardState">): string {
+export function tideStateColor(e: Pick<TideEvent, 'standardState'>): string {
   return colorHex(tideColor(e));
 }
 
@@ -50,22 +49,27 @@ export function tideStateColor(e: Pick<TideEvent, "standardState">): string {
  * 採る（河川ゲージの同値の寄せと同じ作法）。
  */
 export function tideGaugeSpec(
-  e: Pick<TideEvent, "levelCm" | "standardLevel4Cm" | "standardLevel5Cm">,
+  e: Pick<TideEvent, 'levelCm' | 'standardLevel4Cm' | 'standardLevel5Cm'>,
 ): PanelGaugeSpec | null {
   if (!Number.isFinite(e.levelCm)) return null;
-  const byValue = new Map<number, { names: string[]; color: string }>();
-  const steps: { value: number | null; name: string; color: string }[] = [
-    { value: e.standardLevel4Cm, name: "警報級", color: "#d32f2f" },
-    { value: e.standardLevel5Cm, name: "特別警報級", color: "#8e24aa" },
+  const byValue = new Map<number, {names: string[]; color: string}>();
+  const steps: {value: number | null; name: string; color: string}[] = [
+    {value: e.standardLevel4Cm, name: '警報級', color: '#d32f2f'},
+    {value: e.standardLevel5Cm, name: '特別警報級', color: '#8e24aa'},
   ];
   for (const step of steps) {
-    if (step.value === null || step.value === undefined || !Number.isFinite(step.value)) continue;
+    if (
+      step.value === null ||
+      step.value === undefined ||
+      !Number.isFinite(step.value)
+    )
+      continue;
     const cur = byValue.get(step.value);
     if (cur) {
       cur.names.push(step.name);
       cur.color = step.color;
     } else {
-      byValue.set(step.value, { names: [step.name], color: step.color });
+      byValue.set(step.value, {names: [step.name], color: step.color});
     }
   }
   if (byValue.size === 0) return null;
@@ -74,14 +78,14 @@ export function tideGaugeSpec(
   const hi = Math.max(values[values.length - 1], e.levelCm);
   const span = hi - lo;
   const pad = span > 0 ? span * 0.25 : Math.max(10, Math.abs(hi) * 0.1);
-  const boundaries: PanelGaugeBoundary[] = values.map((v) => {
+  const boundaries: PanelGaugeBoundary[] = values.map(v => {
     const g = byValue.get(v)!;
-    return { value: v, label: `${g.names.join("・")} ${v}cm`, color: g.color };
+    return {value: v, label: `${g.names.join('・')} ${v}cm`, color: g.color};
   });
   return {
     min: lo - pad,
     max: hi + pad,
-    baseColor: "#42a5f5",
+    baseColor: '#42a5f5',
     boundaries,
     current: e.levelCm,
     currentLabel: `現在 ${e.levelCm}cm`,
@@ -91,7 +95,7 @@ export function tideGaugeSpec(
 // 📐 パネルから落としてよい項目（状態・観測点・潮位・観測
 // 時刻は落とさない）
 const TIDE_DROPPABLE = (i: ReportPanelItem): boolean =>
-  i.label === "潮位偏差" || i.label === "本日の最大潮位";
+  i.label === '潮位偏差' || i.label === '本日の最大潮位';
 
 // 📋 潮位レポートのパネル項目
 export function tidePanelItems(e: TideEvent): ReportPanelItem[] {
@@ -100,26 +104,32 @@ export function tidePanelItems(e: TideEvent): ReportPanelItem[] {
   // 📐 ゲージを入れると（落とせる項目を落としても）概観図へ
   // あふれる場合は、文字だけのパネルへ倒す（ダム・河川ゲージ
   // と同じ作法）。それでもあふれる場合は落とす
-  if (spec && fittedPanelBottom(dropPanelItemsToFit(items, TIDE_DROPPABLE)) > OVERVIEW_Y) {
+  if (
+    spec &&
+    fittedPanelBottom(dropPanelItemsToFit(items, TIDE_DROPPABLE)) > OVERVIEW_Y
+  ) {
     items = buildTidePanelItems(e, null);
   }
   return dropPanelItemsToFit(items, TIDE_DROPPABLE);
 }
 
-function buildTidePanelItems(e: TideEvent, spec: PanelGaugeSpec | null): ReportPanelItem[] {
+function buildTidePanelItems(
+  e: TideEvent,
+  spec: PanelGaugeSpec | null,
+): ReportPanelItem[] {
   const items: ReportPanelItem[] = [
     {
-      label: "状態",
-      sub: "State",
+      label: '状態',
+      sub: 'State',
       values: [tideStateLabel(e.standardState)],
-      kind: "grade",
+      kind: 'grade',
       color: tideStateColor(e),
     },
     {
-      label: "観測点",
-      sub: "Station",
+      label: '観測点',
+      sub: 'Station',
       values: [e.stationName],
-      kind: "epicenter",
+      kind: 'epicenter',
       note: e.cityName || undefined,
     },
   ];
@@ -128,38 +138,40 @@ function buildTidePanelItems(e: TideEvent, spec: PanelGaugeSpec | null): ReportP
   // ない場合は文字で示す
   if (spec) {
     items.push({
-      label: "潮位",
-      sub: "Tide Level",
+      label: '潮位',
+      sub: 'Tide Level',
       values: [],
-      kind: "gauge",
+      kind: 'gauge',
       gauge: spec,
     });
   } else {
     items.push({
-      label: "現在潮位",
-      sub: "Tide Level",
+      label: '現在潮位',
+      sub: 'Tide Level',
       values: [`${e.levelCm}cm`],
-      kind: "value",
+      kind: 'value',
     });
   }
   items.push(
     {
-      label: "潮位偏差",
-      sub: "Departure",
-      values: [`${e.departureCm > 0 ? `+${e.departureCm}` : `${e.departureCm}`}cm`],
-      kind: "value",
+      label: '潮位偏差',
+      sub: 'Departure',
+      values: [
+        `${e.departureCm > 0 ? `+${e.departureCm}` : `${e.departureCm}`}cm`,
+      ],
+      kind: 'value',
     },
     {
-      label: "本日の最大潮位",
-      sub: "Daily Max",
+      label: '本日の最大潮位',
+      sub: 'Daily Max',
       values: [`${e.maxLevelCm}cm`],
-      kind: "value",
+      kind: 'value',
     },
     {
-      label: "観測時刻",
-      sub: "Observed",
+      label: '観測時刻',
+      sub: 'Observed',
       values: dateValues(isoToJstLabel(e.observedAt)),
-      kind: "date",
+      kind: 'date',
     },
   );
   return items;
@@ -171,7 +183,7 @@ function buildTidePanelItems(e: TideEvent, spec: PanelGaugeSpec | null): ReportP
  */
 export async function buildTideMapPng(
   e: TideEvent,
-  opts: { now?: Date } = {},
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
   if (!isValidCoord(e.lat, e.lon) || (e.lat === 0 && e.lon === 0)) return null;
   const color = tideStateColor(e);
@@ -183,21 +195,21 @@ export async function buildTideMapPng(
       rank: 100,
       radius: 11,
       color,
-      markerLabel: "",
+      markerLabel: '',
       darkLabel: false,
     },
   ];
   const items = tidePanelItems(e);
   return assembleReportMap({
-    titleMain: "潮位観測情報",
-    titleSub: "Tide Observation",
+    titleMain: '潮位観測情報',
+    titleSub: 'Tide Observation',
     issueTime: isoToJstLabel(e.observedAt),
     points,
     hypo: null,
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: "地図: 国土地理院 / 出典: 気象庁 潮位観測情報｜ATLAS 編集電文",
-    labelMode: "plan",
+    credit: '地図: 国土地理院 / 出典: 気象庁 潮位観測情報｜ATLAS 編集電文',
+    labelMode: 'plan',
     // 🌋 沿岸の図のため海溝線（PB2002 由来）を重ねる
     trenches: true,
     now: opts.now,

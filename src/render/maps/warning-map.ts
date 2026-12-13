@@ -12,9 +12,13 @@
 // 📌 解除イベントは、津波の解除で地図を付けないのとは違い、
 // 対象区域が特定できる情報なので淡色で塗って出す（どの区域の
 // 解除かが一目で分かることが価値になる）。
-import { isoToJstLabel } from "../../domain/presentation/common.js";
-import { warningAreaLabel, warningEntries, warningSeverityLabel } from "../../domain/presentation/warning.js";
-import type { WarningEvent } from "../../domain/types.js";
+import {isoToJstLabel} from '../../domain/presentation/common.js';
+import {
+  warningAreaLabel,
+  warningEntries,
+  warningSeverityLabel,
+} from '../../domain/presentation/warning.js';
+import type {WarningEvent} from '../../domain/types.js';
 import {
   fillSpecForRegions,
   matchSubdivisions,
@@ -23,7 +27,7 @@ import {
   regionAnchors,
   PRIMARY_AREA_CREDIT_SUFFIX,
   type PrimaryAreasMaster,
-} from "./area-fill.js";
+} from './area-fill.js';
 import {
   assembleReportMap,
   dateValues,
@@ -33,18 +37,18 @@ import {
   panelItemHeight,
   panelYsFor,
   type ReportPanelItem,
-} from "./core.js";
-import type { MunicipalityPolygonsMaster } from "./municipality-polygons.js";
-import type { RegionPolygons } from "./region-fill.js";
+} from './core.js';
+import type {MunicipalityPolygonsMaster} from './municipality-polygons.js';
+import type {RegionPolygons} from './region-fill.js';
 
 // 🎨 重要度ごとの塗り色（Embed の warningColor と同じ段階）
 export const WARNING_SEVERITY_COLORS: Record<number, string> = {
-  4: "#8e24aa",
-  3: "#d32f2f",
-  2: "#f9a825",
+  4: '#8e24aa',
+  3: '#d32f2f',
+  2: '#f9a825',
 };
 // 🎨 解除時の淡色
-export const WARNING_RELEASED_COLOR = "#90a4ae";
+export const WARNING_RELEASED_COLOR = '#90a4ae';
 
 export interface WarningFillPlan {
   // 🗺️ 塗る区域名（EEW 細分区域名、または一次細分区域の表示キー）
@@ -52,7 +56,7 @@ export interface WarningFillPlan {
   // 🎨 塗り色
   color: string;
   // 📍 ビュー決定用の座標（塗る区域、縮退時は都道府県全体）
-  anchors: { lat: number; lon: number }[];
+  anchors: {lat: number; lon: number}[];
   // 📌 細分区域を特定できず都道府県表示へ縮退したか
   prefFallback: boolean;
   // 🗺️ 塗りに使う区域表（一次細分区域を合体させた場合はそちら）
@@ -78,7 +82,7 @@ export function warningFillPlan(
   const released = e.released || e.maxSeverity <= 0;
   const color = released
     ? WARNING_RELEASED_COLOR
-    : (WARNING_SEVERITY_COLORS[e.maxSeverity] ?? "#757575");
+    : (WARNING_SEVERITY_COLORS[e.maxSeverity] ?? '#757575');
   if (matched.length > 0) {
     return {
       matched,
@@ -117,45 +121,50 @@ export function warningFillPlan(
 
 // 📝 ヒーローに載せる最も強い警報・注意報の名前
 export function warningTopName(e: WarningEvent): string | null {
-  const top = (e.warnings ?? []).filter((w) => w.severity === e.maxSeverity);
+  const top = (e.warnings ?? []).filter(w => w.severity === e.maxSeverity);
   if (top.length > 0) return top[0].name;
   const any = (e.warnings ?? [])[0];
   return any ? any.name : null;
 }
 
 // 📋 警報レポートのパネル項目
-export function warningPanelItems(e: WarningEvent, plan: WarningFillPlan): ReportPanelItem[] {
+export function warningPanelItems(
+  e: WarningEvent,
+  plan: WarningFillPlan,
+): ReportPanelItem[] {
   const released = e.released || e.maxSeverity <= 0;
   const items: ReportPanelItem[] = [];
   if (released) {
     items.push({
-      label: "最大重要度",
-      sub: "Max Severity",
-      values: ["解除"],
-      kind: "grade",
-      color: "#78909c",
+      label: '最大重要度',
+      sub: 'Max Severity',
+      values: ['解除'],
+      kind: 'grade',
+      color: '#78909c',
     });
   } else {
     items.push({
-      label: "最大重要度",
-      sub: "Max Severity",
+      label: '最大重要度',
+      sub: 'Max Severity',
       values: [warningTopName(e) ?? warningSeverityLabel(e.maxSeverity)],
-      kind: "grade",
+      kind: 'grade',
       color: plan.color,
     });
   }
   items.push({
-    label: "発表日時",
-    sub: "Date",
+    label: '発表日時',
+    sub: 'Date',
     values: dateValues(isoToJstLabel(e.reportDatetime)),
-    kind: "date",
+    kind: 'date',
   });
   items.push({
-    label: "対象地域",
-    sub: "Area",
+    label: '対象地域',
+    sub: 'Area',
     values: [warningAreaLabel(e.prefName, e.areaName)],
-    kind: "epicenter",
-    note: plan.prefFallback ? "細分区域を特定できず都道府県範囲で表示" : undefined,
+    kind: 'epicenter',
+    note: plan.prefFallback
+      ? '細分区域を特定できず都道府県範囲で表示'
+      : undefined,
   });
   const entries = warningEntries(e);
   if (entries.length > 0) {
@@ -164,13 +173,17 @@ export function warningPanelItems(e: WarningEvent, plan: WarningFillPlan): Repor
     // この項目の開始位置から全国概観図の上端までに収まる行数
     // （epicenter の下端モデル 49+29×(行数-1) から逆算。最低
     // 2行・最大6行）
-    const startY = PANEL_TOP + items.reduce((sum, item) => sum + panelItemHeight(item), 0);
-    const maxLines = Math.max(2, Math.min(6, Math.floor((OVERVIEW_Y - startY - 49) / 29) + 1));
+    const startY =
+      PANEL_TOP + items.reduce((sum, item) => sum + panelItemHeight(item), 0);
+    const maxLines = Math.max(
+      2,
+      Math.min(6, Math.floor((OVERVIEW_Y - startY - 49) / 29) + 1),
+    );
     items.push({
-      label: "発表中の警報・注意報",
-      sub: "Warnings",
+      label: '発表中の警報・注意報',
+      sub: 'Warnings',
       values: [fitPanelListText(entries, maxLines)],
-      kind: "epicenter",
+      kind: 'epicenter',
       maxLines,
     });
   }
@@ -188,8 +201,8 @@ export async function buildWarningMapPng(
   e: WarningEvent,
   regions: RegionPolygons | null,
   primaryAreas: PrimaryAreasMaster | null = null,
-  opts: { now?: Date } = {},
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null = null,
+  opts: {now?: Date} = {},
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null = null,
 ): Promise<Buffer | null> {
   if (!regions) return null;
   const plan = warningFillPlan(e, regions, primaryAreas);
@@ -197,16 +210,16 @@ export async function buildWarningMapPng(
   const items = warningPanelItems(e, plan);
   const released = e.released || e.maxSeverity <= 0;
   return assembleReportMap({
-    titleMain: released ? "気象警報・注意報（解除）" : "気象警報・注意報",
-    titleSub: "Weather Warning",
+    titleMain: released ? '気象警報・注意報（解除）' : '気象警報・注意報',
+    titleSub: 'Weather Warning',
     issueTime: isoToJstLabel(e.reportDatetime),
     points: [],
     hypo: null,
     viewCoords: plan.anchors,
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: "地図: 国土地理院 / 出典: 気象庁 警報・注意報｜ATLAS 編集電文",
-    labelMode: "plan",
+    credit: '地図: 国土地理院 / 出典: 気象庁 警報・注意報｜ATLAS 編集電文',
+    labelMode: 'plan',
     regionFill: fillSpecForRegions(
       plan.fillRegions,
       plan.matched,

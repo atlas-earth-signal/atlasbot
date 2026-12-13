@@ -2,10 +2,19 @@
 // 🗾 レポート形式マップ描画エンジン: 右パネル（項目・ゲージ・ラダー・配置）
 // ==========================================
 // 📌 公開名は src/render/maps/core.ts のバレルが再 export する。
-import type { SKRSContext2D } from "@napi-rs/canvas";
-import { H, PANEL_X, PANEL_W, OVERVIEW_Y, FONT, ACCENT, PANEL_BG, PANEL_SUB_COLOR } from "./constants.js";
-import { type PlacedPointLabel, LABEL_FONT } from "./labels.js";
-import { createCanvas } from "@napi-rs/canvas";
+import type {SKRSContext2D} from '@napi-rs/canvas';
+import {
+  H,
+  PANEL_X,
+  PANEL_W,
+  OVERVIEW_Y,
+  FONT,
+  ACCENT,
+  PANEL_BG,
+  PANEL_SUB_COLOR,
+} from './constants.js';
+import {type PlacedPointLabel, LABEL_FONT} from './labels.js';
+import {createCanvas} from '@napi-rs/canvas';
 
 // ------------------------------------------
 // 📍 描画点とパネル項目
@@ -120,7 +129,7 @@ export interface ReportPanelItem {
   // 📝 値（複数行になる場合は複数要素）
   values: string[];
   // 📌 項目の種別
-  kind: "big" | "date" | "epicenter" | "grade" | "value" | "gauge" | "ladder";
+  kind: 'big' | 'date' | 'epicenter' | 'grade' | 'value' | 'gauge' | 'ladder';
   // 📝 補足（任意）
   note?: string;
   // 📌 区分バンドの色（grade のみ）
@@ -137,25 +146,34 @@ export interface ReportPanelItem {
 
 // 🕐 日時文字列をパネルの日付項目用に [日付, 時刻] へ分ける
 export function dateValues(s: string): string[] {
-  const m = /^(\d{4}\/\d{2}\/\d{2})[ ](\d{2}:\d{2})(?::\d{2})?$/.exec(s ?? "");
+  const m = /^(\d{4}\/\d{2}\/\d{2})[ ](\d{2}:\d{2})(?::\d{2})?$/.exec(s ?? '');
   if (m) return [m[1], m[2]];
   return [s];
 }
 
 // 📝 ラベル矩形を描く（半透明の黒地＋白文字。震源は赤系）
-export function drawLabelRect(ctx: SKRSContext2D, label: PlacedPointLabel, ox: number, oy: number): void {
-  const { rect } = label;
-  ctx.fillStyle = "rgba(4,10,16,0.78)";
+export function drawLabelRect(
+  ctx: SKRSContext2D,
+  label: PlacedPointLabel,
+  ox: number,
+  oy: number,
+): void {
+  const {rect} = label;
+  ctx.fillStyle = 'rgba(4,10,16,0.78)';
   ctx.beginPath();
   ctx.roundRect(ox + rect.x, oy + rect.y, rect.w, rect.h);
   ctx.fill();
-  ctx.fillStyle = label.isHypo ? "#ff8a80" : "#ffffff";
+  ctx.fillStyle = label.isHypo ? '#ff8a80' : '#ffffff';
   ctx.font = LABEL_FONT;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(label.text, ox + rect.x + rect.w / 2, oy + rect.y + rect.h / 2 + 1);
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(
+    label.text,
+    ox + rect.x + rect.w / 2,
+    oy + rect.y + rect.h / 2 + 1,
+  );
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
 }
 
 // ------------------------------------------
@@ -195,12 +213,12 @@ export function gaugeMarkerY(
   spec: PanelGaugeSpec,
   value: number,
   bodyTop: number,
-): { y: number; clamped: "above" | "below" | null } {
+): {y: number; clamped: 'above' | 'below' | null} {
   const bodyH = gaugeBodyH(spec);
   const t = (spec.max - value) / (spec.max - spec.min);
-  if (t < 0) return { y: bodyTop, clamped: "above" };
-  if (t > 1) return { y: bodyTop + bodyH, clamped: "below" };
-  return { y: bodyTop + t * bodyH, clamped: null };
+  if (t < 0) return {y: bodyTop, clamped: 'above'};
+  if (t > 1) return {y: bodyTop + bodyH, clamped: 'below'};
+  return {y: bodyTop + t * bodyH, clamped: null};
 }
 
 /**
@@ -210,12 +228,16 @@ export function gaugeMarkerY(
  * 下端からはみ出す場合は後方パスで引き上げる。戻り値は入力と
  * 同じ順序のラベル中心 Y。
  */
-export function planGaugeLabelYs(desired: number[], top: number, bottom: number): number[] {
+export function planGaugeLabelYs(
+  desired: number[],
+  top: number,
+  bottom: number,
+): number[] {
   const half = 6;
   const lo = top + half;
   const hi = bottom - half;
-  const order = desired.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
-  const ys = order.map((o) => Math.min(hi, Math.max(lo, o.y)));
+  const order = desired.map((y, i) => ({y, i})).sort((a, b) => a.y - b.y);
+  const ys = order.map(o => Math.min(hi, Math.max(lo, o.y)));
   for (let i = 1; i < ys.length; i++) {
     ys[i] = Math.max(ys[i], ys[i - 1] + GAUGE_LABEL_GAP);
   }
@@ -254,14 +276,19 @@ export function ladderBodyH(stepCount: number): number {
 // 帯は下端（baseColor）から境界ごとの状態色で積み、境界には
 // 区切り線と目盛り、左に数値ラベル（重なる場合は引き出し線で
 // ずらす）、右に現在値のラベルを出す
-function drawGauge(ctx: SKRSContext2D, spec: PanelGaugeSpec, x: number, y: number): void {
+function drawGauge(
+  ctx: SKRSContext2D,
+  spec: PanelGaugeSpec,
+  x: number,
+  y: number,
+): void {
   const bodyTop = y + GAUGE_BODY_TOP;
   const bodyH = gaugeBodyH(spec);
   const bodyBottom = bodyTop + bodyH;
   const barX = x + GAUGE_BAR_X;
   // 🎨 帯: [min, 境界1, …, max] の区間を下から順に塗る
-  const cuts = [spec.min, ...spec.boundaries.map((b) => b.value), spec.max];
-  const colors = [spec.baseColor, ...spec.boundaries.map((b) => b.color)];
+  const cuts = [spec.min, ...spec.boundaries.map(b => b.value), spec.max];
+  const colors = [spec.baseColor, ...spec.boundaries.map(b => b.color)];
   for (let i = 0; i + 1 < cuts.length; i++) {
     const yTop = gaugeMarkerY(spec, cuts[i + 1], bodyTop).y;
     const yBottom = gaugeMarkerY(spec, cuts[i], bodyTop).y;
@@ -269,19 +296,22 @@ function drawGauge(ctx: SKRSContext2D, spec: PanelGaugeSpec, x: number, y: numbe
     ctx.fillStyle = colors[i];
     ctx.fillRect(barX, yTop, GAUGE_BAR_W, yBottom - yTop);
   }
-  ctx.strokeStyle = "rgba(255,255,255,0.4)";
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
   ctx.lineWidth = 1;
   ctx.strokeRect(barX, bodyTop, GAUGE_BAR_W, bodyH);
   // 📏 境界の区切り線と目盛り。ラベルは planGaugeLabelYs で
   // 重ならない位置へ寄せ、ずれた分は引き出し線で結ぶ
-  const bounds = spec.boundaries.map((b) => ({ b, y: gaugeMarkerY(spec, b.value, bodyTop).y }));
+  const bounds = spec.boundaries.map(b => ({
+    b,
+    y: gaugeMarkerY(spec, b.value, bodyTop).y,
+  }));
   const labelYs = planGaugeLabelYs(
-    bounds.map((d) => d.y),
+    bounds.map(d => d.y),
     bodyTop,
     bodyBottom,
   );
   bounds.forEach((d, i) => {
-    ctx.strokeStyle = "rgba(11,15,20,0.45)";
+    ctx.strokeStyle = 'rgba(11,15,20,0.45)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(barX, d.y);
@@ -294,7 +324,7 @@ function drawGauge(ctx: SKRSContext2D, spec: PanelGaugeSpec, x: number, y: numbe
     ctx.lineTo(barX, d.y);
     ctx.stroke();
     if (Math.abs(labelYs[i] - d.y) > 2) {
-      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(barX - 6, d.y);
@@ -303,16 +333,16 @@ function drawGauge(ctx: SKRSContext2D, spec: PanelGaugeSpec, x: number, y: numbe
     }
   });
   ctx.font = `12px ${FONT}`;
-  ctx.fillStyle = "#dfe9f5";
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
+  ctx.fillStyle = '#dfe9f5';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
   bounds.forEach((d, i) => {
     ctx.fillText(d.b.label, x + GAUGE_LABEL_RIGHT, labelYs[i]);
   });
   // 📍 現在値: 白いマーカー線。スケール外なら端へクランプし、
   // 帯の内側に三角の印を付ける（ラベルは実値のまま出す）
   const marker = gaugeMarkerY(spec, spec.current, bodyTop);
-  ctx.strokeStyle = "#ffffff";
+  ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(barX - 8, marker.y);
@@ -320,9 +350,9 @@ function drawGauge(ctx: SKRSContext2D, spec: PanelGaugeSpec, x: number, y: numbe
   ctx.stroke();
   if (marker.clamped) {
     const cx = barX + GAUGE_BAR_W / 2;
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    if (marker.clamped === "above") {
+    if (marker.clamped === 'above') {
       ctx.moveTo(cx, bodyTop + 1);
       ctx.lineTo(cx - 6, bodyTop + 9);
       ctx.lineTo(cx + 6, bodyTop + 9);
@@ -335,15 +365,15 @@ function drawGauge(ctx: SKRSContext2D, spec: PanelGaugeSpec, x: number, y: numbe
     ctx.fill();
   }
   ctx.font = `bold 14px ${FONT}`;
-  ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "left";
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
   const labelY = Math.min(bodyBottom - 7, Math.max(bodyTop + 7, marker.y));
   ctx.fillText(spec.currentLabel, barX + GAUGE_BAR_W + 10, labelY);
   // 📏 副マーカー: 破線で示し、ラベルは現在値ラベルと重なる
   // 場合は本体の内側で上下へずらす（収まらなければ線だけ）
   for (const sub of spec.markers ?? []) {
     const sm = gaugeMarkerY(spec, sub.value, bodyTop);
-    const color = sub.color ?? "#4dd0e1";
+    const color = sub.color ?? '#4dd0e1';
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.setLineDash([5, 4]);
@@ -362,7 +392,7 @@ function drawGauge(ctx: SKRSContext2D, spec: PanelGaugeSpec, x: number, y: numbe
     ctx.fillStyle = color;
     ctx.fillText(sub.label, barX + GAUGE_BAR_W + 10, subY);
   }
-  ctx.textBaseline = "alphabetic";
+  ctx.textBaseline = 'alphabetic';
 }
 
 // 🪜 レベルラダーを描く（パネル項目 kind="ladder" の本体）。
@@ -371,7 +401,12 @@ function drawGauge(ctx: SKRSContext2D, spec: PanelGaugeSpec, x: number, y: numbe
 // 強調段（公式スキームで色自体が強調になる段）だけはラベルも
 // 段色で出す。数値・名称の文字項目は呼び出し側が別に残す前提
 // （ラダーは置き換えではなく補完）
-function drawLadder(ctx: SKRSContext2D, spec: PanelLadderSpec, x: number, y: number): void {
+function drawLadder(
+  ctx: SKRSContext2D,
+  spec: PanelLadderSpec,
+  x: number,
+  y: number,
+): void {
   const bodyTop = y + LADDER_BODY_TOP;
   const w = PANEL_W - 40;
   const n = spec.steps.length;
@@ -383,32 +418,43 @@ function drawLadder(ctx: SKRSContext2D, spec: PanelLadderSpec, x: number, y: num
     if (current) {
       ctx.fillStyle = step.color;
       ctx.fillRect(x, rowY, w, LADDER_ROW_H);
-      ctx.strokeStyle = "#ffffff";
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x + 0.75, rowY + 0.75, w - 1.5, LADDER_ROW_H - 1.5);
     } else {
-      ctx.fillStyle = "#141e2a";
+      ctx.fillStyle = '#141e2a';
       ctx.fillRect(x, rowY, w, LADDER_ROW_H);
       ctx.fillStyle = step.color;
       ctx.fillRect(x, rowY, 5, LADDER_ROW_H);
     }
-    ctx.font = current || step.emphasized ? `bold 12px ${FONT}` : `12px ${FONT}`;
-    ctx.fillStyle = current ? (step.darkText ? "#0b0f14" : "#ffffff") : step.emphasized ? (step.labelColor ?? step.color) : PANEL_SUB_COLOR;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
+    ctx.font =
+      current || step.emphasized ? `bold 12px ${FONT}` : `12px ${FONT}`;
+    ctx.fillStyle = current
+      ? step.darkText
+        ? '#0b0f14'
+        : '#ffffff'
+      : step.emphasized
+        ? (step.labelColor ?? step.color)
+        : PANEL_SUB_COLOR;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
     ctx.fillText(step.label, x + 10, rowY + LADDER_ROW_H / 2 + 1);
     if (current) {
       ctx.font = `bold 11px ${FONT}`;
-      ctx.fillStyle = step.darkText ? "#0b0f14" : "#ffffff";
-      ctx.textAlign = "right";
-      ctx.fillText("現在", x + w - 8, rowY + LADDER_ROW_H / 2 + 1);
-      ctx.textAlign = "left";
+      ctx.fillStyle = step.darkText ? '#0b0f14' : '#ffffff';
+      ctx.textAlign = 'right';
+      ctx.fillText('現在', x + w - 8, rowY + LADDER_ROW_H / 2 + 1);
+      ctx.textAlign = 'left';
     }
   }
-  ctx.textBaseline = "alphabetic";
+  ctx.textBaseline = 'alphabetic';
 }
 
-export function drawPanel(ctx: SKRSContext2D, items: ReportPanelItem[], ys: number[]): void {
+export function drawPanel(
+  ctx: SKRSContext2D,
+  items: ReportPanelItem[],
+  ys: number[],
+): void {
   ctx.fillStyle = PANEL_BG;
   ctx.fillRect(PANEL_X, 0, PANEL_W, H);
   ctx.fillStyle = ACCENT;
@@ -417,9 +463,9 @@ export function drawPanel(ctx: SKRSContext2D, items: ReportPanelItem[], ys: numb
   const maxW = PANEL_W - 40;
   items.forEach((item, i) => {
     const y = ys[i] ?? 24;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#ffffff';
     ctx.font = `bold 15px ${FONT}`;
     ctx.fillText(item.label, x, y + 16);
     const labelW = ctx.measureText(item.label).width;
@@ -427,70 +473,89 @@ export function drawPanel(ctx: SKRSContext2D, items: ReportPanelItem[], ys: numb
     ctx.font = `11px ${FONT}`;
     ctx.fillText(item.sub, x + labelW + 8, y + 16);
     switch (item.kind) {
-      case "big": {
-        ctx.fillStyle = item.color ?? "#ffffff";
+      case 'big': {
+        ctx.fillStyle = item.color ?? '#ffffff';
         // 📐 長い値（停電の「約30戸未満」等）はフォントを縮めて
         // パネル右端で切れないようにする
-        const size = fitValueFontSize(ctx, item.values[0] ?? "", maxW, 62, 24);
+        const size = fitValueFontSize(ctx, item.values[0] ?? '', maxW, 62, 24);
         ctx.font = `bold ${size}px ${FONT}`;
-        ctx.fillText(item.values[0] ?? "", x, y + 16 + 62);
+        ctx.fillText(item.values[0] ?? '', x, y + 16 + 62);
         break;
       }
-      case "grade": {
-        ctx.fillStyle = item.color ?? "#64b5f6";
+      case 'grade': {
+        ctx.fillStyle = item.color ?? '#64b5f6';
         const gw = Math.min(maxW, 220);
         ctx.beginPath();
         ctx.roundRect(x, y + 26, gw, 46);
         ctx.fill();
-        ctx.fillStyle = "#0b0f14";
-        const gradeSize = fitValueFontSize(ctx, item.values[0] ?? "", gw - 16, 26, 14);
+        ctx.fillStyle = '#0b0f14';
+        const gradeSize = fitValueFontSize(
+          ctx,
+          item.values[0] ?? '',
+          gw - 16,
+          26,
+          14,
+        );
         ctx.font = `bold ${gradeSize}px ${FONT}`;
-        ctx.textAlign = "center";
-        ctx.fillText(item.values[0] ?? "", x + gw / 2, y + 26 + 33);
-        ctx.textAlign = "left";
+        ctx.textAlign = 'center';
+        ctx.fillText(item.values[0] ?? '', x + gw / 2, y + 26 + 33);
+        ctx.textAlign = 'left';
         break;
       }
-      case "date": {
-        ctx.fillStyle = "#ffffff";
+      case 'date': {
+        ctx.fillStyle = '#ffffff';
         ctx.font = `bold 22px ${FONT}`;
-        ctx.fillText(item.values[0] ?? "", x, y + 16 + 30);
+        ctx.fillText(item.values[0] ?? '', x, y + 16 + 30);
         if (item.values[1]) ctx.fillText(item.values[1], x, y + 16 + 58);
         break;
       }
-      case "epicenter": {
-        ctx.fillStyle = "#ffffff";
+      case 'epicenter': {
+        ctx.fillStyle = '#ffffff';
         ctx.font = `bold 23px ${FONT}`;
-        const lines = wrapText(ctx, item.values[0] ?? "", maxW, item.maxLines ?? 2);
-        lines.forEach((line, li) => ctx.fillText(line, x, y + 16 + 30 + li * 29));
+        const lines = wrapText(
+          ctx,
+          item.values[0] ?? '',
+          maxW,
+          item.maxLines ?? 2,
+        );
+        lines.forEach((line, li) =>
+          ctx.fillText(line, x, y + 16 + 30 + li * 29),
+        );
         // 📝 注記も値と同じくパネル幅で折り返す（1行で描くと
         // 長い注記が右端で切れる）
         const noteLines = panelNoteLines(item, ctx);
         ctx.fillStyle = PANEL_SUB_COLOR;
         ctx.font = `${NOTE_FONT_SIZE}px ${FONT}`;
         noteLines.forEach((line, li) =>
-          ctx.fillText(line, x, y + 16 + 30 + lines.length * 29 + 6 + li * NOTE_LINE_H),
+          ctx.fillText(
+            line,
+            x,
+            y + 16 + 30 + lines.length * 29 + 6 + li * NOTE_LINE_H,
+          ),
         );
         break;
       }
-      case "value": {
-        ctx.fillStyle = "#ffffff";
+      case 'value': {
+        ctx.fillStyle = '#ffffff';
         // 📐 長い値はフォントを縮めてパネル幅に収める（基準の
         // ベースライン位置は変えないため配置モデルと矛盾しない）
-        const size = fitValueFontSize(ctx, item.values[0] ?? "", maxW);
+        const size = fitValueFontSize(ctx, item.values[0] ?? '', maxW);
         ctx.font = `bold ${size}px ${FONT}`;
-        ctx.fillText(item.values[0] ?? "", x, y + 16 + 34);
+        ctx.fillText(item.values[0] ?? '', x, y + 16 + 34);
         // 📝 注記（市区町村の列挙など）もパネル幅で折り返す
         const noteLines = panelNoteLines(item, ctx);
         ctx.fillStyle = PANEL_SUB_COLOR;
         ctx.font = `${NOTE_FONT_SIZE}px ${FONT}`;
-        noteLines.forEach((line, li) => ctx.fillText(line, x, y + 16 + 34 + 22 + li * NOTE_LINE_H));
+        noteLines.forEach((line, li) =>
+          ctx.fillText(line, x, y + 16 + 34 + 22 + li * NOTE_LINE_H),
+        );
         break;
       }
-      case "gauge": {
+      case 'gauge': {
         if (item.gauge) drawGauge(ctx, item.gauge, x, y);
         break;
       }
-      case "ladder": {
+      case 'ladder': {
         if (item.ladder) drawLadder(ctx, item.ladder, x, y);
         break;
       }
@@ -518,10 +583,18 @@ export const NOTE_MAX_LINES = 3;
  * 値側と同じく折り返し、上限を超える残りは
  * wrapText の「…」で省略を明示する。
  */
-export function panelNoteLines(item: ReportPanelItem, ctx: SKRSContext2D): string[] {
+export function panelNoteLines(
+  item: ReportPanelItem,
+  ctx: SKRSContext2D,
+): string[] {
   if (!item.note) return [];
   ctx.font = `${NOTE_FONT_SIZE}px ${FONT}`;
-  return wrapText(ctx, item.note, PANEL_W - 40, item.noteMaxLines ?? NOTE_MAX_LINES);
+  return wrapText(
+    ctx,
+    item.note,
+    PANEL_W - 40,
+    item.noteMaxLines ?? NOTE_MAX_LINES,
+  );
 }
 
 // 📝 折り返しのトークン分割（純粋関数）。英数字と記号の連続
@@ -532,7 +605,7 @@ export function panelNoteLines(item: ReportPanelItem, ctx: SKRSContext2D): strin
 // トークンで、どこでも割れる。空白も独立したトークンとする
 function wrapTokens(text: string): string[] {
   const tokens: string[] = [];
-  let run = "";
+  let run = '';
   for (const ch of text) {
     const code = ch.codePointAt(0) ?? 0;
     if (code >= 0x21 && code <= 0x7e) {
@@ -541,7 +614,7 @@ function wrapTokens(text: string): string[] {
     }
     if (run) {
       tokens.push(run);
-      run = "";
+      run = '';
     }
     tokens.push(ch);
   }
@@ -552,12 +625,16 @@ function wrapTokens(text: string): string[] {
 // 📝 文字列を最大幅で折り返した全行を返す（行数上限なし）。
 // トークン単体が行幅を超える場合（長い英字列など）だけ、その
 // トークンの内部を文字単位で割る
-function splitWrappedLines(ctx: SKRSContext2D, text: string, maxWidth: number): string[] {
+function splitWrappedLines(
+  ctx: SKRSContext2D,
+  text: string,
+  maxWidth: number,
+): string[] {
   const lines: string[] = [];
-  let line = "";
+  let line = '';
   const pushLine = (): void => {
     lines.push(line);
-    line = "";
+    line = '';
   };
   for (const token of wrapTokens(text)) {
     if (ctx.measureText(line + token).width <= maxWidth) {
@@ -582,7 +659,12 @@ function splitWrappedLines(ctx: SKRSContext2D, text: string, maxWidth: number): 
 // 📌 行数に収まらない場合は最終行の末尾を「…」に置き換え、
 // 省略されたことが見た目で分かるようにする（残りが無言で
 // 落ちると、見出しや基準水位が途中で切れて見える）
-export function wrapText(ctx: SKRSContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+export function wrapText(
+  ctx: SKRSContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines: number,
+): string[] {
   const all = splitWrappedLines(ctx, text, maxWidth);
   if (all.length <= maxLines) return all;
   const lines = all.slice(0, maxLines);
@@ -597,7 +679,11 @@ export function wrapText(ctx: SKRSContext2D, text: string, maxWidth: number, max
 }
 
 // 📐 wrapText と同じ折り返し規則で行数だけを数える（切り捨てない）
-function wrappedLineCount(ctx: SKRSContext2D, text: string, maxWidth: number): number {
+function wrappedLineCount(
+  ctx: SKRSContext2D,
+  text: string,
+  maxWidth: number,
+): number {
   if (!text) return 0;
   return splitWrappedLines(ctx, text, maxWidth).length;
 }
@@ -616,14 +702,15 @@ function wrappedLineCount(ctx: SKRSContext2D, text: string, maxWidth: number): n
 export function fitPanelListText(
   segments: string[],
   maxLines: number,
-  separator = "、",
+  separator = '、',
   ctx: SKRSContext2D = measureCtx(),
 ): string {
-  const list = segments.filter((s) => typeof s === "string" && s !== "");
-  if (list.length === 0) return "";
+  const list = segments.filter(s => typeof s === 'string' && s !== '');
+  if (list.length === 0) return '';
   ctx.font = `bold 23px ${FONT}`;
   const maxW = PANEL_W - 40;
-  const fits = (text: string): boolean => wrappedLineCount(ctx, text, maxW) <= maxLines;
+  const fits = (text: string): boolean =>
+    wrappedLineCount(ctx, text, maxW) <= maxLines;
   const full = list.join(separator);
   if (fits(full)) return full;
   for (let keep = list.length - 1; keep >= 1; keep--) {
@@ -675,14 +762,18 @@ export const PANEL_TOP = 24;
 // フォントを使うため、実描画と同じ寸法になる）
 let panelMeasureCtx: SKRSContext2D | null = null;
 function measureCtx(): SKRSContext2D {
-  panelMeasureCtx ??= createCanvas(1, 1).getContext("2d");
+  panelMeasureCtx ??= createCanvas(1, 1).getContext('2d');
   return panelMeasureCtx;
 }
 
 // 📐 震源地項目の折り返し行数（drawPanel と同じ条件で数える）
 function epicenterLineCount(item: ReportPanelItem, ctx: SKRSContext2D): number {
   ctx.font = `bold 23px ${FONT}`;
-  return Math.max(1, wrapText(ctx, item.values[0] ?? "", PANEL_W - 40, item.maxLines ?? 2).length);
+  return Math.max(
+    1,
+    wrapText(ctx, item.values[0] ?? '', PANEL_W - 40, item.maxLines ?? 2)
+      .length,
+  );
 }
 
 /**
@@ -692,20 +783,23 @@ function epicenterLineCount(item: ReportPanelItem, ctx: SKRSContext2D): number {
  * 14px で 1）を加えたもの。概観図へ重ならないことの保証と、
  * スロット高さの基礎になる。
  */
-export function panelItemContentBottom(item: ReportPanelItem, ctx: SKRSContext2D = measureCtx()): number {
+export function panelItemContentBottom(
+  item: ReportPanelItem,
+  ctx: SKRSContext2D = measureCtx(),
+): number {
   switch (item.kind) {
-    case "big":
+    case 'big':
       // 📌 値のベースライン +78
       return 85;
-    case "grade":
+    case 'grade':
       // 📌 区分バンドの矩形下端（+26 から高さ 46）
       return 72;
-    case "date": {
+    case 'date': {
       // 📌 行ベースライン +46 / +74（行間 28）
       const lines = Math.min(2, Math.max(1, item.values.length));
       return 51 + 28 * (lines - 1);
     }
-    case "epicenter": {
+    case 'epicenter': {
       // 📌 値のベースライン +46（行間 29）。注記がある場合は
       // 注記の最終行のベースライン（+52+29×値行数+20×(注記行数-1)）
       // が下端になる
@@ -715,16 +809,18 @@ export function panelItemContentBottom(item: ReportPanelItem, ctx: SKRSContext2D
         ? 53 + 29 * lines + NOTE_LINE_H * (noteLines - 1)
         : 49 + 29 * (lines - 1);
     }
-    case "value": {
+    case 'value': {
       // 📌 値のベースライン +50。注記がある場合は注記の最終行の
       // ベースライン（+72+20×(注記行数-1)）が下端になる
       const noteLines = panelNoteLines(item, ctx).length;
       return noteLines > 0 ? 73 + NOTE_LINE_H * (noteLines - 1) : 53;
     }
-    case "gauge":
+    case 'gauge':
       // 📌 ゲージ本体の下端（見出しの下 +28 から本体の高さ）
-      return GAUGE_BODY_TOP + (item.gauge ? gaugeBodyH(item.gauge) : GAUGE_BODY_H);
-    case "ladder":
+      return (
+        GAUGE_BODY_TOP + (item.gauge ? gaugeBodyH(item.gauge) : GAUGE_BODY_H)
+      );
+    case 'ladder':
       // 📌 ラダー本体の下端（見出しの下 +28 から段数分の高さ）
       return LADDER_BODY_TOP + ladderBodyH(item.ladder?.steps.length ?? 0);
   }
@@ -734,28 +830,35 @@ export function panelItemContentBottom(item: ReportPanelItem, ctx: SKRSContext2D
  * 📐 項目のスロット高さ（次の項目の開始位置までの距離）。
  * 中身の下端に、次項目の見出しとの間の余白を加えたもの。
  */
-export function panelItemHeight(item: ReportPanelItem, ctx: SKRSContext2D = measureCtx()): number {
+export function panelItemHeight(
+  item: ReportPanelItem,
+  ctx: SKRSContext2D = measureCtx(),
+): number {
   switch (item.kind) {
-    case "big":
+    case 'big':
       return 108;
-    case "grade":
+    case 'grade':
       return 96;
-    case "date": {
+    case 'date': {
       const lines = Math.min(2, Math.max(1, item.values.length));
       return 54 + 28 * (lines - 1);
     }
-    case "epicenter":
+    case 'epicenter':
       // 📌 中身の下端 + 10（折り返し行数と注記の有無で伸縮）
       return panelItemContentBottom(item, ctx) + 10;
-    case "value": {
+    case 'value': {
       // 📌 中身の下端 + 9（注記の折り返し行数で伸縮）
       const noteLines = panelNoteLines(item, ctx).length;
       return noteLines > 0 ? 82 + NOTE_LINE_H * (noteLines - 1) : 60;
     }
-    case "gauge":
+    case 'gauge':
       // 📌 中身の下端 + 8
-      return GAUGE_BODY_TOP + (item.gauge ? gaugeBodyH(item.gauge) : GAUGE_BODY_H) + 8;
-    case "ladder":
+      return (
+        GAUGE_BODY_TOP +
+        (item.gauge ? gaugeBodyH(item.gauge) : GAUGE_BODY_H) +
+        8
+      );
+    case 'ladder':
       // 📌 中身の下端 + 8
       return LADDER_BODY_TOP + ladderBodyH(item.ladder?.steps.length ?? 0) + 8;
   }
@@ -772,7 +875,10 @@ export interface PanelLayout {
 
 // 📋 パネル項目の配置を計算する（先頭は PANEL_TOP、以後は前項目の
 // スロット高さで積み上げる）
-export function panelLayout(items: ReportPanelItem[], ctx: SKRSContext2D = measureCtx()): PanelLayout {
+export function panelLayout(
+  items: ReportPanelItem[],
+  ctx: SKRSContext2D = measureCtx(),
+): PanelLayout {
   const ys: number[] = [];
   const bottoms: number[] = [];
   let y = PANEL_TOP;
@@ -781,11 +887,14 @@ export function panelLayout(items: ReportPanelItem[], ctx: SKRSContext2D = measu
     bottoms.push(y + panelItemContentBottom(item, ctx));
     y += panelItemHeight(item, ctx);
   }
-  return { ys, bottoms, bottom: bottoms[bottoms.length - 1] ?? PANEL_TOP };
+  return {ys, bottoms, bottom: bottoms[bottoms.length - 1] ?? PANEL_TOP};
 }
 
 // 📋 パネル項目の開始 Y 座標列（panelLayout の Y だけが要る場合）
-export function panelYsFor(items: ReportPanelItem[], ctx: SKRSContext2D = measureCtx()): number[] {
+export function panelYsFor(
+  items: ReportPanelItem[],
+  ctx: SKRSContext2D = measureCtx(),
+): number[] {
   return panelLayout(items, ctx).ys;
 }
 
@@ -834,7 +943,10 @@ export function fitPanelYs(
   const avail = limit - PANEL_MIN_TOP;
   let f = 0;
   if (gapSum > 0) {
-    f = Math.max(0, Math.min(1, (avail - contentSum - PANEL_MIN_GAP * gaps.length) / gapSum));
+    f = Math.max(
+      0,
+      Math.min(1, (avail - contentSum - PANEL_MIN_GAP * gaps.length) / gapSum),
+    );
   }
   const out: number[] = [];
   let y = PANEL_MIN_TOP;

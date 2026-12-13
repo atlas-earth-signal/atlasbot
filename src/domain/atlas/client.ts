@@ -8,9 +8,9 @@
 // 📌 イベントの通知可否（重複排除・初回再生の扱い）は呼び出し側
 // （Notifier）が決める。ここでは「再生中かどうか」を添えて渡す。
 
-import type { AtlasEventBase, AtlasStatus, MasterDatasetInfo } from "../types.js";
-import { parseSseFrames } from "./sse.js";
-import { describeError } from "../../platform/log.js";
+import type {AtlasEventBase, AtlasStatus, MasterDatasetInfo} from '../types.js';
+import {parseSseFrames} from './sse.js';
+import {describeError} from '../../platform/log.js';
 
 // ------------------------------------------
 // 📡 クライアント設定
@@ -23,7 +23,10 @@ export interface AtlasClientOptions {
   // 📌 テストで HTTP 境界を差し替えるための注入（既定は global fetch）
   fetchFn?: typeof fetch;
   // 📡 イベント受信時のコールバック。replay=true は接続直後の再生分
-  onEvent?: (event: AtlasEventBase, opts: { replay: boolean }) => void | Promise<void>;
+  onEvent?: (
+    event: AtlasEventBase,
+    opts: {replay: boolean},
+  ) => void | Promise<void>;
   // 📡 初回接続で ready フレームより前に届く再生分（起動前の履歴）を
   // 専用に受けるコールバック。指定した場合、初回接続の再生分は
   // onEvent ではなくこちらへ渡る（2回目以降の接続の再生分は
@@ -49,9 +52,9 @@ export class AtlasClient {
   private readonly baseUrl: string;
   private readonly token: string;
   private readonly fetchFn: typeof fetch;
-  private readonly onEvent?: AtlasClientOptions["onEvent"];
-  private readonly onReplay?: AtlasClientOptions["onReplay"];
-  private readonly onConnectionChange?: AtlasClientOptions["onConnectionChange"];
+  private readonly onEvent?: AtlasClientOptions['onEvent'];
+  private readonly onReplay?: AtlasClientOptions['onReplay'];
+  private readonly onConnectionChange?: AtlasClientOptions['onConnectionChange'];
   private readonly log: (message: string) => void;
 
   private abort: AbortController | null = null;
@@ -71,7 +74,7 @@ export class AtlasClient {
   private deliveredEvents = 0;
 
   constructor(opts: AtlasClientOptions) {
-    this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = opts.baseUrl.replace(/\/+$/, '');
     this.token = opts.token;
     this.fetchFn = opts.fetchFn ?? fetch;
     this.onEvent = opts.onEvent;
@@ -94,11 +97,13 @@ export class AtlasClient {
   }
 
   private headers(): Record<string, string> {
-    return { Authorization: `Bearer ${this.token}` };
+    return {Authorization: `Bearer ${this.token}`};
   }
 
   private async getJson<T>(path: string): Promise<T> {
-    const res = await this.fetchFn(`${this.baseUrl}${path}`, { headers: this.headers() });
+    const res = await this.fetchFn(`${this.baseUrl}${path}`, {
+      headers: this.headers(),
+    });
     if (!res.ok) {
       throw new Error(`ATLAS ${path} が ${res.status} を返しました`);
     }
@@ -106,11 +111,13 @@ export class AtlasClient {
   }
 
   async getStatus(): Promise<AtlasStatus> {
-    return this.getJson<AtlasStatus>("/v1/status");
+    return this.getJson<AtlasStatus>('/v1/status');
   }
 
   // 📌 イベント一覧 (1ページ分だけ)。since は ISO 8601 または epoch ミリ秒
-  async getEvents(params: { kind?: string; since?: string; limit?: number } = {}): Promise<AtlasEventBase[]> {
+  async getEvents(
+    params: {kind?: string; since?: string; limit?: number} = {},
+  ): Promise<AtlasEventBase[]> {
     const page = await this.getEventsPage(params);
     return page.events;
   }
@@ -120,19 +127,28 @@ export class AtlasClient {
   // をそのまま返す。ハブ (nextCursor を返さない) に対しては
   // nextCursor は null になり、1ページで終わる
   async getEventsPage(
-    params: { kind?: string; since?: string; limit?: number; cursor?: string } = {},
-  ): Promise<{ events: AtlasEventBase[]; nextCursor: string | null; truncated: boolean }> {
+    params: {
+      kind?: string;
+      since?: string;
+      limit?: number;
+      cursor?: string;
+    } = {},
+  ): Promise<{
+    events: AtlasEventBase[];
+    nextCursor: string | null;
+    truncated: boolean;
+  }> {
     const q = new URLSearchParams();
-    if (params.kind) q.set("kind", params.kind);
-    if (params.since) q.set("since", params.since);
-    if (params.limit) q.set("limit", String(params.limit));
-    if (params.cursor) q.set("cursor", params.cursor);
+    if (params.kind) q.set('kind', params.kind);
+    if (params.since) q.set('since', params.since);
+    if (params.limit) q.set('limit', String(params.limit));
+    if (params.cursor) q.set('cursor', params.cursor);
     const qs = q.toString();
     const body = await this.getJson<{
       events: AtlasEventBase[];
       nextCursor?: string | null;
       truncated?: boolean;
-    }>(`/v1/events${qs ? `?${qs}` : ""}`);
+    }>(`/v1/events${qs ? `?${qs}` : ''}`);
     return {
       events: body.events ?? [],
       nextCursor: body.nextCursor ?? null,
@@ -144,13 +160,15 @@ export class AtlasClient {
   // 上限 (200件) を超える回収でも取りこぼさないための土台。
   // 暴走防止にページ数の上限を置き、
   // 達した場合はログに残す
-  private async fetchAllEvents(
-    params: { kind?: string; since?: string; limit?: number },
-  ): Promise<AtlasEventBase[]> {
+  private async fetchAllEvents(params: {
+    kind?: string;
+    since?: string;
+    limit?: number;
+  }): Promise<AtlasEventBase[]> {
     const all: AtlasEventBase[] = [];
     let cursor: string | undefined;
     for (let page = 0; page < MAX_RECOVERY_PAGES; page++) {
-      const res = await this.getEventsPage({ ...params, cursor });
+      const res = await this.getEventsPage({...params, cursor});
       all.push(...res.events);
       if (!res.nextCursor) return all;
       cursor = res.nextCursor;
@@ -163,7 +181,9 @@ export class AtlasClient {
 
   // 📦 マスターデータの索引
   async getMasterIndex(): Promise<MasterDatasetInfo[]> {
-    const body = await this.getJson<{ datasets: MasterDatasetInfo[] }>("/v1/master");
+    const body = await this.getJson<{datasets: MasterDatasetInfo[]}>(
+      '/v1/master',
+    );
     return body.datasets ?? [];
   }
 
@@ -181,7 +201,7 @@ export class AtlasClient {
     onSeed: (event: AtlasEventBase) => void | Promise<void>,
   ): Promise<void> {
     // 📄 カーソルで全ページを辿り、保持中の全件を土台にする
-    const events = await this.fetchAllEvents({ limit: 200 });
+    const events = await this.fetchAllEvents({limit: 200});
     for (const e of events) {
       this.noteUpdatedAt(e);
       await onSeed(e);
@@ -213,7 +233,9 @@ export class AtlasClient {
   private noteBrokenFrame(): void {
     this.brokenFrames += 1;
     if (this.brokenFrames === 1 || this.brokenFrames % 100 === 0) {
-      this.log(`解釈できない SSE フレームを破棄しました（累計 ${this.brokenFrames} 件）`);
+      this.log(
+        `解釈できない SSE フレームを破棄しました（累計 ${this.brokenFrames} 件）`,
+      );
     }
   }
 
@@ -231,14 +253,18 @@ export class AtlasClient {
       // 📄 上限200件で切り捨てず、カーソルで全ページを回収
       // する (切り捨てると古い更新は since の前進で二度と
       // 届かなくなる)
-      const events = await this.fetchAllEvents({ since: this.lastUpdatedAt, limit: 200 });
+      const events = await this.fetchAllEvents({
+        since: this.lastUpdatedAt,
+        limit: 200,
+      });
       const sorted = sortByUpdatedAt(events);
       for (const e of sorted) {
         this.noteUpdatedAt(e);
         this.deliveredEvents++;
-        await this.onEvent?.(e, { replay: false });
+        await this.onEvent?.(e, {replay: false});
       }
-      if (sorted.length > 0) this.log(`切断中の ${sorted.length} 件を REST で回収しました`);
+      if (sorted.length > 0)
+        this.log(`切断中の ${sorted.length} 件を REST で回収しました`);
     } catch (err) {
       this.log(`REST 回収に失敗しました: ${describeError(err)}`);
     }
@@ -278,20 +304,20 @@ export class AtlasClient {
       throw new Error(`ATLAS /v1/stream が ${res.status} を返しました`);
     }
     this.setConnected(true);
-    this.log("SSE に接続しました");
+    this.log('SSE に接続しました');
     // 📡 ready フレームが来るまでは再生中（保持イベントの再送）として扱う
     let replay = true;
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
-    let buffer = "";
+    let buffer = '';
     for (;;) {
-      const { done, value } = await reader.read();
+      const {done, value} = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const { frames, rest } = parseSseFrames(buffer);
+      buffer += decoder.decode(value, {stream: true});
+      const {frames, rest} = parseSseFrames(buffer);
       buffer = rest;
       for (const frame of frames) {
-        if (frame.event === "ready") {
+        if (frame.event === 'ready') {
           replay = false;
           // 🏁 初回接続の ready で「起動前履歴」の区切りは終わる
           this.replayPending = false;
@@ -305,7 +331,11 @@ export class AtlasClient {
           this.noteBrokenFrame();
           continue;
         }
-        if (!event || typeof event.key !== "string" || typeof event.kind !== "string") {
+        if (
+          !event ||
+          typeof event.key !== 'string' ||
+          typeof event.kind !== 'string'
+        ) {
           this.noteBrokenFrame();
           continue;
         }
@@ -316,21 +346,25 @@ export class AtlasClient {
           await this.onReplay(event);
         } else {
           this.deliveredEvents++;
-          await this.onEvent?.(event, { replay });
+          await this.onEvent?.(event, {replay});
         }
       }
     }
-    throw new Error("SSE ストリームが終了しました");
+    throw new Error('SSE ストリームが終了しました');
   }
 }
 
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 // 🕐 イベントを updatedAt の昇順に並べ替える（入力は変更しない）。
 // REST 回収分はハブ側の記録順（古い更新から）に処理する必要がある
 // ため（ATLAS Bot 仕様）
-export function sortByUpdatedAt<T extends { updatedAt: string }>(events: readonly T[]): T[] {
-  return [...events].sort((a, b) => (a.updatedAt < b.updatedAt ? -1 : a.updatedAt > b.updatedAt ? 1 : 0));
+export function sortByUpdatedAt<T extends {updatedAt: string}>(
+  events: readonly T[],
+): T[] {
+  return [...events].sort((a, b) =>
+    a.updatedAt < b.updatedAt ? -1 : a.updatedAt > b.updatedAt ? 1 : 0,
+  );
 }

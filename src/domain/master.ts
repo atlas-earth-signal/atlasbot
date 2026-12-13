@@ -1,9 +1,9 @@
 // ==========================================
 // 📦 マスターデータの読み込み
 // ==========================================
-import type { AtlasClient } from "./atlas/client.js";
-import type { MasterDatasetInfo } from "./types.js";
-import { describeError } from "../platform/log.js";
+import type {AtlasClient} from './atlas/client.js';
+import type {MasterDatasetInfo} from './types.js';
+import {describeError} from '../platform/log.js';
 
 // 📦 ATLAS のマスターデータ（観測点・地理情報）の読み込み。
 // 起動時に索引と、基盤フェーズで参照するデータセット（震度観測点・
@@ -14,7 +14,7 @@ export interface MasterData {
   // 📦 データセットの索引
   index: MasterDatasetInfo[];
   // 📍 震度観測点（{ addr, lat, lon }）
-  stations: { addr: string; lat: number; lon: number }[];
+  stations: {addr: string; lat: number; lon: number}[];
   // 📍 観測点名 → 都道府県
   stationPrefs: Record<string, string>;
   // 🕐 読み込み時刻。未取得なら null
@@ -25,31 +25,34 @@ export interface MasterData {
 // ATLAS が配信する45データセットのうち、/status で表示する固定の
 // 12データセットを固定の並びで示す（全データセットではない）
 export const MASTER_DATASET_LABELS: Record<string, string> = {
-  stations: "震度観測点",
-  "station-prefs": "観測点→都道府県",
-  "tsunami-stations": "津波観測点",
-  "tsunami-zones": "津波予報区",
-  coastline: "海岸線",
-  "eew-polygons": "EEW細分区域",
-  volcanoes: "火山",
-  rivers: "河川",
-  amedas: "アメダス",
-  municipalities: "市区町村",
-  "municipality-polygons": "市区町村境界",
-  "primary-areas": "一次細分区域",
+  stations: '震度観測点',
+  'station-prefs': '観測点→都道府県',
+  'tsunami-stations': '津波観測点',
+  'tsunami-zones': '津波予報区',
+  coastline: '海岸線',
+  'eew-polygons': 'EEW細分区域',
+  volcanoes: '火山',
+  rivers: '河川',
+  amedas: 'アメダス',
+  municipalities: '市区町村',
+  'municipality-polygons': '市区町村境界',
+  'primary-areas': '一次細分区域',
 };
 
-export const MASTER_DATASET_ORDER: readonly string[] = Object.keys(MASTER_DATASET_LABELS);
+export const MASTER_DATASET_ORDER: readonly string[] = Object.keys(
+  MASTER_DATASET_LABELS,
+);
 
 // 🔢 索引から件数表示の行（データセットごと1行）を作る。
 // count が null（未取得）のものと、索引に無いものは「未取得」と表示する
 export function masterCountLines(index: MasterDatasetInfo[]): string[] {
-  const byName = new Map((index ?? []).map((d) => [d.name, d]));
-  return MASTER_DATASET_ORDER.map((name) => {
+  const byName = new Map((index ?? []).map(d => [d.name, d]));
+  return MASTER_DATASET_ORDER.map(name => {
     const label = MASTER_DATASET_LABELS[name];
     const info = byName.get(name);
-    if (!info || info.count === null || info.count === undefined) return `${label}: 未取得`;
-    return `${label}: ${info.count.toLocaleString("ja-JP")} 件`;
+    if (!info || info.count === null || info.count === undefined)
+      return `${label}: 未取得`;
+    return `${label}: ${info.count.toLocaleString('ja-JP')} 件`;
   });
 }
 
@@ -58,20 +61,23 @@ export function masterCountLines(index: MasterDatasetInfo[]): string[] {
 // マスターの表記は＊無しのため、索引引きの前に末尾の＊を落として
 // そろえる。表示名そのものは変えない（引き当て専用の正規化）
 export function normalizeStationName(name: string): string {
-  return name.replace(/[＊*]+$/u, "");
+  return name.replace(/[＊*]+$/u, '');
 }
 
 // 🔍 観測点名（addr）→ 座標の索引。地震イベントの points は名前しか
 // 持たないため、地図描画ではこの索引で座標を引く
 export function buildStationCoordIndex(
-  stations: MasterData["stations"],
-): Map<string, { lat: number; lon: number }> {
-  const map = new Map<string, { lat: number; lon: number }>();
+  stations: MasterData['stations'],
+): Map<string, {lat: number; lon: number}> {
+  const map = new Map<string, {lat: number; lon: number}>();
   const valid = (stations ?? []).filter(
-    (s) => typeof s?.addr === "string" && Number.isFinite(s.lat) && Number.isFinite(s.lon),
+    s =>
+      typeof s?.addr === 'string' &&
+      Number.isFinite(s.lat) &&
+      Number.isFinite(s.lon),
   );
   for (const s of valid) {
-    map.set(s.addr, { lat: s.lat, lon: s.lon });
+    map.set(s.addr, {lat: s.lat, lon: s.lon});
   }
   // 📍 マスター側に将来＊付き表記が入っても＊無しの名前で引ける
   // よう、正規化名の別名も登録する。＊無しの実在エントリがある
@@ -79,7 +85,7 @@ export function buildStationCoordIndex(
   for (const s of valid) {
     const normalized = normalizeStationName(s.addr);
     if (normalized !== s.addr && !map.has(normalized)) {
-      map.set(normalized, { lat: s.lat, lon: s.lon });
+      map.set(normalized, {lat: s.lat, lon: s.lon});
     }
   }
   return map;
@@ -142,7 +148,12 @@ export async function loadMasterData(
   client: AtlasClient,
   log: (message: string) => void = () => {},
 ): Promise<MasterData> {
-  const data: MasterData = { index: [], stations: [], stationPrefs: {}, loadedAt: null };
+  const data: MasterData = {
+    index: [],
+    stations: [],
+    stationPrefs: {},
+    loadedAt: null,
+  };
   try {
     data.index = await client.getMasterIndex();
   } catch (err) {
@@ -150,13 +161,17 @@ export async function loadMasterData(
     return data;
   }
   try {
-    const stations = await client.getMaster<{ stations: MasterData["stations"] }>("stations");
+    const stations = await client.getMaster<{stations: MasterData['stations']}>(
+      'stations',
+    );
     data.stations = stations.stations ?? [];
   } catch (err) {
     log(`震度観測点の取得に失敗しました: ${describeError(err)}`);
   }
   try {
-    const prefs = await client.getMaster<{ prefs: Record<string, string> }>("station-prefs");
+    const prefs = await client.getMaster<{prefs: Record<string, string>}>(
+      'station-prefs',
+    );
     data.stationPrefs = prefs.prefs ?? {};
   } catch (err) {
     log(`観測点→都道府県の取得に失敗しました: ${describeError(err)}`);

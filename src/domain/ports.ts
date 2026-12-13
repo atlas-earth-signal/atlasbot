@@ -3,7 +3,7 @@
 // ==========================================
 // 📌 地図生成（render 層）と通知（discord 層）の境界で使う型を、
 // どちらの層にも属さない domain に置く。
-import type { NotifiableEvent } from "./types.js";
+import type {NotifiableEvent} from './types.js';
 
 // 📡 送信する添付ファイル（地図画像）
 export interface OutgoingAttachment {

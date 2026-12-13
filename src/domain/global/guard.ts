@@ -15,14 +15,14 @@
 // - 新しい系列の更新は、マグニチュードが同じ・下がっても通知する
 //   （震源・深さ・情報源の改訂自体が新しい情報のため）
 
-import { eventIdentity, type QuakeEvent } from "../types.js";
-import { quakeOriginMs } from "./types.js";
+import {eventIdentity, type QuakeEvent} from '../types.js';
+import {quakeOriginMs} from './types.js';
 
 // 🕐 初見時点でこの年齢以上のイベントを「古い」とみなす境界。
 // ちょうど60分は古い側に倒す
 export const STALE_MS = 60 * 60 * 1000;
 
-export type GuardDecision = "notify" | "skip";
+export type GuardDecision = 'notify' | 'skip';
 
 interface GuardEntry {
   maxMagnitude: number | null;
@@ -38,10 +38,11 @@ export class QuakeGuard {
   recordBaseline(event: QuakeEvent): void {
     const prev = this.entries.get(eventIdentity(event));
     const maxMagnitude =
-      event.magnitude !== null && (prev?.maxMagnitude == null || event.magnitude > prev.maxMagnitude)
+      event.magnitude !== null &&
+      (prev?.maxMagnitude == null || event.magnitude > prev.maxMagnitude)
         ? event.magnitude
         : (prev?.maxMagnitude ?? event.magnitude);
-    this.entries.set(eventIdentity(event), { maxMagnitude });
+    this.entries.set(eventIdentity(event), {maxMagnitude});
     this.trim();
   }
 
@@ -54,19 +55,22 @@ export class QuakeGuard {
     // 更新は古い側の規則を正確に保つため常に行う
     if (originMs === null || nowMs - originMs < STALE_MS) {
       this.recordBaseline(event);
-      return "notify";
+      return 'notify';
     }
     // 🕐 古いイベント: 初見は土台記録だけし、更新はこれまでの
     // 最大マグニチュードを上回った場合だけ通知する
     if (prev === undefined) {
       this.recordBaseline(event);
-      return "skip";
+      return 'skip';
     }
-    if (event.magnitude !== null && (prev.maxMagnitude === null || event.magnitude > prev.maxMagnitude)) {
+    if (
+      event.magnitude !== null &&
+      (prev.maxMagnitude === null || event.magnitude > prev.maxMagnitude)
+    ) {
       this.recordBaseline(event);
-      return "notify";
+      return 'notify';
     }
-    return "skip";
+    return 'skip';
   }
 
   private trim(): void {
@@ -99,7 +103,8 @@ export class QuakeJournal {
     this.events.set(eventIdentity(event), event);
     if (this.events.size > this.maxEntries) {
       const sorted = this.sorted();
-      for (const e of sorted.slice(this.maxEntries)) this.events.delete(eventIdentity(e));
+      for (const e of sorted.slice(this.maxEntries))
+        this.events.delete(eventIdentity(e));
     }
   }
 

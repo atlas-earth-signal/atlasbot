@@ -7,10 +7,10 @@
 // Type="subduction" 境界＋相模トラフ OK-PS を抽出）。
 // 出典とライセンス（ODC-By 1.0）の正式な帰属表示は
 // CREDITS.md が正。
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { assetsDir } from "../../platform/assets.js";
-import type { SKRSContext2D } from "@napi-rs/canvas";
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {assetsDir} from '../../platform/assets.js';
+import type {SKRSContext2D} from '@napi-rs/canvas';
 
 export interface TrenchSegment {
   // 📝 プレート境界名（原典の表記。例: "PA/OK"）
@@ -34,10 +34,15 @@ export function loadTrenches(): TrenchSegment[] {
   if (cachedSegments) return cachedSegments;
   try {
     const base = assetsDir();
-    const parsed = JSON.parse(readFileSync(join(base, "trenches.json"), "utf8")) as TrenchDataFile;
+    const parsed = JSON.parse(
+      readFileSync(join(base, 'trenches.json'), 'utf8'),
+    ) as TrenchDataFile;
     cachedSegments = Array.isArray(parsed.segments)
       ? parsed.segments.filter(
-          (s) => typeof s?.name === "string" && Array.isArray(s?.points) && s.points.length >= 2,
+          s =>
+            typeof s?.name === 'string' &&
+            Array.isArray(s?.points) &&
+            s.points.length >= 2,
         )
       : [];
   } catch {
@@ -59,12 +64,12 @@ export interface TrenchLabel {
 }
 
 export const TRENCH_LABELS: TrenchLabel[] = [
-  { name: "千島海溝", lat: 44.187, lon: 150.339 },
-  { name: "日本海溝", lat: 38.71, lon: 144.061 },
-  { name: "伊豆・小笠原海溝", lat: 31.315, lon: 142.159 },
-  { name: "相模トラフ", lat: 34.631, lon: 140.44 },
-  { name: "南海トラフ", lat: 32.46, lon: 135.356 },
-  { name: "琉球海溝", lat: 27.709, lon: 130.523 },
+  {name: '千島海溝', lat: 44.187, lon: 150.339},
+  {name: '日本海溝', lat: 38.71, lon: 144.061},
+  {name: '伊豆・小笠原海溝', lat: 31.315, lon: 142.159},
+  {name: '相模トラフ', lat: 34.631, lon: 140.44},
+  {name: '南海トラフ', lat: 32.46, lon: 135.356},
+  {name: '琉球海溝', lat: 27.709, lon: 130.523},
 ];
 
 // 🗾 ラベルを出す「日本周辺の画角」かどうか。世界図のような
@@ -93,8 +98,8 @@ export function isJapanTrenchFrame(view: {
 // 太さは下地の明暗に合わせて呼び出し側が決める
 export function drawTrenchLines(
   ctx: SKRSContext2D,
-  project: (lat: number, lon: number) => { x: number; y: number },
-  view: { minLon: number; maxLon: number; minLat: number; maxLat: number } | null,
+  project: (lat: number, lon: number) => {x: number; y: number},
+  view: {minLon: number; maxLon: number; minLat: number; maxLat: number} | null,
   color: string,
   width: number,
 ): void {
@@ -104,14 +109,23 @@ export function drawTrenchLines(
   ctx.beginPath();
   for (const seg of segments) {
     if (view) {
-      let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+      let minLon = Infinity,
+        maxLon = -Infinity,
+        minLat = Infinity,
+        maxLat = -Infinity;
       for (const [lo, la] of seg.points) {
         if (lo < minLon) minLon = lo;
         if (lo > maxLon) maxLon = lo;
         if (la < minLat) minLat = la;
         if (la > maxLat) maxLat = la;
       }
-      if (maxLon < view.minLon || minLon > view.maxLon || maxLat < view.minLat || minLat > view.maxLat) continue;
+      if (
+        maxLon < view.minLon ||
+        minLon > view.maxLon ||
+        maxLat < view.minLat ||
+        minLat > view.maxLat
+      )
+        continue;
     }
     seg.points.forEach(([lon, lat], i) => {
       const p = project(lat, lon);
@@ -121,8 +135,8 @@ export function drawTrenchLines(
   }
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   ctx.stroke();
   ctx.restore();
 }

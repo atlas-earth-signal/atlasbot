@@ -20,7 +20,9 @@
     "test": "npm run build && node --test dist/tests/*.test.js",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:public": "node scripts/check-public.mjs",
-    "check": "npm run typecheck && npm run check:boundaries && npm run check:public && npm test"
+    "check": "npm run lint && npm run typecheck && npm run check:boundaries && npm run check:public && npm test",
+    "lint": "gts lint",
+    "fix": "gts fix"
   },
   "dependencies": {
     "@napi-rs/canvas": "0.1.100",
@@ -28,6 +30,10 @@
   },
   "devDependencies": {
     "@types/node": "24.19.4",
+    "gts": "7.0.0",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "tmp": "^0.2.7"
   }
 }

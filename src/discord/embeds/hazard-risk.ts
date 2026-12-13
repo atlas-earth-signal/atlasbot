@@ -12,11 +12,17 @@
 // ATLAS が復号・集約した編集データであるため ATLAS 編集電文と
 // 明示する（HAZARD_RISK_FOOTER）。
 
-import { EmbedBuilder } from "discord.js";
-import type { HazardRiskEvent, HazardRiskHazardSummary } from "../../domain/types.js";
-import { setEventTimestamp, truncateText } from "./common.js";
-import { isoToJstLabel, knownDisplayName } from "../../domain/presentation/common.js";
-import { HAZARD_RISK_FOOTER } from "../../domain/presentation/hazard-risk.js";
+import {EmbedBuilder} from 'discord.js';
+import type {
+  HazardRiskEvent,
+  HazardRiskHazardSummary,
+} from '../../domain/types.js';
+import {setEventTimestamp, truncateText} from './common.js';
+import {
+  isoToJstLabel,
+  knownDisplayName,
+} from '../../domain/presentation/common.js';
+import {HAZARD_RISK_FOOTER} from '../../domain/presentation/hazard-risk.js';
 
 // 🎨 危険度の色。気象庁キキクルの凡例色（タイルの符号化色）:
 // 2=黄 (242,231,0) / 3=赤 (255,40,0) / 4=紫 (170,0,170) /
@@ -32,10 +38,17 @@ export function hazardRiskColor(level: number): number {
 // 📋 災害種別ごとの、危険度のある市区町村の要約行。最大危険度の
 // 降順（イベントの保持順）で先頭だけを出し、残りは件数で示す
 // （黙って落とさない）
-export function hazardRiskMunicipalityLine(h: HazardRiskHazardSummary, max = 10): string {
-  const names = h.municipalities.slice(0, max).map((m) => `${m.name}（危険度${m.maxLevel}）`);
+export function hazardRiskMunicipalityLine(
+  h: HazardRiskHazardSummary,
+  max = 10,
+): string {
+  const names = h.municipalities
+    .slice(0, max)
+    .map(m => `${m.name}（危険度${m.maxLevel}）`);
   const rest = h.municipalities.length - names.length;
-  return rest > 0 ? `${names.join("、")}、ほか${rest}市区町村` : names.join("、");
+  return rest > 0
+    ? `${names.join('、')}、ほか${rest}市区町村`
+    : names.join('、');
 }
 
 // ------------------------------------------
@@ -43,25 +56,31 @@ export function hazardRiskMunicipalityLine(h: HazardRiskHazardSummary, max = 10)
 // ------------------------------------------
 export function buildHazardRiskEmbed(e: HazardRiskEvent): EmbedBuilder {
   const embed = new EmbedBuilder()
-    .setTitle(`危険度分布${knownDisplayName(e.prefName) ? ` ${e.prefName}` : ""}`)
+    .setTitle(
+      `危険度分布${knownDisplayName(e.prefName) ? ` ${e.prefName}` : ''}`,
+    )
     .setColor(hazardRiskColor(e.maxLevel))
-    .setFooter({ text: HAZARD_RISK_FOOTER })
+    .setFooter({text: HAZARD_RISK_FOOTER})
     .addFields(
-      { name: "最大危険度", value: `${knownDisplayName(e.maxLevelName) ?? "危険度あり"}（危険度${e.maxLevel}）`, inline: true },
-      { name: "解析時刻", value: isoToJstLabel(e.validTime), inline: true },
+      {
+        name: '最大危険度',
+        value: `${knownDisplayName(e.maxLevelName) ?? '危険度あり'}（危険度${e.maxLevel}）`,
+        inline: true,
+      },
+      {name: '解析時刻', value: isoToJstLabel(e.validTime), inline: true},
     );
   // 🌧️ 災害種別ごとの内訳（危険度のある種別だけがイベントに
   // 載る）。市区町村は種別ごとに示す
   for (const h of e.hazards) {
     const lines = [
-      `最大危険度 ${knownDisplayName(h.maxLevelName) ?? "危険度あり"}（危険度${h.maxLevel}）・危険メッシュ ${h.meshCount.toLocaleString("ja-JP")}件`,
+      `最大危険度 ${knownDisplayName(h.maxLevelName) ?? '危険度あり'}（危険度${h.maxLevel}）・危険メッシュ ${h.meshCount.toLocaleString('ja-JP')}件`,
     ];
     if (h.municipalities.length > 0) {
       lines.push(hazardRiskMunicipalityLine(h));
     }
     embed.addFields({
       name: `${h.hazardName}（${h.municipalities.length}市区町村）`,
-      value: truncateText(lines.join("\n"), 1024),
+      value: truncateText(lines.join('\n'), 1024),
     });
   }
   setEventTimestamp(embed, e.validTime);
@@ -71,8 +90,8 @@ export function buildHazardRiskEmbed(e: HazardRiskEvent): EmbedBuilder {
 // 📌 全解除（危険度があった県が全て解除された）ときのまとめ通知
 export function buildHazardRiskAllReleasedEmbed(): EmbedBuilder {
   return new EmbedBuilder()
-    .setTitle("危険度分布（全解除）")
+    .setTitle('危険度分布（全解除）')
     .setColor(0x43a047)
-    .setFooter({ text: HAZARD_RISK_FOOTER })
-    .setDescription("危険度分布は全ての都道府県で危険度なしになりました。");
+    .setFooter({text: HAZARD_RISK_FOOTER})
+    .setDescription('危険度分布は全ての都道府県で危険度なしになりました。');
 }

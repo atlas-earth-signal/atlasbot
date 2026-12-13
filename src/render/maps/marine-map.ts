@@ -12,12 +12,22 @@
 // null（Embed のみ）。全般海上警報の広域の海洋名・現象名は
 // マスターに対応が無く塗らない（分かったふりをしない）。
 // 塗れなかった対象はパネルの注記で件数を示す。
-import { isoToJstLabel, knownDisplayName } from "../../domain/presentation/common.js";
-import { marineForecastColor } from "../../domain/presentation/marine-forecast.js";
-import { marineWarningColor } from "../../domain/presentation/marine-warning.js";
-import { groupMarineWarnings, marineAreaRanks, marineRankColor } from "../../domain/marine.js";
-import type { MarineForecastEvent, MarineWarningEvent } from "../../domain/types.js";
-import { fillSpecForRegions, regionAnchors } from "./area-fill.js";
+import {
+  isoToJstLabel,
+  knownDisplayName,
+} from '../../domain/presentation/common.js';
+import {marineForecastColor} from '../../domain/presentation/marine-forecast.js';
+import {marineWarningColor} from '../../domain/presentation/marine-warning.js';
+import {
+  groupMarineWarnings,
+  marineAreaRanks,
+  marineRankColor,
+} from '../../domain/marine.js';
+import type {
+  MarineForecastEvent,
+  MarineWarningEvent,
+} from '../../domain/types.js';
+import {fillSpecForRegions, regionAnchors} from './area-fill.js';
 import {
   assembleReportMap,
   dateValues,
@@ -25,13 +35,13 @@ import {
   fitPanelListText,
   panelYsFor,
   type ReportPanelItem,
-} from "./core.js";
-import { MARINE_AREA_CREDIT_SUFFIX } from "./marine-areas.js";
-import type { RegionPolygons } from "./region-fill.js";
-import { colorHex } from "./river-map.js";
+} from './core.js';
+import {MARINE_AREA_CREDIT_SUFFIX} from './marine-areas.js';
+import type {RegionPolygons} from './region-fill.js';
+import {colorHex} from './river-map.js';
 
 // 🎨 海上予報の予報海域の塗り色（警報の無い海域）
-const MARINE_FORECAST_FILL = "#42a5f5";
+const MARINE_FORECAST_FILL = '#42a5f5';
 
 // 📋 海上警報レポートのパネル項目
 export function marineWarningPanelItems(
@@ -39,21 +49,21 @@ export function marineWarningPanelItems(
   unresolvedCount: number,
 ): ReportPanelItem[] {
   const items: ReportPanelItem[] = [];
-  const names = groupMarineWarnings(e.warnings).map((g) => g.name);
+  const names = groupMarineWarnings(e.warnings).map(g => g.name);
   items.push({
-    label: "海上警報",
-    sub: "Marine Warning",
-    values: names.length > 0 ? names : ["（解除）"],
-    kind: "grade",
+    label: '海上警報',
+    sub: 'Marine Warning',
+    values: names.length > 0 ? names : ['（解除）'],
+    kind: 'grade',
     color: colorHex(marineWarningColor(e)),
   });
-  const areas = (e.areas ?? []).filter((a) => typeof a === "string" && a !== "");
+  const areas = (e.areas ?? []).filter(a => typeof a === 'string' && a !== '');
   if (areas.length > 0) {
     items.push({
-      label: "対象海域",
-      sub: "Areas",
+      label: '対象海域',
+      sub: 'Areas',
       values: [fitPanelListText(areas, 2)],
-      kind: "epicenter",
+      kind: 'epicenter',
       note:
         unresolvedCount > 0
           ? `対象海域${unresolvedCount}件は区域を特定できず表示していません`
@@ -61,18 +71,23 @@ export function marineWarningPanelItems(
     });
   }
   items.push({
-    label: "発表日時",
-    sub: "Date",
+    label: '発表日時',
+    sub: 'Date',
     values: dateValues(isoToJstLabel(e.reportDatetime)),
-    kind: "date",
+    kind: 'date',
   });
   if (knownDisplayName(e.office)) {
-    items.push({ label: "発表官署", sub: "Office", values: [e.office], kind: "value" });
+    items.push({
+      label: '発表官署',
+      sub: 'Office',
+      values: [e.office],
+      kind: 'value',
+    });
   }
   // 📌 標題・見出し・本文はパネルに載せない。文章は Embed
   // （テキスト面）に一本化する（警報系と同じ判断）
   // 📐 あふれる場合は発表官署から落とす
-  return dropPanelItemsToFit(items, (i) => i.label === "発表官署");
+  return dropPanelItemsToFit(items, i => i.label === '発表官署');
 }
 
 // 📋 海上予報レポートのパネル項目
@@ -81,37 +96,42 @@ export function marineForecastPanelItems(
   unresolvedCount: number,
 ): ReportPanelItem[] {
   const items: ReportPanelItem[] = [];
-  const areas = (e.areas ?? []).filter((a) => typeof a === "string" && a !== "");
+  const areas = (e.areas ?? []).filter(a => typeof a === 'string' && a !== '');
   if (areas.length > 0) {
     items.push({
-      label: "予報海域",
-      sub: "Areas",
+      label: '予報海域',
+      sub: 'Areas',
       values: [fitPanelListText(areas, 2)],
-      kind: "epicenter",
+      kind: 'epicenter',
       note:
         unresolvedCount > 0
           ? `予報海域${unresolvedCount}件は区域を特定できず表示していません`
           : undefined,
     });
   }
-  const names = groupMarineWarnings(e.warnings).map((g) => g.name);
+  const names = groupMarineWarnings(e.warnings).map(g => g.name);
   items.push({
-    label: "有効な海上警報",
-    sub: "Warnings",
-    values: names.length > 0 ? names : ["海上警報なし"],
-    kind: "grade",
+    label: '有効な海上警報',
+    sub: 'Warnings',
+    values: names.length > 0 ? names : ['海上警報なし'],
+    kind: 'grade',
     color: colorHex(marineForecastColor(e)),
   });
   items.push({
-    label: "発表日時",
-    sub: "Date",
+    label: '発表日時',
+    sub: 'Date',
     values: dateValues(isoToJstLabel(e.reportDatetime)),
-    kind: "date",
+    kind: 'date',
   });
   if (knownDisplayName(e.office)) {
-    items.push({ label: "発表官署", sub: "Office", values: [e.office], kind: "value" });
+    items.push({
+      label: '発表官署',
+      sub: 'Office',
+      values: [e.office],
+      kind: 'value',
+    });
   }
-  return dropPanelItemsToFit(items, (i) => i.label === "発表官署");
+  return dropPanelItemsToFit(items, i => i.label === '発表官署');
 }
 
 // 🎨 海域ごとの段階色で塗る指定を作る。塗る海域が無ければ null
@@ -136,7 +156,7 @@ function rankFillSpec(
   if (names.length === 0) return null;
   return {
     regions,
-    scaleByName: new Map(names.map((n) => [n, 10] as const)),
+    scaleByName: new Map(names.map(n => [n, 10] as const)),
     colorByName,
     creditSuffix: MARINE_AREA_CREDIT_SUFFIX,
   };
@@ -149,27 +169,27 @@ function rankFillSpec(
 export async function buildMarineWarningMapPng(
   e: MarineWarningEvent,
   regions: RegionPolygons | null,
-  opts: { now?: Date } = {},
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
   if (!regions) return null;
   const ranks = marineAreaRanks(e.warnings);
   const spec = rankFillSpec(regions, ranks);
   if (!spec) return null;
   const matched = [...spec.scaleByName.keys()];
-  const areas = (e.areas ?? []).filter((a) => typeof a === "string" && a !== "");
-  const unresolvedCount = areas.filter((a) => !(a in regions)).length;
+  const areas = (e.areas ?? []).filter(a => typeof a === 'string' && a !== '');
+  const unresolvedCount = areas.filter(a => !(a in regions)).length;
   const items = marineWarningPanelItems(e, unresolvedCount);
   return assembleReportMap({
-    titleMain: "海上警報",
-    titleSub: "Marine Warning",
+    titleMain: '海上警報',
+    titleSub: 'Marine Warning',
     issueTime: isoToJstLabel(e.reportDatetime),
     points: [],
     hypo: null,
     viewCoords: regionAnchors(regions, matched),
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: "地図: 国土地理院 / 出典: 気象庁 海上警報｜ATLAS 編集電文",
-    labelMode: "plan",
+    credit: '地図: 国土地理院 / 出典: 気象庁 海上警報｜ATLAS 編集電文',
+    labelMode: 'plan',
     // 🌋 海上の図のため海溝線（PB2002 由来）を重ねる
     trenches: true,
     regionFill: spec,
@@ -185,7 +205,7 @@ export async function buildMarineWarningMapPng(
 export async function buildMarineForecastMapPng(
   e: MarineForecastEvent,
   regions: RegionPolygons | null,
-  opts: { now?: Date } = {},
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
   if (!regions) return null;
   const base = new Map<string, string>();
@@ -195,20 +215,20 @@ export async function buildMarineForecastMapPng(
   const spec = rankFillSpec(regions, marineAreaRanks(e.warnings), base);
   if (!spec) return null;
   const matched = [...spec.scaleByName.keys()];
-  const areas = (e.areas ?? []).filter((a) => typeof a === "string" && a !== "");
-  const unresolvedCount = areas.filter((a) => !(a in regions)).length;
+  const areas = (e.areas ?? []).filter(a => typeof a === 'string' && a !== '');
+  const unresolvedCount = areas.filter(a => !(a in regions)).length;
   const items = marineForecastPanelItems(e, unresolvedCount);
   return assembleReportMap({
-    titleMain: "海上予報",
-    titleSub: "Marine Forecast",
+    titleMain: '海上予報',
+    titleSub: 'Marine Forecast',
     issueTime: isoToJstLabel(e.reportDatetime),
     points: [],
     hypo: null,
     viewCoords: regionAnchors(regions, matched),
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: "地図: 国土地理院 / 出典: 気象庁 海上予報｜ATLAS 編集電文",
-    labelMode: "plan",
+    credit: '地図: 国土地理院 / 出典: 気象庁 海上予報｜ATLAS 編集電文',
+    labelMode: 'plan',
     // 🌋 海上の図のため海溝線（PB2002 由来）を重ねる
     trenches: true,
     regionFill: spec,

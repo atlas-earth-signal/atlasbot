@@ -153,10 +153,15 @@ Full attribution for every data source used by the self-drawn maps
 (world overview, regional overviews, and the simple administrative
 map) is listed in [CREDITS.md](CREDITS.md).
 
-Map fonts and base-map datasets are placed separately because of
-their size; see [docs/assets.md](docs/assets.md) for how to obtain
-and place them, and for the fallback rendering used when they are
-absent. The fonts (BIZ UDPGothic primary, Noto Sans JP fallback,
+Map fonts and base-map datasets are not bundled with the
+repository: the fonts are redistributable under the OFL but total
+tens of megabytes, and the base-map datasets are converted
+artifacts whose generation pipeline is not part of this
+repository, so they cannot be regenerated or verified here.
+They are placed separately instead; see
+[docs/assets.md](docs/assets.md) for the bundling decision, how
+to obtain and place them, and the fallback rendering used when
+they are absent (asset-dependent tests then skip with a reason). The fonts (BIZ UDPGothic primary, Noto Sans JP fallback,
 Noto Sans TC second fallback) are licensed under the SIL Open Font
 License 1.1.
 Report-map base layers are drawn in-house from boundary data (the

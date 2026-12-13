@@ -2,8 +2,8 @@
 // 🗾 レポート形式マップ描画エンジン: テキストラベルの配置計画とマーカー描画
 // ==========================================
 // 📌 公開名は src/render/maps/core.ts のバレルが再 export する。
-import type { SKRSContext2D } from "@napi-rs/canvas";
-import { FONT } from "./constants.js";
+import type {SKRSContext2D} from '@napi-rs/canvas';
+import {FONT} from './constants.js';
 
 // ------------------------------------------
 // 📝 テキストラベルの配置計画
@@ -20,8 +20,10 @@ export interface LabelRect {
 }
 
 function rectOverlapArea(a: LabelRect, b: LabelRect, pad: number): number {
-  const ox = Math.min(a.x + a.w + pad, b.x + b.w + pad) - Math.max(a.x - pad, b.x - pad);
-  const oy = Math.min(a.y + a.h + pad, b.y + b.h + pad) - Math.max(a.y - pad, b.y - pad);
+  const ox =
+    Math.min(a.x + a.w + pad, b.x + b.w + pad) - Math.max(a.x - pad, b.x - pad);
+  const oy =
+    Math.min(a.y + a.h + pad, b.y + b.h + pad) - Math.max(a.y - pad, b.y - pad);
   return ox > 0 && oy > 0 ? ox * oy : 0;
 }
 
@@ -31,7 +33,7 @@ function insideRect(r: LabelRect, w: number, h: number): boolean {
 
 // 📌 choose モードの候補（上→下→右→左）
 export function chooseLabelRect(
-  marker: { x: number; y: number; r: number },
+  marker: {x: number; y: number; r: number},
   w: number,
   h: number,
   regionW: number,
@@ -40,13 +42,17 @@ export function chooseLabelRect(
 ): LabelRect | null {
   const gap = marker.r + 6;
   const candidates: LabelRect[] = [
-    { x: marker.x - w / 2, y: marker.y - gap - h, w, h },
-    { x: marker.x - w / 2, y: marker.y + gap, w, h },
-    { x: marker.x + gap, y: marker.y - h / 2, w, h },
-    { x: marker.x - gap - w, y: marker.y - h / 2, w, h },
+    {x: marker.x - w / 2, y: marker.y - gap - h, w, h},
+    {x: marker.x - w / 2, y: marker.y + gap, w, h},
+    {x: marker.x + gap, y: marker.y - h / 2, w, h},
+    {x: marker.x - gap - w, y: marker.y - h / 2, w, h},
   ];
   for (const c of candidates) {
-    if (insideRect(c, regionW, regionH) && !blocked.some((b) => rectOverlapArea(c, b, 2) > 0)) return c;
+    if (
+      insideRect(c, regionW, regionH) &&
+      !blocked.some(b => rectOverlapArea(c, b, 2) > 0)
+    )
+      return c;
   }
   return null;
 }
@@ -80,9 +86,12 @@ export interface PlacedPointLabel {
 export const LABEL_FONT = `bold 15px ${FONT}`;
 
 // 📏 ラベルの寸法を測る
-export function measureLabel(ctx: SKRSContext2D, text: string): { w: number; h: number } {
+export function measureLabel(
+  ctx: SKRSContext2D,
+  text: string,
+): {w: number; h: number} {
   ctx.font = LABEL_FONT;
-  return { w: Math.ceil(ctx.measureText(text).width) + 14, h: 24 };
+  return {w: Math.ceil(ctx.measureText(text).width) + 14, h: 24};
 }
 
 // 📌 ラベルの配置を計画する。
@@ -100,15 +109,15 @@ export function planPointLabels(
   regionW: number,
   regionH: number,
   hardRects: LabelRect[],
-  mode: "plan" | "choose" = "plan",
+  mode: 'plan' | 'choose' = 'plan',
 ): PlacedPointLabel[] {
   const placed: PlacedPointLabel[] = [];
   const blocked: LabelRect[] = [...hardRects];
   for (const job of jobs) {
-    const { w, h } = measureLabel(ctx, job.text);
+    const {w, h} = measureLabel(ctx, job.text);
     const gap = job.r + 6;
     let rect: LabelRect | null = null;
-    if (mode === "choose") {
+    if (mode === 'choose') {
       rect = chooseLabelRect(job, w, h, regionW, regionH, blocked);
     } else {
       const at = (dist: number, ang: number): LabelRect => ({
@@ -147,10 +156,10 @@ export function planPointLabels(
       // た候補が無ければ落とす
       if (!rect && job.dropIfBlocked) {
         const edgeCandidates: LabelRect[] = [
-          { x: job.x + gap, y: job.y - h / 2, w, h },
-          { x: job.x - gap - w, y: job.y - h / 2, w, h },
-          { x: job.x - w / 2, y: job.y + gap, w, h },
-          { x: job.x - w / 2, y: job.y - gap - h, w, h },
+          {x: job.x + gap, y: job.y - h / 2, w, h},
+          {x: job.x - gap - w, y: job.y - h / 2, w, h},
+          {x: job.x - w / 2, y: job.y + gap, w, h},
+          {x: job.x - w / 2, y: job.y - gap - h, w, h},
         ];
         for (const c of edgeCandidates) {
           if (insideRect(c, regionW, regionH) && overlapTotal(c) <= 0) {
@@ -165,19 +174,23 @@ export function planPointLabels(
       if (!job.dropIfBlocked) rect ??= best;
     }
     if (!rect) continue;
-    placed.push({ text: job.text, rect, isHypo: job.isHypo ?? false });
+    placed.push({text: job.text, rect, isHypo: job.isHypo ?? false});
     blocked.push(rect);
   }
   return placed;
 }
 
-
 // 📍 震源の × 印を描く（白の下地＋赤の本線）。s は半辺の長さ、
 // 線幅は大きさに比例させる（s=13 で 6 / 3.5）
-export function drawHypocenterMark(ctx: SKRSContext2D, cx: number, cy: number, s: number): void {
+export function drawHypocenterMark(
+  ctx: SKRSContext2D,
+  cx: number,
+  cy: number,
+  s: number,
+): void {
   for (const [color, width] of [
-    ["#ffffff", s * 0.46],
-    ["#d32f2f", s * 0.27],
+    ['#ffffff', s * 0.46],
+    ['#d32f2f', s * 0.27],
   ] as const) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
@@ -193,7 +206,12 @@ export function drawHypocenterMark(ctx: SKRSContext2D, cx: number, cy: number, s
 // 🌋 火山の ▲ 印を描く（白の下地＋オレンジ赤の塗り）。
 // 震源の × 印と形で区別し、火口位置を示す。s は三角形の半幅、
 // 高さは 1.6s（頂点が上）。概観図では小さい s で呼ばれる
-export function drawVolcanoMark(ctx: SKRSContext2D, cx: number, cy: number, s: number): void {
+export function drawVolcanoMark(
+  ctx: SKRSContext2D,
+  cx: number,
+  cy: number,
+  s: number,
+): void {
   const triangle = (half: number): void => {
     ctx.beginPath();
     ctx.moveTo(cx, cy - half * 0.9);
@@ -203,18 +221,23 @@ export function drawVolcanoMark(ctx: SKRSContext2D, cx: number, cy: number, s: n
   };
   // 📌 白の下地（少し大きく塗って縁取りにする）
   triangle(s * 1.3);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = '#ffffff';
   ctx.fill();
   // 📌 本体は噴火を思わせるオレンジ赤の塗り
   triangle(s);
-  ctx.fillStyle = "#e64a19";
+  ctx.fillStyle = '#e64a19';
   ctx.fill();
 }
 
 // 🌀 台風の ◎ 印を描く（白の縁取り＋青緑の二重円）。震源の × 印・
 // 火山の ▲ と形で区別し、中心位置を示す。s は外円の半径。
 // 概観図では小さい s で呼ばれる
-export function drawTyphoonMark(ctx: SKRSContext2D, cx: number, cy: number, s: number): void {
+export function drawTyphoonMark(
+  ctx: SKRSContext2D,
+  cx: number,
+  cy: number,
+  s: number,
+): void {
   const circle = (r: number, color: string): void => {
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -222,10 +245,10 @@ export function drawTyphoonMark(ctx: SKRSContext2D, cx: number, cy: number, s: n
     ctx.fill();
   };
   // 📌 白の縁取り（下地）→ 青緑の外円 → 白の内円 → 青緑の中心
-  circle(s * 1.3, "#ffffff");
-  circle(s, "#00838f");
-  circle(s * 0.55, "#ffffff");
-  circle(s * 0.27, "#00838f");
+  circle(s * 1.3, '#ffffff');
+  circle(s, '#00838f');
+  circle(s * 0.55, '#ffffff');
+  circle(s * 0.27, '#00838f');
 }
 
 // 🗺️ 全国概観図に描く線群の指定（河川線など）。概観図は通常、

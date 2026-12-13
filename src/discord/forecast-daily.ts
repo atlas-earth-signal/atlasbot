@@ -1,28 +1,28 @@
 // ==========================================
 // 📰 天気日報スケジューラ
 // ==========================================
-import { dirname, join } from "node:path";
-import type { SubscriptionStore } from "../domain/store.js";
-import type { ChannelSender } from "./notify.js";
-import type { OutgoingAttachment } from "../domain/ports.js";
+import {dirname, join} from 'node:path';
+import type {SubscriptionStore} from '../domain/store.js';
+import type {ChannelSender} from './notify.js';
+import type {OutgoingAttachment} from '../domain/ports.js';
 import {
   findCapital,
   getCapitalForecast,
   type CapitalForecast,
   type CapitalPoint,
-} from "../domain/forecast.js";
-import { buildForecastEmbed } from "./embeds/forecast.js";
+} from '../domain/forecast.js';
+import {buildForecastEmbed} from './embeds/forecast.js';
 import {
   FORECAST_TABLE_FILENAME,
   buildForecastTablePng,
-} from "../render/maps/forecast-table.js";
-import { describeError } from "../platform/log.js";
-import { jstDateString } from "../domain/stats.js";
+} from '../render/maps/forecast-table.js';
+import {describeError} from '../platform/log.js';
+import {jstDateString} from '../domain/stats.js';
 import {
   SUMMARY_HOUR_JST,
   loadLastPostedDate,
   saveLastPostedDate,
-} from "./summary.js";
+} from './summary.js';
 
 // 📰 天気日報。
 // 天気日報を有効にした購読チャンネルへ、その地点の天気予報くらべ
@@ -38,7 +38,7 @@ export const FORECAST_DAILY_HOUR_JST = SUMMARY_HOUR_JST;
 
 // 🕐 投稿済み日付の保存先。購読ストアと同じディレクトリに置く
 export function forecastDailyStatePath(subscriptionsFile: string): string {
-  return join(dirname(subscriptionsFile), "forecast-daily-state.json");
+  return join(dirname(subscriptionsFile), 'forecast-daily-state.json');
 }
 
 export interface ForecastDailyDeps {
@@ -100,14 +100,14 @@ export class ForecastDailyScheduler {
     // ⚠️ format() の文字列（"06時"）を Number() に渡すと NaN になり
     // 時刻チェックが無効化されるため、parts から hour を取る
     // （日刊サマリーと同じ作法）
-    const hourPart = new Intl.DateTimeFormat("ja-JP", {
-      timeZone: "Asia/Tokyo",
-      hour: "2-digit",
-      hourCycle: "h23",
+    const hourPart = new Intl.DateTimeFormat('ja-JP', {
+      timeZone: 'Asia/Tokyo',
+      hour: '2-digit',
+      hourCycle: 'h23',
     })
       .formatToParts(now)
-      .find((p) => p.type === "hour");
-    const jstHour = Number(hourPart?.value ?? "0");
+      .find(p => p.type === 'hour');
+    const jstHour = Number(hourPart?.value ?? '0');
     if (jstHour < FORECAST_DAILY_HOUR_JST) return;
     this.running = true;
     try {
@@ -150,7 +150,7 @@ export class ForecastDailyScheduler {
         // ハンドラと同じ判定）。失敗した源だけの場合は、Embed 側が
         // 「取得できませんでした」と明示して残りで成立する
         const anySource =
-          fc.jma !== null || Object.values(fc.models).some((m) => m !== null);
+          fc.jma !== null || Object.values(fc.models).some(m => m !== null);
         if (!anySource) {
           this.log(
             `天気日報をスキップしました (channel=${sub.channelId}, location=${location}): 全情報源を取得できませんでした`,
@@ -165,13 +165,13 @@ export class ForecastDailyScheduler {
         try {
           const png = await buildImage(fc);
           embed.setImage(`attachment://${FORECAST_TABLE_FILENAME}`);
-          attachment = { name: FORECAST_TABLE_FILENAME, data: png };
+          attachment = {name: FORECAST_TABLE_FILENAME, data: png};
         } catch (err) {
           this.log(
             `天気日報の表画像の生成に失敗しました (channel=${sub.channelId}): ${describeError(err)}`,
           );
         }
-        await this.deps.sender.send(sub.channelId, { embed, attachment });
+        await this.deps.sender.send(sub.channelId, {embed, attachment});
         posted++;
       } catch (err) {
         this.log(

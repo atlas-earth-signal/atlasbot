@@ -5,18 +5,25 @@
 // 「ATLAS Global | {ping}ms | Connected」（提供名を名乗る）。
 // 接続状態を表示に担わせている。
 
-import { ActivityType, type Client } from "discord.js";
+import {ActivityType, type Client} from 'discord.js';
 
 export function presenceText(pingMs: number, atlasConnected: boolean): string {
-  return `ATLAS Global | ${pingMs}ms | ${atlasConnected ? "Connected" : "Reconnecting"}`;
+  return `ATLAS Global | ${pingMs}ms | ${atlasConnected ? 'Connected' : 'Reconnecting'}`;
 }
 
-export function startPresence(client: Client, isConnected: () => boolean, intervalMs = 60000): NodeJS.Timeout {
+export function startPresence(
+  client: Client,
+  isConnected: () => boolean,
+  intervalMs = 60000,
+): NodeJS.Timeout {
   const update = () => {
     if (!client.user) return;
-    client.user.setActivity(presenceText(Math.max(0, Math.round(client.ws.ping)), isConnected()), {
-      type: ActivityType.Watching,
-    });
+    client.user.setActivity(
+      presenceText(Math.max(0, Math.round(client.ws.ping)), isConnected()),
+      {
+        type: ActivityType.Watching,
+      },
+    );
   };
   update();
   const timer = setInterval(update, intervalMs);

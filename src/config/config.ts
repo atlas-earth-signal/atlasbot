@@ -16,8 +16,8 @@
 // ログ出力だけに倒す。コマンドへの返信（利用者操作への応答）は
 // 配信ではないため対象外。
 
-export type AtlasbotProfile = "ja" | "global" | "dedicated";
-export type LogLevelName = "debug" | "info" | "warn" | "error";
+export type AtlasbotProfile = 'ja' | 'global' | 'dedicated';
+export type LogLevelName = 'debug' | 'info' | 'warn' | 'error';
 
 export interface Config {
   // 📌 インスタンスプロファイル
@@ -53,13 +53,12 @@ export interface Config {
 // 📌 本 Bot が読む ATLASBOT_* 環境変数の一覧。未知の ATLASBOT_* キーは
 // typo の可能性が高いため起動時にエラーにする
 export const KNOWN_ATLASBOT_ENV_KEYS: readonly string[] = [
-  "ATLASBOT_PROFILE",
-  "ATLASBOT_GUILD_ID",
-  "ATLASBOT_DELIVERY_ENABLED",
-  "ATLASBOT_DRY_RUN",
-  "ATLASBOT_ASSETS_DIR",
+  'ATLASBOT_PROFILE',
+  'ATLASBOT_GUILD_ID',
+  'ATLASBOT_DELIVERY_ENABLED',
+  'ATLASBOT_DRY_RUN',
+  'ATLASBOT_ASSETS_DIR',
 ];
-
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
   const v = env[name]?.trim();
@@ -70,15 +69,19 @@ function required(env: NodeJS.ProcessEnv, name: string): string {
 function parseBool(env: NodeJS.ProcessEnv, name: string): boolean {
   const v = env[name]?.trim().toLowerCase();
   if (!v) return false;
-  if (["1", "true", "yes", "on"].includes(v)) return true;
-  if (["0", "false", "no", "off"].includes(v)) return false;
-  throw new Error(`環境変数 ${name} は真偽値（1/0, true/false）で指定してください: ${env[name]}`);
+  if (['1', 'true', 'yes', 'on'].includes(v)) return true;
+  if (['0', 'false', 'no', 'off'].includes(v)) return false;
+  throw new Error(
+    `環境変数 ${name} は真偽値（1/0, true/false）で指定してください: ${env[name]}`,
+  );
 }
 
 function parseSnowflake(env: NodeJS.ProcessEnv, name: string): string | null {
   const v = env[name]?.trim() || null;
   if (v !== null && !/^\d{5,25}$/.test(v)) {
-    throw new Error(`環境変数 ${name} は Discord の ID（数字列）で指定してください`);
+    throw new Error(
+      `環境変数 ${name} は Discord の ID（数字列）で指定してください`,
+    );
   }
   return v;
 }
@@ -87,17 +90,22 @@ function parseProfile(
   env: NodeJS.ProcessEnv,
   override: AtlasbotProfile | undefined,
 ): AtlasbotProfile {
-  const raw = override ?? env.ATLASBOT_PROFILE?.trim().toLowerCase() ?? "";
-  if (raw === "") return "ja";
-  if (raw === "ja" || raw === "global" || raw === "dedicated") return raw;
-  throw new Error(`環境変数 ATLASBOT_PROFILE は ja / global / dedicated のいずれかです: ${raw}`);
+  const raw = override ?? env.ATLASBOT_PROFILE?.trim().toLowerCase() ?? '';
+  if (raw === '') return 'ja';
+  if (raw === 'ja' || raw === 'global' || raw === 'dedicated') return raw;
+  throw new Error(
+    `環境変数 ATLASBOT_PROFILE は ja / global / dedicated のいずれかです: ${raw}`,
+  );
 }
 
 function parseLogLevel(env: NodeJS.ProcessEnv): LogLevelName {
-  const raw = env.LOG_LEVEL?.trim().toLowerCase() ?? "";
-  if (raw === "") return "info";
-  if (raw === "debug" || raw === "info" || raw === "warn" || raw === "error") return raw;
-  throw new Error(`環境変数 LOG_LEVEL は debug / info / warn / error のいずれかです: ${raw}`);
+  const raw = env.LOG_LEVEL?.trim().toLowerCase() ?? '';
+  if (raw === '') return 'info';
+  if (raw === 'debug' || raw === 'info' || raw === 'warn' || raw === 'error')
+    return raw;
+  throw new Error(
+    `環境変数 LOG_LEVEL は debug / info / warn / error のいずれかです: ${raw}`,
+  );
 }
 
 // ------------------------------------------
@@ -105,45 +113,56 @@ function parseLogLevel(env: NodeJS.ProcessEnv): LogLevelName {
 // ------------------------------------------
 export function loadConfig(
   env: NodeJS.ProcessEnv = process.env,
-  opts: { profile?: AtlasbotProfile } = {},
+  opts: {profile?: AtlasbotProfile} = {},
 ): Config {
   for (const key of Object.keys(env)) {
-    if (key.startsWith("ATLASBOT_") && !KNOWN_ATLASBOT_ENV_KEYS.includes(key)) {
+    if (key.startsWith('ATLASBOT_') && !KNOWN_ATLASBOT_ENV_KEYS.includes(key)) {
       throw new Error(
         `未知の環境変数 ${key} が設定されています（typo の可能性があります。` +
-          `有効な ATLASBOT_* は ${KNOWN_ATLASBOT_ENV_KEYS.join(", ")}）`,
+          `有効な ATLASBOT_* は ${KNOWN_ATLASBOT_ENV_KEYS.join(', ')}）`,
       );
     }
   }
   const profile = parseProfile(env, opts.profile);
-  const dedicatedGuildId = parseSnowflake(env, "ATLASBOT_GUILD_ID");
-  if (profile === "dedicated" && !dedicatedGuildId) {
-    throw new Error("dedicated プロファイルには ATLASBOT_GUILD_ID（専用ギルド ID）が必須です");
+  const dedicatedGuildId = parseSnowflake(env, 'ATLASBOT_GUILD_ID');
+  if (profile === 'dedicated' && !dedicatedGuildId) {
+    throw new Error(
+      'dedicated プロファイルには ATLASBOT_GUILD_ID（専用ギルド ID）が必須です',
+    );
   }
-  if (profile === "global" && dedicatedGuildId) {
-    throw new Error("global プロファイルでは ATLASBOT_GUILD_ID は使えません（専用ギルド固定は dedicated）");
+  if (profile === 'global' && dedicatedGuildId) {
+    throw new Error(
+      'global プロファイルでは ATLASBOT_GUILD_ID は使えません（専用ギルド固定は dedicated）',
+    );
   }
-  const atlasBaseUrl = (env.ATLAS_BASE_URL?.trim() || "http://localhost:8730").replace(/\/+$/, "");
+  const atlasBaseUrl = (
+    env.ATLAS_BASE_URL?.trim() || 'http://localhost:8730'
+  ).replace(/\/+$/, '');
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(atlasBaseUrl);
   } catch {
-    throw new Error(`環境変数 ATLAS_BASE_URL が URL として解釈できません: ${atlasBaseUrl}`);
+    throw new Error(
+      `環境変数 ATLAS_BASE_URL が URL として解釈できません: ${atlasBaseUrl}`,
+    );
   }
-  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-    throw new Error(`環境変数 ATLAS_BASE_URL は http(s) URL で指定してください: ${atlasBaseUrl}`);
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    throw new Error(
+      `環境変数 ATLAS_BASE_URL は http(s) URL で指定してください: ${atlasBaseUrl}`,
+    );
   }
-  const dryRun = parseBool(env, "ATLASBOT_DRY_RUN");
-  const deliveryOptIn = parseBool(env, "ATLASBOT_DELIVERY_ENABLED");
+  const dryRun = parseBool(env, 'ATLASBOT_DRY_RUN');
+  const deliveryOptIn = parseBool(env, 'ATLASBOT_DELIVERY_ENABLED');
   return {
     profile,
-    discordToken: required(env, "DISCORD_TOKEN"),
-    discordClientId: parseSnowflake(env, "DISCORD_CLIENT_ID"),
-    discordGuildId: parseSnowflake(env, "DISCORD_GUILD_ID"),
+    discordToken: required(env, 'DISCORD_TOKEN'),
+    discordClientId: parseSnowflake(env, 'DISCORD_CLIENT_ID'),
+    discordGuildId: parseSnowflake(env, 'DISCORD_GUILD_ID'),
     dedicatedGuildId,
     atlasBaseUrl,
-    atlasToken: required(env, "ATLAS_TOKEN"),
-    subscriptionsFile: env.SUBSCRIPTIONS_FILE?.trim() || "data/subscriptions.json",
+    atlasToken: required(env, 'ATLAS_TOKEN'),
+    subscriptionsFile:
+      env.SUBSCRIPTIONS_FILE?.trim() || 'data/subscriptions.json',
     deliveryEnabled: deliveryOptIn && !dryRun,
     dryRun,
     logLevel: parseLogLevel(env),

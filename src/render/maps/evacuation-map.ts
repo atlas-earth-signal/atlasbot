@@ -22,8 +22,11 @@
 // 📌 出典は Embed と同じく由来で出し分ける: 公式ポータル由来
 // は「都道府県防災ポータル」、非公式フォールバック（Yahoo!
 // 天気・災害）由来は媒体名をクレジットに明記する。
-import { evacuationColor, evacuationLevelLabel } from "../../domain/presentation/evacuation.js";
-import type { EvacuationEvent } from "../../domain/types.js";
+import {
+  evacuationColor,
+  evacuationLevelLabel,
+} from '../../domain/presentation/evacuation.js';
+import type {EvacuationEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
   dateValues,
@@ -32,22 +35,27 @@ import {
   type MapPoint,
   type PanelLadderSpec,
   type ReportPanelItem,
-} from "./core.js";
-import { fillSpecForRegions } from "./area-fill.js";
+} from './core.js';
+import {fillSpecForRegions} from './area-fill.js';
 import {
   MUNICIPALITY_POLYGON_CREDIT_SUFFIX,
   resolveMunicipalityFill,
   type MunicipalityPolygonsMaster,
-} from "./municipality-polygons.js";
-import { resolveMunicipality, type MunicipalitiesMaster } from "./municipalities.js";
-import { colorHex } from "./river-map.js";
+} from './municipality-polygons.js';
+import {
+  resolveMunicipality,
+  type MunicipalitiesMaster,
+} from './municipalities.js';
+import {colorHex} from './river-map.js';
 
 // 📝 地図クレジット（由来で出し分ける。Embed の出典ラベルと
 // 同じ規則）
-export function evacuationMapCredit(e: Pick<EvacuationEvent, "official">): string {
+export function evacuationMapCredit(
+  e: Pick<EvacuationEvent, 'official'>,
+): string {
   return e.official
-    ? "地図: 国土地理院 / 出典: 都道府県防災ポータル｜ATLAS 編集電文"
-    : "地図: 国土地理院 / 出典: Yahoo!天気・災害｜ATLAS 編集電文";
+    ? '地図: 国土地理院 / 出典: 都道府県防災ポータル｜ATLAS 編集電文'
+    : '地図: 国土地理院 / 出典: Yahoo!天気・災害｜ATLAS 編集電文';
 }
 
 // 🪜 警戒レベルの段（公式スキーム: 名称と色）。色は公式の
@@ -57,13 +65,44 @@ export function evacuationMapCredit(e: Pick<EvacuationEvent, "official">): strin
 // 安全確保）は、住民の行動が切り替わる段として公式スキーム
 // どおり強調する（非現在でもラベルを段色で出す）
 export const EVACUATION_LEVEL_STEPS = [
-  { level: 1, name: "早期注意情報", color: "#4fc3f7", darkText: true, emphasized: false },
-  { level: 2, name: "大雨・洪水・高潮注意報", color: "#fdd835", darkText: true, emphasized: false },
-  { level: 3, name: "高齢者等避難", color: "#d32f2f", darkText: false, emphasized: false },
-  { level: 4, name: "避難指示", color: "#8e24aa", darkText: false, emphasized: true },
+  {
+    level: 1,
+    name: '早期注意情報',
+    color: '#4fc3f7',
+    darkText: true,
+    emphasized: false,
+  },
+  {
+    level: 2,
+    name: '大雨・洪水・高潮注意報',
+    color: '#fdd835',
+    darkText: true,
+    emphasized: false,
+  },
+  {
+    level: 3,
+    name: '高齢者等避難',
+    color: '#d32f2f',
+    darkText: false,
+    emphasized: false,
+  },
+  {
+    level: 4,
+    name: '避難指示',
+    color: '#8e24aa',
+    darkText: false,
+    emphasized: true,
+  },
   // 📌 レベル5の段色は黒（#212121）で暗地では読めないため、
   // 強調ラベルだけ明色にする（公式の黒帯＋白文字の関係）
-  { level: 5, name: "緊急安全確保", color: "#212121", darkText: false, emphasized: true, labelColor: "#e0e0e0" },
+  {
+    level: 5,
+    name: '緊急安全確保',
+    color: '#212121',
+    darkText: false,
+    emphasized: true,
+    labelColor: '#e0e0e0',
+  },
 ] as const;
 
 /**
@@ -74,19 +113,19 @@ export const EVACUATION_LEVEL_STEPS = [
  * ごとの内訳は対象地区の項目が担う。
  */
 export function evacuationLadderSpec(
-  e: Pick<EvacuationEvent, "status" | "maxLevel">,
+  e: Pick<EvacuationEvent, 'status' | 'maxLevel'>,
 ): PanelLadderSpec | null {
-  if (e.status === "lifted") return null;
+  if (e.status === 'lifted') return null;
   if (e.maxLevel === null || e.maxLevel === undefined) return null;
-  const idx = EVACUATION_LEVEL_STEPS.findIndex((s) => s.level === e.maxLevel);
+  const idx = EVACUATION_LEVEL_STEPS.findIndex(s => s.level === e.maxLevel);
   if (idx < 0) return null;
   return {
-    steps: EVACUATION_LEVEL_STEPS.map((s) => ({
+    steps: EVACUATION_LEVEL_STEPS.map(s => ({
       label: `レベル${s.level} ${s.name}`,
       color: s.color,
       darkText: s.darkText,
       emphasized: s.emphasized,
-      labelColor: "labelColor" in s ? s.labelColor : undefined,
+      labelColor: 'labelColor' in s ? s.labelColor : undefined,
     })),
     currentIndex: idx,
   };
@@ -94,38 +133,38 @@ export function evacuationLadderSpec(
 
 // 📋 避難情報レポートのパネル項目
 export function evacuationPanelItems(e: EvacuationEvent): ReportPanelItem[] {
-  const lifted = e.status === "lifted";
+  const lifted = e.status === 'lifted';
   const items: ReportPanelItem[] = [];
   if (lifted) {
     items.push({
-      label: "警戒レベル",
-      sub: "Alert Level",
-      values: ["解除"],
-      kind: "grade",
+      label: '警戒レベル',
+      sub: 'Alert Level',
+      values: ['解除'],
+      kind: 'grade',
       color: colorHex(evacuationColor(e)),
     });
   } else if (e.maxLevel !== null && e.maxLevel !== undefined) {
     items.push({
-      label: "警戒レベル",
-      sub: "Alert Level",
+      label: '警戒レベル',
+      sub: 'Alert Level',
       values: [evacuationLevelLabel(e.maxLevel)],
-      kind: "grade",
+      kind: 'grade',
       color: colorHex(evacuationColor(e)),
     });
   } else {
     items.push({
-      label: "警戒レベル",
-      sub: "Alert Level",
-      values: ["発令中"],
-      kind: "grade",
+      label: '警戒レベル',
+      sub: 'Alert Level',
+      values: ['発令中'],
+      kind: 'grade',
       color: colorHex(evacuationColor(e)),
     });
   }
   items.push({
-    label: "対象市区町村",
-    sub: "Municipality",
+    label: '対象市区町村',
+    sub: 'Municipality',
     values: [`${e.prefName}${e.cityName}`],
-    kind: "epicenter",
+    kind: 'epicenter',
   });
   // 🪜 発令中でレベルが読める場合は、ヒーローの下に段階
   // ラダーを出す（最大レベルの位置を示す。地区ごとの内訳は
@@ -133,47 +172,49 @@ export function evacuationPanelItems(e: EvacuationEvent): ReportPanelItem[] {
   const ladder = evacuationLadderSpec(e);
   if (ladder) {
     items.splice(1, 0, {
-      label: "警戒レベルの段階",
-      sub: "Level Ladder",
+      label: '警戒レベルの段階',
+      sub: 'Level Ladder',
       values: [],
-      kind: "ladder",
+      kind: 'ladder',
       ladder,
     });
   }
   const announced = e.announcedAt ?? (e.time || null);
   if (announced) {
     items.push({
-      label: "発表",
-      sub: "Announced",
+      label: '発表',
+      sub: 'Announced',
       values: dateValues(announced),
-      kind: "date",
+      kind: 'date',
     });
   }
-  const districts = (e.districts ?? []).filter((d) => d && typeof d.name === "string" && d.name !== "");
+  const districts = (e.districts ?? []).filter(
+    d => d && typeof d.name === 'string' && d.name !== '',
+  );
   if (districts.length > 0) {
-    const first = districts.slice(0, 3).map((d) => d.name);
+    const first = districts.slice(0, 3).map(d => d.name);
     const rest = districts.length - first.length;
     items.push({
-      label: "対象地区",
-      sub: "Districts",
+      label: '対象地区',
+      sub: 'Districts',
       values: [`${districts.length}地区`],
-      kind: "value",
-      note: first.join("、") + (rest > 0 ? ` ほか${rest}地区` : ""),
+      kind: 'value',
+      note: first.join('、') + (rest > 0 ? ` ほか${rest}地区` : ''),
     });
   }
   const people: string[] = [];
   if (e.totalHouseholds !== null && e.totalHouseholds !== undefined) {
-    people.push(`${e.totalHouseholds.toLocaleString("ja-JP")}世帯`);
+    people.push(`${e.totalHouseholds.toLocaleString('ja-JP')}世帯`);
   }
   if (e.totalPeople !== null && e.totalPeople !== undefined) {
-    people.push(`${e.totalPeople.toLocaleString("ja-JP")}人`);
+    people.push(`${e.totalPeople.toLocaleString('ja-JP')}人`);
   }
   if (people.length > 0) {
     items.push({
-      label: "対象世帯数・人数",
-      sub: "Households / People",
-      values: [people.join(" / ")],
-      kind: "value",
+      label: '対象世帯数・人数',
+      sub: 'Households / People',
+      values: [people.join(' / ')],
+      kind: 'value',
     });
   }
   // 📌 見出し（headline）はパネルに載せない。見出しの全文は
@@ -182,7 +223,10 @@ export function evacuationPanelItems(e: EvacuationEvent): ReportPanelItem[] {
   // （ヒーロー・ラダー・対象市区町村・発表は落とさない。
   // dropPanelItemsToFit は末尾側から落とすため、項目の並び
   // 順どおり世帯数・人数が先に落ちる）
-  return dropPanelItemsToFit(items, (i) => i.label === "対象世帯数・人数" || i.label === "対象地区");
+  return dropPanelItemsToFit(
+    items,
+    i => i.label === '対象世帯数・人数' || i.label === '対象地区',
+  );
 }
 
 /**
@@ -192,9 +236,9 @@ export function evacuationPanelItems(e: EvacuationEvent): ReportPanelItem[] {
  */
 export async function buildEvacuationMapPng(
   e: EvacuationEvent,
-  master: MunicipalitiesMaster["municipalities"] | null,
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null = null,
-  opts: { now?: Date } = {},
+  master: MunicipalitiesMaster['municipalities'] | null,
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null = null,
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
   const entry = resolveMunicipality(master, {
     cityCode: e.cityCode || null,
@@ -212,7 +256,7 @@ export async function buildEvacuationMapPng(
       rank: 100,
       radius: 12,
       color,
-      markerLabel: "",
+      markerLabel: '',
       darkLabel: false,
     },
   ];
@@ -221,24 +265,29 @@ export async function buildEvacuationMapPng(
   // ＋代表点マーカー）
   const fill = resolveMunicipalityFill(polygons, entry);
   const regionFill = fill
-    ? fillSpecForRegions(fill.regions, [fill.key], color, MUNICIPALITY_POLYGON_CREDIT_SUFFIX)
+    ? fillSpecForRegions(
+        fill.regions,
+        [fill.key],
+        color,
+        MUNICIPALITY_POLYGON_CREDIT_SUFFIX,
+      )
     : null;
   const items = evacuationPanelItems(e);
   return assembleReportMap({
-    titleMain: e.status === "lifted" ? "避難情報（解除）" : "避難情報",
-    titleSub: "Evacuation Information",
-    issueTime: e.announcedAt ?? e.time ?? "",
+    titleMain: e.status === 'lifted' ? '避難情報（解除）' : '避難情報',
+    titleSub: 'Evacuation Information',
+    issueTime: e.announcedAt ?? e.time ?? '',
     points,
     hypo: null,
     viewCoords: fill?.anchors,
     // 📐 市区町村規模へ寄せる（最小スパンとタイル吸着で画角が
     // 広がり・ずれて対象が小さく/端に寄るのを防ぐ）
     freeOrigin: true,
-    minSpan: { lat: 0.35, lon: 0.45 },
+    minSpan: {lat: 0.35, lon: 0.45},
     panelItems: items,
     panelYs: panelYsFor(items),
     credit: evacuationMapCredit(e),
-    labelMode: "plan",
+    labelMode: 'plan',
     regionFill,
     // 🏙️ 表示範囲内の全市区町村の境界線を塗りの下に敷く
     municipalityBoundaries: polygons,

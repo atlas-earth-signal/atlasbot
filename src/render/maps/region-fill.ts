@@ -11,9 +11,9 @@
 // 📍 ポリゴンは [経度, 緯度] の列。polygons は「ポリゴンの列」で、
 // 各ポリゴンは「リングの列」（先頭が外周、残りは穴）。
 // ⚠️ 塗りはマーカーの下地であり、座標データそのものは変更しない。
-import type { SKRSContext2D } from "@napi-rs/canvas";
-import { scaleColor } from "./core/constants.js";
-import { projectInView, type MapView } from "./core/view.js";
+import type {SKRSContext2D} from '@napi-rs/canvas';
+import {scaleColor} from './core/constants.js';
+import {projectInView, type MapView} from './core/view.js';
 
 // 📌 ATLAS /v1/master/eew-polygons の形式
 export interface EewPolygonsMaster {
@@ -40,12 +40,19 @@ export type RegionPolygons = Readonly<Record<string, EewRegionEntry>>;
  * 📍 点がリングの内側にあるか（レイキャスト法）。
  * リングは [経度, 緯度] の列で、閉じているかどうかは問わない。
  */
-export function pointInRing(lon: number, lat: number, ring: [number, number][]): boolean {
+export function pointInRing(
+  lon: number,
+  lat: number,
+  ring: [number, number][],
+): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i];
     const [xj, yj] = ring[j];
-    if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
+    if (
+      yi > lat !== yj > lat &&
+      lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi
+    ) {
       inside = !inside;
     }
   }
@@ -56,7 +63,11 @@ export function pointInRing(lon: number, lat: number, ring: [number, number][]):
  * 📍 点が区域ポリゴンの内側にあるか。いずれかのポリゴンの外周に
  * 入り、その穴のどれにも入っていなければ内側とする。
  */
-export function pointInPolygon(lon: number, lat: number, polygons: [number, number][][][]): boolean {
+export function pointInPolygon(
+  lon: number,
+  lat: number,
+  polygons: [number, number][][][],
+): boolean {
   for (const polygon of polygons ?? []) {
     if (!polygon || polygon.length === 0) continue;
     if (!pointInRing(lon, lat, polygon[0])) continue;
@@ -75,7 +86,7 @@ export function pointInPolygon(lon: number, lat: number, polygons: [number, numb
 // 🗺️ 区域ポリゴン全体の外接矩形（ビューとの重なり判定用）
 export function regionPolygonsBbox(
   polygons: [number, number][][][],
-): { lonMin: number; lonMax: number; latMin: number; latMax: number } | null {
+): {lonMin: number; lonMax: number; latMin: number; latMax: number} | null {
   let lonMin = Infinity;
   let lonMax = -Infinity;
   let latMin = Infinity;
@@ -92,7 +103,7 @@ export function regionPolygonsBbox(
     }
   }
   if (!Number.isFinite(lonMin)) return null;
-  return { lonMin, lonMax, latMin, latMax };
+  return {lonMin, lonMax, latMin, latMax};
 }
 
 // ------------------------------------------
@@ -120,15 +131,13 @@ export function darkenColor(hex: string, factor: number): string {
   let digits = m[1];
   if (digits.length === 3) {
     digits = digits
-      .split("")
-      .map((c) => c + c)
-      .join("");
+      .split('')
+      .map(c => c + c)
+      .join('');
   }
   const channel = (i: number): string => {
     const v = Math.round(parseInt(digits.slice(i, i + 2), 16) * f);
-    return Math.min(255, Math.max(0, v))
-      .toString(16)
-      .padStart(2, "0");
+    return Math.min(255, Math.max(0, v)).toString(16).padStart(2, '0');
   };
   return `#${channel(0)}${channel(2)}${channel(4)}`;
 }
@@ -136,7 +145,7 @@ export function darkenColor(hex: string, factor: number): string {
 // 📐 リング列（[経度, 緯度]）の外接矩形。点が無ければ null
 function ringsBbox(
   rings: [number, number][][],
-): { lonMin: number; lonMax: number; latMin: number; latMax: number } | null {
+): {lonMin: number; lonMax: number; latMin: number; latMax: number} | null {
   let lonMin = Infinity;
   let lonMax = -Infinity;
   let latMin = Infinity;
@@ -151,7 +160,7 @@ function ringsBbox(
     }
   }
   if (!Number.isFinite(lonMin)) return null;
-  return { lonMin, lonMax, latMin, latMax };
+  return {lonMin, lonMax, latMin, latMax};
 }
 
 /**
@@ -184,7 +193,9 @@ export function drawRegionFill(
     // 🗺️ 形状の差し替え（市区町村ポリゴン）があればそちらを使う
     const geometry = geometryByName?.get(name);
     const useGeometry = geometry !== undefined && geometry.length > 0;
-    const bbox = useGeometry ? ringsBbox(geometry) : regionPolygonsBbox(entry.polygons);
+    const bbox = useGeometry
+      ? ringsBbox(geometry)
+      : regionPolygonsBbox(entry.polygons);
     if (!bbox) continue;
     const nw = projectInView(view, bbox.latMax, bbox.lonMin);
     const se = projectInView(view, bbox.latMin, bbox.lonMax);
@@ -212,7 +223,7 @@ export function drawRegionFill(
     // 📌 穴は even-odd で抜く（外周と穴を1パスで描くため）
     ctx.globalAlpha = REGION_FILL_ALPHA;
     ctx.fillStyle = color;
-    ctx.fill("evenodd");
+    ctx.fill('evenodd');
     // 📌 輪郭は震度色を暗くした色の実線（不透明）で引く。同色の
     // 半透明線では塗りとの差が付かず境界が見えなかったため
     ctx.globalAlpha = 1;

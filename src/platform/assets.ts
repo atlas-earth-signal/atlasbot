@@ -9,9 +9,9 @@
 // 欠落時に空データ／フォールバックフォントへ倒れる（下地が
 // 海色＋重畳だけの地図になる）。本モジュールは配置先の解決と
 // 有無の診断だけを担う。
-import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import {existsSync} from 'node:fs';
+import {dirname, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 let overrideDir: string | null = null;
 let cachedDir: string | null = null;
@@ -37,12 +37,12 @@ export function assetsDir(): string {
   } else {
     let dir = dirname(fileURLToPath(import.meta.url));
     for (let i = 0; i < 8; i++) {
-      if (existsSync(join(dir, "package.json"))) break;
+      if (existsSync(join(dir, 'package.json'))) break;
       const parent = dirname(dir);
       if (parent === dir) break;
       dir = parent;
     }
-    cachedDir = join(dir, "assets");
+    cachedDir = join(dir, 'assets');
   }
   return cachedDir;
 }
@@ -67,11 +67,11 @@ export interface AssetAvailability {
 export function assetAvailability(): AssetAvailability {
   return {
     fonts:
-      existsSync(assetPath("fonts", "BIZUDPGothic-Regular.ttf")) ||
-      existsSync(assetPath("fonts", "NotoSansJP-Regular.ttf")),
-    osmstyle: existsSync(assetPath("osmstyle", "index.json")),
-    world: existsSync(assetPath("world", "countries-50m.json")),
-    trenches: existsSync(assetPath("trenches.json")),
+      existsSync(assetPath('fonts', 'BIZUDPGothic-Regular.ttf')) ||
+      existsSync(assetPath('fonts', 'NotoSansJP-Regular.ttf')),
+    osmstyle: existsSync(assetPath('osmstyle', 'index.json')),
+    world: existsSync(assetPath('world', 'countries-50m.json')),
+    trenches: existsSync(assetPath('trenches.json')),
   };
 }
 
@@ -80,14 +80,16 @@ export function assetAvailability(): AssetAvailability {
 export function describeAssets(): string {
   const a = assetAvailability();
   const parts = [
-    `fonts=${a.fonts ? "ok" : "missing"}`,
-    `osmstyle=${a.osmstyle ? "ok" : "missing"}`,
-    `world=${a.world ? "ok" : "missing"}`,
-    `trenches=${a.trenches ? "ok" : "missing"}`,
+    `fonts=${a.fonts ? 'ok' : 'missing'}`,
+    `osmstyle=${a.osmstyle ? 'ok' : 'missing'}`,
+    `world=${a.world ? 'ok' : 'missing'}`,
+    `trenches=${a.trenches ? 'ok' : 'missing'}`,
   ];
   const missing = !a.fonts || !a.osmstyle || !a.world || !a.trenches;
   return (
-    `assets: ${parts.join(" ")} (${assetsDir()})` +
-    (missing ? " — 欠落分はフォールバック描画になります。取得手順は docs/assets.md" : "")
+    `assets: ${parts.join(' ')} (${assetsDir()})` +
+    (missing
+      ? ' — 欠落分はフォールバック描画になります。取得手順は docs/assets.md'
+      : '')
   );
 }

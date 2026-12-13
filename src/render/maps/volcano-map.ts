@@ -20,9 +20,9 @@
 // 対象市町村の代表点マーカー）は volcano-diagram.ts が担う。
 // 火山名ラベルは ▲ マーカーに被らない位置へ置く
 // （hypoLabelAvoidsMarker）。
-import { isoToJstLabel } from "../../domain/presentation/common.js";
-import { volcanoColor } from "../../domain/presentation/volcano.js";
-import type { VolcanoEvent } from "../../domain/types.js";
+import {isoToJstLabel} from '../../domain/presentation/common.js';
+import {volcanoColor} from '../../domain/presentation/volcano.js';
+import type {VolcanoEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
   dateValues,
@@ -31,9 +31,12 @@ import {
   panelYsFor,
   type PanelLadderSpec,
   type ReportPanelItem,
-} from "./core.js";
-import { resolveMunicipality, type MunicipalitiesMaster } from "./municipalities.js";
-import { colorHex } from "./river-map.js";
+} from './core.js';
+import {
+  resolveMunicipality,
+  type MunicipalitiesMaster,
+} from './municipalities.js';
+import {colorHex} from './river-map.js';
 import {
   ASH_DOT_COLOR,
   plumeDirectionBearing,
@@ -41,17 +44,16 @@ import {
   volcanoDiagramLegend,
   volcanoDiagramUnderlay,
   volcanoDiagramViewCoords,
-} from "./volcano-diagram.js";
+} from './volcano-diagram.js';
 
 // 📦 ATLAS /v1/master/volcanoes の形式
 export interface VolcanoesMaster {
-  volcanoes: { name: string; lat: number; lon: number }[];
+  volcanoes: {name: string; lat: number; lon: number}[];
 }
-
 
 // 🌋 名前の正規化（火口限定の括弧書きを落とす）
 function baseVolcanoName(name: string): string {
-  return name.replace(/（[^）]*）$/, "").trim();
+  return name.replace(/（[^）]*）$/, '').trim();
 }
 
 /**
@@ -60,23 +62,26 @@ function baseVolcanoName(name: string): string {
  * 解決できなければ null。
  */
 export function resolveVolcanoCoord(
-  e: Pick<VolcanoEvent, "volcanoName" | "lat" | "lon">,
-  volcanoes: VolcanoesMaster["volcanoes"] | null,
-): { lat: number; lon: number } | null {
+  e: Pick<VolcanoEvent, 'volcanoName' | 'lat' | 'lon'>,
+  volcanoes: VolcanoesMaster['volcanoes'] | null,
+): {lat: number; lon: number} | null {
   if (isValidCoord(e.lat, e.lon) && !(e.lat === 0 && e.lon === 0)) {
-    return { lat: e.lat as number, lon: e.lon as number };
+    return {lat: e.lat as number, lon: e.lon as number};
   }
   const list = (volcanoes ?? []).filter(
-    (v) => v && typeof v.name === "string" && isValidCoord(v.lat, v.lon),
+    v => v && typeof v.name === 'string' && isValidCoord(v.lat, v.lon),
   );
-  const exact = list.find((v) => v.name === e.volcanoName);
-  if (exact) return { lat: exact.lat, lon: exact.lon };
-  const base = baseVolcanoName(e.volcanoName ?? "");
+  const exact = list.find(v => v.name === e.volcanoName);
+  if (exact) return {lat: exact.lat, lon: exact.lon};
+  const base = baseVolcanoName(e.volcanoName ?? '');
   if (base) {
     const byBase = list.find(
-      (v) => baseVolcanoName(v.name) === base || v.name.startsWith(base) || base.startsWith(baseVolcanoName(v.name)),
+      v =>
+        baseVolcanoName(v.name) === base ||
+        v.name.startsWith(base) ||
+        base.startsWith(baseVolcanoName(v.name)),
     );
-    if (byBase) return { lat: byBase.lat, lon: byBase.lon };
+    if (byBase) return {lat: byBase.lat, lon: byBase.lon};
   }
   return null;
 }
@@ -91,21 +96,38 @@ export const VOLCANO_POINT_FRAME_HALF_LAT = 0.55;
 export const VOLCANO_POINT_FRAME_HALF_LON = 0.65;
 
 // 📍 火山中心の枠の四隅（ビュー決定専用）
-export function volcanoPointFrameAnchors(coord: { lat: number; lon: number }): { lat: number; lon: number }[] {
+export function volcanoPointFrameAnchors(coord: {
+  lat: number;
+  lon: number;
+}): {lat: number; lon: number}[] {
   return [
-    { lat: coord.lat - VOLCANO_POINT_FRAME_HALF_LAT, lon: coord.lon - VOLCANO_POINT_FRAME_HALF_LON },
-    { lat: coord.lat - VOLCANO_POINT_FRAME_HALF_LAT, lon: coord.lon + VOLCANO_POINT_FRAME_HALF_LON },
-    { lat: coord.lat + VOLCANO_POINT_FRAME_HALF_LAT, lon: coord.lon - VOLCANO_POINT_FRAME_HALF_LON },
-    { lat: coord.lat + VOLCANO_POINT_FRAME_HALF_LAT, lon: coord.lon + VOLCANO_POINT_FRAME_HALF_LON },
+    {
+      lat: coord.lat - VOLCANO_POINT_FRAME_HALF_LAT,
+      lon: coord.lon - VOLCANO_POINT_FRAME_HALF_LON,
+    },
+    {
+      lat: coord.lat - VOLCANO_POINT_FRAME_HALF_LAT,
+      lon: coord.lon + VOLCANO_POINT_FRAME_HALF_LON,
+    },
+    {
+      lat: coord.lat + VOLCANO_POINT_FRAME_HALF_LAT,
+      lon: coord.lon - VOLCANO_POINT_FRAME_HALF_LON,
+    },
+    {
+      lat: coord.lat + VOLCANO_POINT_FRAME_HALF_LAT,
+      lon: coord.lon + VOLCANO_POINT_FRAME_HALF_LON,
+    },
   ];
 }
 
 // 📝 対象市町村名（「鹿児島県鹿児島市」の形）を都道府県名と
 // 市区町村名へ分ける。分けられなければ null
-function splitPrefixedAreaName(area: string): { prefName: string; cityName: string } | null {
+function splitPrefixedAreaName(
+  area: string,
+): {prefName: string; cityName: string} | null {
   const m = /^(.+?[都道府県])(.+)$/.exec(area.trim());
   if (!m) return null;
-  return { prefName: m[1], cityName: m[2] };
+  return {prefName: m[1], cityName: m[2]};
 }
 
 /**
@@ -116,17 +138,17 @@ function splitPrefixedAreaName(area: string): { prefName: string; cityName: stri
  * 火山中心の枠にする。
  */
 export function volcanoViewCoords(
-  e: Pick<VolcanoEvent, "areas" | "ashfall">,
-  coord: { lat: number; lon: number },
-  municipalities: MunicipalitiesMaster["municipalities"] | null,
-): { lat: number; lon: number }[] {
-  const areaPoints: { lat: number; lon: number }[] = [];
+  e: Pick<VolcanoEvent, 'areas' | 'ashfall'>,
+  coord: {lat: number; lon: number},
+  municipalities: MunicipalitiesMaster['municipalities'] | null,
+): {lat: number; lon: number}[] {
+  const areaPoints: {lat: number; lon: number}[] = [];
   for (const area of e.areas ?? []) {
-    if (typeof area !== "string" || area === "") continue;
+    if (typeof area !== 'string' || area === '') continue;
     const split = splitPrefixedAreaName(area);
     if (!split) continue;
     const entry = resolveMunicipality(municipalities, split);
-    if (entry) areaPoints.push({ lat: entry.lat, lon: entry.lon });
+    if (entry) areaPoints.push({lat: entry.lat, lon: entry.lon});
   }
   const diagramPoints = volcanoDiagramViewCoords(e, coord);
   if (areaPoints.length > 0 || diagramPoints.length > 0) {
@@ -142,13 +164,13 @@ export function volcanoViewCoords(
  * 無い場合は判定できないため 0（注記を出さない）。
  */
 export function volcanoUnresolvedAreaCount(
-  e: Pick<VolcanoEvent, "areas">,
-  municipalities: MunicipalitiesMaster["municipalities"] | null,
+  e: Pick<VolcanoEvent, 'areas'>,
+  municipalities: MunicipalitiesMaster['municipalities'] | null,
 ): number {
   if (!municipalities) return 0;
   let count = 0;
   for (const area of e.areas ?? []) {
-    if (typeof area !== "string" || area === "") continue;
+    if (typeof area !== 'string' || area === '') continue;
     const split = splitPrefixedAreaName(area);
     if (!split || !resolveMunicipality(municipalities, split)) count++;
   }
@@ -160,11 +182,11 @@ export function volcanoUnresolvedAreaCount(
 // に展開し、下位は黄・緑で受ける（1=緑／2=黄／3=橙／4=赤／
 // 5=紫。5 は「避難」で最も重い段として赤より濃い紫にする）
 export const VOLCANO_LEVEL_STEPS = [
-  { level: 1, name: "活火山であることに留意", color: "#43a047", darkText: false },
-  { level: 2, name: "火口周辺規制", color: "#fdd835", darkText: true },
-  { level: 3, name: "入山規制", color: "#ef6c00", darkText: false },
-  { level: 4, name: "避難準備", color: "#d32f2f", darkText: false },
-  { level: 5, name: "避難", color: "#8e24aa", darkText: false },
+  {level: 1, name: '活火山であることに留意', color: '#43a047', darkText: false},
+  {level: 2, name: '火口周辺規制', color: '#fdd835', darkText: true},
+  {level: 3, name: '入山規制', color: '#ef6c00', darkText: false},
+  {level: 4, name: '避難準備', color: '#d32f2f', darkText: false},
+  {level: 5, name: '避難', color: '#8e24aa', darkText: false},
 ] as const;
 
 /**
@@ -175,10 +197,10 @@ export const VOLCANO_LEVEL_STEPS = [
  * ゆれをそのまま出す）、無い場合だけ公式表の名称を使う。
  */
 export function volcanoLadderSpec(
-  e: Pick<VolcanoEvent, "level" | "levelName">,
+  e: Pick<VolcanoEvent, 'level' | 'levelName'>,
 ): PanelLadderSpec | null {
   if (e.level === null || e.level === undefined) return null;
-  const idx = VOLCANO_LEVEL_STEPS.findIndex((s) => s.level === e.level);
+  const idx = VOLCANO_LEVEL_STEPS.findIndex(s => s.level === e.level);
   if (idx < 0) return null;
   return {
     steps: VOLCANO_LEVEL_STEPS.map((s, i) => ({
@@ -194,7 +216,10 @@ export function volcanoLadderSpec(
 // 📌 unresolvedAreaCount は地図に描かれなかった対象市町村の
 // 件数。件数表示（N市町村）は全件基準のため、描かれていない
 // 分があることを注記に残す
-export function volcanoPanelItems(e: VolcanoEvent, unresolvedAreaCount = 0): ReportPanelItem[] {
+export function volcanoPanelItems(
+  e: VolcanoEvent,
+  unresolvedAreaCount = 0,
+): ReportPanelItem[] {
   const color = colorHex(volcanoColor(e));
   const items: ReportPanelItem[] = [];
   let ladderShown = false;
@@ -202,10 +227,10 @@ export function volcanoPanelItems(e: VolcanoEvent, unresolvedAreaCount = 0): Rep
     // 📌 ヒーローは噴火警戒レベルの数字。レベルの名称は次の
     // 項目で示す
     items.push({
-      label: "噴火警戒レベル",
-      sub: "Alert Level",
+      label: '噴火警戒レベル',
+      sub: 'Alert Level',
       values: [`${e.level}`],
-      kind: "big",
+      kind: 'big',
       color,
     });
     const ladder = volcanoLadderSpec(e);
@@ -214,51 +239,51 @@ export function volcanoPanelItems(e: VolcanoEvent, unresolvedAreaCount = 0): Rep
       // 🪜 レベルが 1〜5 に収まる場合は段階ラダーを出す。
       // 現在の段に名称が出るため「レベル名称」項目は置かない
       items.push({
-        label: "警戒レベルの段階",
-        sub: "Level Ladder",
+        label: '警戒レベルの段階',
+        sub: 'Level Ladder',
         values: [],
-        kind: "ladder",
+        kind: 'ladder',
         ladder,
       });
     } else if (e.levelName) {
       items.push({
-        label: "レベル名称",
-        sub: "Level Name",
+        label: 'レベル名称',
+        sub: 'Level Name',
         values: [e.levelName],
-        kind: "value",
+        kind: 'value',
       });
     }
   } else {
     // 📌 レベルが無い種別（噴火速報など）は種別名をヒーローにする
     items.push({
-      label: "種別",
-      sub: "Category",
+      label: '種別',
+      sub: 'Category',
       values: [e.category],
-      kind: "grade",
+      kind: 'grade',
       color,
     });
   }
   items.push({
-    label: "火山名",
-    sub: "Volcano",
+    label: '火山名',
+    sub: 'Volcano',
     values: [e.volcanoName],
-    kind: "epicenter",
+    kind: 'epicenter',
   });
   // 🌋 構造化詳細（ハブが型付きで運ぶ値）。持つ電文だけに出す
   if (e.eruption?.craterName) {
     items.push({
-      label: "火口",
-      sub: "Crater",
+      label: '火口',
+      sub: 'Crater',
       values: [e.eruption.craterName],
-      kind: "value",
+      kind: 'value',
     });
   }
   if (e.eruption?.time) {
     items.push({
-      label: "噴火日時",
-      sub: "Eruption",
+      label: '噴火日時',
+      sub: 'Eruption',
       values: dateValues(isoToJstLabel(e.eruption.time)),
-      kind: "date",
+      kind: 'date',
     });
   }
   const plume = e.plume ?? null;
@@ -267,51 +292,64 @@ export function volcanoPanelItems(e: VolcanoEvent, unresolvedAreaCount = 0): Rep
     if (plume.direction) values.push(`流向 ${plume.direction}`);
     let note: string | undefined;
     if (plume.heightAboveCraterM) {
-      if (plume.direction) note = `噴煙高度 火口上 ${plume.heightAboveCraterM} m`;
+      if (plume.direction)
+        note = `噴煙高度 火口上 ${plume.heightAboveCraterM} m`;
       else values.push(`火口上 ${plume.heightAboveCraterM} m`);
     }
-    items.push({ label: "噴煙", sub: "Plume", values, kind: "value", note });
+    items.push({label: '噴煙', sub: 'Plume', values, kind: 'value', note});
   }
   const ash = e.ashfall ?? null;
   if (ash && (ash.windows?.length ?? 0) > 0) {
     const distances = (ash.windows ?? [])
-      .map((w) => w.distanceKm)
-      .filter((d): d is number => typeof d === "number");
+      .map(w => w.distanceKm)
+      .filter((d): d is number => typeof d === 'number');
     const maxDist = distances.length > 0 ? Math.max(...distances) : null;
-    const direction = (ash.windows ?? []).find((w) => w.direction)?.direction ?? null;
-    const noteParts = [direction ? `${direction} 方向` : "", `${ash.windows.length} 時間帯`].filter(
-      (s) => s !== "",
-    );
+    const direction =
+      (ash.windows ?? []).find(w => w.direction)?.direction ?? null;
+    const noteParts = [
+      direction ? `${direction} 方向` : '',
+      `${ash.windows.length} 時間帯`,
+    ].filter(s => s !== '');
     items.push({
-      label: "降灰範囲",
-      sub: "Ashfall",
-      values: [maxDist !== null ? `最大 ${maxDist} km` : `${ash.windows.length} 時間帯`],
-      kind: "value",
-      note: noteParts.join("・"),
+      label: '降灰範囲',
+      sub: 'Ashfall',
+      values: [
+        maxDist !== null
+          ? `最大 ${maxDist} km`
+          : `${ash.windows.length} 時間帯`,
+      ],
+      kind: 'value',
+      note: noteParts.join('・'),
     });
   }
   items.push({
-    label: "発表日時",
-    sub: "Date",
+    label: '発表日時',
+    sub: 'Date',
     // 📌 ラダーを出す場合は発表日時を1行に寄せ、対象市町村が
     // あふれで落ちないようにする（ラダーが無い場合は
     // 2行表示のまま）
-    values: ladderShown ? [isoToJstLabel(e.reportDatetime)] : dateValues(isoToJstLabel(e.reportDatetime)),
-    kind: "date",
+    values: ladderShown
+      ? [isoToJstLabel(e.reportDatetime)]
+      : dateValues(isoToJstLabel(e.reportDatetime)),
+    kind: 'date',
   });
-  const areas = (e.areas ?? []).filter((a) => typeof a === "string" && a !== "");
+  const areas = (e.areas ?? []).filter(a => typeof a === 'string' && a !== '');
   if (areas.length > 0) {
     // 📝 注記は先頭2件（都道府県の接頭辞は共通なら落とす）＋残件数
-    const prefs = new Set(areas.map((a) => /^(.+?[都道府県])/.exec(a)?.[1] ?? ""));
-    const strip = prefs.size === 1 ? [...prefs][0] : "";
-    const short = areas.slice(0, 2).map((a) => (strip && a.startsWith(strip) ? a.slice(strip.length) : a));
+    const prefs = new Set(
+      areas.map(a => /^(.+?[都道府県])/.exec(a)?.[1] ?? ''),
+    );
+    const strip = prefs.size === 1 ? [...prefs][0] : '';
+    const short = areas
+      .slice(0, 2)
+      .map(a => (strip && a.startsWith(strip) ? a.slice(strip.length) : a));
     const rest = areas.length - short.length;
-    const baseNote = short.join("、") + (rest > 0 ? ` ほか${rest}件` : "");
+    const baseNote = short.join('、') + (rest > 0 ? ` ほか${rest}件` : '');
     items.push({
-      label: "対象市町村",
-      sub: "Areas",
+      label: '対象市町村',
+      sub: 'Areas',
       values: [`${areas.length}市町村`],
-      kind: "value",
+      kind: 'value',
       note:
         unresolvedAreaCount > 0
           ? `${baseNote}（${unresolvedAreaCount}件は位置を特定できず表示していません）`
@@ -323,8 +361,14 @@ export function volcanoPanelItems(e: VolcanoEvent, unresolvedAreaCount = 0): Rep
   // 📐 あふれる場合は詳細項目と対象市町村を落とす（ヒーロー・
   // 火山名・発表日時は落とさない）。末尾側から落ちるため、
   // 対象市町村 → 詳細項目の順に間引かれる
-  const DROPPABLE = new Set(["対象市町村", "降灰範囲", "噴煙", "噴火日時", "火口"]);
-  return dropPanelItemsToFit(items, (i) => DROPPABLE.has(i.label));
+  const DROPPABLE = new Set([
+    '対象市町村',
+    '降灰範囲',
+    '噴煙',
+    '噴火日時',
+    '火口',
+  ]);
+  return dropPanelItemsToFit(items, i => DROPPABLE.has(i.label));
 }
 
 /**
@@ -333,25 +377,28 @@ export function volcanoPanelItems(e: VolcanoEvent, unresolvedAreaCount = 0): Rep
  */
 export async function buildVolcanoMapPng(
   e: VolcanoEvent,
-  volcanoes: VolcanoesMaster["volcanoes"] | null,
-  municipalities: MunicipalitiesMaster["municipalities"] | null = null,
-  opts: { now?: Date } = {},
+  volcanoes: VolcanoesMaster['volcanoes'] | null,
+  municipalities: MunicipalitiesMaster['municipalities'] | null = null,
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
   const coord = resolveVolcanoCoord(e, volcanoes);
   if (!coord) return null;
-  const items = volcanoPanelItems(e, volcanoUnresolvedAreaCount(e, municipalities));
+  const items = volcanoPanelItems(
+    e,
+    volcanoUnresolvedAreaCount(e, municipalities),
+  );
   // 🌫️ 噴煙ウェッジはラベル回避の対象にもする（ラベルが
   // ウェッジの上に乗ると流向が読めなくなるため）
   const bearing = plumeDirectionBearing(e.plume?.direction);
   const dotColor =
-    e.category === "降灰予報" ? ASH_DOT_COLOR : colorHex(volcanoColor(e));
+    e.category === '降灰予報' ? ASH_DOT_COLOR : colorHex(volcanoColor(e));
   return assembleReportMap({
     titleMain: `火山情報（${e.category}）`,
-    titleSub: "Volcanic Information",
+    titleSub: 'Volcanic Information',
     issueTime: isoToJstLabel(e.reportDatetime),
     points: [],
     hypo: coord,
-    hypoMarker: "triangle",
+    hypoMarker: 'triangle',
     hypoLabel: e.volcanoName,
     // 🗾 画角は火山（＋対象市町村）へ寄せ、原点は吸着させない。
     // 吸着させると火山が中心から最大1タイルずれる（台風の判断
@@ -360,14 +407,15 @@ export async function buildVolcanoMapPng(
     freeOrigin: true,
     // 📝 火山名ラベルは ▲ マーカーに被らない位置へ置く
     hypoLabelAvoidsMarker: true,
-    labelAvoidPolygons: bearing !== null ? [plumeWedgePolygon(coord, bearing)] : undefined,
+    labelAvoidPolygons:
+      bearing !== null ? [plumeWedgePolygon(coord, bearing)] : undefined,
     // 🌋 詳細の図化（噴煙・降灰範囲・噴石圏・対象市町村）
     underlayFor: volcanoDiagramUnderlay(e, coord, municipalities, dotColor),
     legend: volcanoDiagramLegend(e),
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: "地図: 国土地理院 / 出典: 気象庁｜ATLAS 編集電文",
-    labelMode: "plan",
+    credit: '地図: 国土地理院 / 出典: 気象庁｜ATLAS 編集電文',
+    labelMode: 'plan',
     // 🌋 海底火山・島嶼の火山では画角に海溝線が入るため重ねる
     trenches: true,
     now: opts.now,

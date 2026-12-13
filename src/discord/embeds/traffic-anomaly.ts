@@ -14,15 +14,18 @@
 // municipality が入っている場合（観測点マスター整備後）に
 // だけ、その項目を追加で出す。
 
-import { EmbedBuilder } from "discord.js";
-import type { TrafficAnomalyEvent } from "../../domain/types.js";
-import { TRAFFIC_FOOTER, truncateText, setEventTimestamp } from "./common.js";
-import { isoToJstLabel } from "../../domain/presentation/common.js";
-import { trafficAnomalyDirectionLabel, trafficAnomalyColor } from "../../domain/presentation/traffic-anomaly.js";
+import {EmbedBuilder} from 'discord.js';
+import type {TrafficAnomalyEvent} from '../../domain/types.js';
+import {TRAFFIC_FOOTER, truncateText, setEventTimestamp} from './common.js';
+import {isoToJstLabel} from '../../domain/presentation/common.js';
+import {
+  trafficAnomalyDirectionLabel,
+  trafficAnomalyColor,
+} from '../../domain/presentation/traffic-anomaly.js';
 
 // 📌 観測レイヤの表示名
-export function trafficAnomalyLayerLabel(layer: "counter" | "cctv"): string {
-  return layer === "counter" ? "常設トラカン" : "カメラ観測";
+export function trafficAnomalyLayerLabel(layer: 'counter' | 'cctv'): string {
+  return layer === 'counter' ? '常設トラカン' : 'カメラ観測';
 }
 
 // 📌 道路種別の表示名（ハブの取得フィルタが一般国道だけを
@@ -30,7 +33,7 @@ export function trafficAnomalyLayerLabel(layer: "counter" | "cctv"): string {
 // 作らずにコードのまま出す）
 export function trafficAnomalyRoadTypeLabel(roadType: string): string {
   // 📌 未知のコードは内部文字列のため出さない（呼び出し側で項目を伏せる）
-  return roadType === "3" ? "一般国道" : "";
+  return roadType === '3' ? '一般国道' : '';
 }
 
 // 🔢 交通量の表記（台/5分）。平常値は日別中央値の中央値で
@@ -45,16 +48,18 @@ export function trafficRatioLabel(ratio: number): string {
 }
 
 // 🕐 継続の表記（開始時刻とスロット数。1スロット = 5分）
-export function trafficStreakLabel(e: Pick<TrafficAnomalyEvent, "streakStartAt" | "streakSlots">): string {
+export function trafficStreakLabel(
+  e: Pick<TrafficAnomalyEvent, 'streakStartAt' | 'streakSlots'>,
+): string {
   return `${isoToJstLabel(e.streakStartAt)}から${e.streakSlots * 5}分継続（5分単位で${e.streakSlots}回）`;
 }
 
 // 🏷️ 観測点の表示名（路線名・市町村があれば併記する）
 export function trafficPointLabel(
-  e: Pick<TrafficAnomalyEvent, "pointId" | "roadName" | "municipality">,
+  e: Pick<TrafficAnomalyEvent, 'pointId' | 'roadName' | 'municipality'>,
 ): string {
-  const road = e.roadName ? `${e.roadName} ` : "";
-  const city = e.municipality ? `（${e.municipality}）` : "";
+  const road = e.roadName ? `${e.roadName} ` : '';
+  const city = e.municipality ? `（${e.municipality}）` : '';
   return `${road}観測点 ${e.pointId}${city}`;
 }
 
@@ -70,34 +75,55 @@ export function buildTrafficAnomalyEmbed(e: TrafficAnomalyEvent): EmbedBuilder {
         : `交通量の異常な落ち込み ${trafficPointLabel(e)} ${direction}`,
     )
     .setColor(trafficAnomalyColor(e))
-    .setFooter({ text: TRAFFIC_FOOTER })
+    .setFooter({text: TRAFFIC_FOOTER})
     .setDescription(
       e.released
-        ? "交通量の異常な落ち込みは解消しました。"
-        : "平常時と比べて交通量が大きく落ち込んでいます。交通量（参考値）だけでは現場の状況は特定できません。通行の可否は道路管理者等の情報を確認してください。",
+        ? '交通量の異常な落ち込みは解消しました。'
+        : '平常時と比べて交通量が大きく落ち込んでいます。交通量（参考値）だけでは現場の状況は特定できません。通行の可否は道路管理者等の情報を確認してください。',
     )
     .addFields(
-      { name: "観測点", value: `${e.pointId}（${trafficAnomalyLayerLabel(e.layer)}）`, inline: true },
-      { name: "方向", value: direction, inline: true },
-      { name: "平常比", value: trafficRatioLabel(e.ratio), inline: true },
-      { name: "観測交通量", value: trafficVolumeLabel(e.observedVolume), inline: true },
-      { name: "平常交通量", value: trafficVolumeLabel(e.typicalVolume), inline: true },
-      { name: "継続", value: trafficStreakLabel(e), inline: true },
-      { name: "観測時刻", value: isoToJstLabel(e.observedAt), inline: true },
-      { name: "観測点座標", value: `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}`, inline: true },
-      { name: "平常値の母数", value: `${e.baselineDays}日分・${e.baselineSamples}件`, inline: true },
+      {
+        name: '観測点',
+        value: `${e.pointId}（${trafficAnomalyLayerLabel(e.layer)}）`,
+        inline: true,
+      },
+      {name: '方向', value: direction, inline: true},
+      {name: '平常比', value: trafficRatioLabel(e.ratio), inline: true},
+      {
+        name: '観測交通量',
+        value: trafficVolumeLabel(e.observedVolume),
+        inline: true,
+      },
+      {
+        name: '平常交通量',
+        value: trafficVolumeLabel(e.typicalVolume),
+        inline: true,
+      },
+      {name: '継続', value: trafficStreakLabel(e), inline: true},
+      {name: '観測時刻', value: isoToJstLabel(e.observedAt), inline: true},
+      {
+        name: '観測点座標',
+        value: `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}`,
+        inline: true,
+      },
+      {
+        name: '平常値の母数',
+        value: `${e.baselineDays}日分・${e.baselineSamples}件`,
+        inline: true,
+      },
     );
   const roadType = trafficAnomalyRoadTypeLabel(e.roadType);
-  if (roadType) embed.addFields({ name: "道路種別", value: roadType, inline: true });
+  if (roadType)
+    embed.addFields({name: '道路種別', value: roadType, inline: true});
   if (e.roadName) {
-    embed.addFields({ name: "路線名", value: e.roadName, inline: true });
+    embed.addFields({name: '路線名', value: e.roadName, inline: true});
   }
   if (e.municipality) {
-    embed.addFields({ name: "所在地", value: e.municipality, inline: true });
+    embed.addFields({name: '所在地', value: e.municipality, inline: true});
   }
   if (e.sourceUrl) {
     embed.addFields({
-      name: "出典",
+      name: '出典',
       value: `[交通量API（この観測点・時刻の取得リクエスト）](${e.sourceUrl})`,
     });
   }
@@ -122,10 +148,14 @@ export function trafficAnomalyBatchLine(e: TrafficAnomalyEvent): string {
   return `${trafficPointLabel(e)} ${trafficAnomalyDirectionLabel(e.direction)} ${trafficRatioLabel(e.ratio)}（観測 ${trafficVolumeLabel(e.observedVolume)} / 平常 ${trafficVolumeLabel(e.typicalVolume)}）`;
 }
 
-export function buildTrafficAnomalyBatchEmbed(events: TrafficAnomalyEvent[]): EmbedBuilder {
+export function buildTrafficAnomalyBatchEmbed(
+  events: TrafficAnomalyEvent[],
+): EmbedBuilder {
   const first = events[0];
   const released = first.released;
-  const lines = events.slice(0, TRAFFIC_ANOMALY_BATCH_MAX_LINES).map(trafficAnomalyBatchLine);
+  const lines = events
+    .slice(0, TRAFFIC_ANOMALY_BATCH_MAX_LINES)
+    .map(trafficAnomalyBatchLine);
   if (events.length > TRAFFIC_ANOMALY_BATCH_MAX_LINES) {
     lines.push(`ほか${events.length - TRAFFIC_ANOMALY_BATCH_MAX_LINES}件`);
   }
@@ -136,17 +166,21 @@ export function buildTrafficAnomalyBatchEmbed(events: TrafficAnomalyEvent[]): Em
         : `交通量の異常な落ち込み（${events.length}件）`,
     )
     .setColor(trafficAnomalyColor(first))
-    .setFooter({ text: TRAFFIC_FOOTER })
+    .setFooter({text: TRAFFIC_FOOTER})
     .setDescription(
       released
-        ? "短時間に複数の観測点で交通量の異常な落ち込みが解消しました。まとめて通知しています。"
-        : "短時間に複数の観測点で交通量の異常な落ち込みが始まりました。まとめて通知しています。交通量（参考値）だけでは現場の状況は特定できません。通行の可否は道路管理者等の情報を確認してください。",
+        ? '短時間に複数の観測点で交通量の異常な落ち込みが解消しました。まとめて通知しています。'
+        : '短時間に複数の観測点で交通量の異常な落ち込みが始まりました。まとめて通知しています。交通量（参考値）だけでは現場の状況は特定できません。通行の可否は道路管理者等の情報を確認してください。',
     )
     .addFields({
-      name: released ? "解消した観測点" : "落ち込み中の観測点",
-      value: truncateText(lines.join("\n"), 1024),
+      name: released ? '解消した観測点' : '落ち込み中の観測点',
+      value: truncateText(lines.join('\n'), 1024),
     });
-  const latest = events.map((ev) => ev.observedAt).filter(Boolean).sort().at(-1);
+  const latest = events
+    .map(ev => ev.observedAt)
+    .filter(Boolean)
+    .sort()
+    .at(-1);
   setEventTimestamp(embed, latest ?? first.observedAt);
   return embed;
 }

@@ -18,14 +18,14 @@
 // ⚠️ 名前解決はあいまいさを避けるため、都道府県をまたぐ一致は
 // 原則として採用しない（同名の細分区域が複数県にある場合に、
 // 関係ない県を塗らないため）。
-import { regionPolygonsBbox, type RegionPolygons } from "./region-fill.js";
-import type { RegionFillSpec } from "./core.js";
+import {regionPolygonsBbox, type RegionPolygons} from './region-fill.js';
+import type {RegionFillSpec} from './core.js';
 
 // 📌 都道府県名の表記ゆれ吸収（eew-polygons の pref は「京都」
 // のように接尾辞が落ちている場合があるため、県/府/都を落として
 // 比較する。北海道の「道」は落とさない）
 export function normalizePrefName(pref: string): string {
-  return pref.replace(/(県|府|都)$/, "");
+  return pref.replace(/(県|府|都)$/, '');
 }
 
 // 📌 都道府県名の表記バリエーション（原文と接尾辞を落とした形）。
@@ -50,7 +50,10 @@ export function prefNamesMatch(a: string, b: string): boolean {
 }
 
 // 📦 指定した都道府県に属する区域名の一覧
-export function prefRegionNames(regions: RegionPolygons, prefName: string): string[] {
+export function prefRegionNames(
+  regions: RegionPolygons,
+  prefName: string,
+): string[] {
   if (!prefName) return [];
   const out: string[] = [];
   for (const [name, entry] of Object.entries(regions ?? {})) {
@@ -63,9 +66,9 @@ export function prefRegionNames(regions: RegionPolygons, prefName: string): stri
 // 伊豆諸島の北/南は気象庁の区域区分で島が決まっている。三重県の
 // 「北中部」は一次細分区域（北部＋中部）の合成名
 const AREA_NAME_ALIASES: Record<string, string[]> = {
-  伊豆諸島北部: ["伊豆大島", "新島", "神津島"],
-  伊豆諸島南部: ["三宅島", "八丈島"],
-  北中部: ["三重県北部", "三重県中部"],
+  伊豆諸島北部: ['伊豆大島', '新島', '神津島'],
+  伊豆諸島南部: ['三宅島', '八丈島'],
+  北中部: ['三重県北部', '三重県中部'],
 };
 
 // 📌 警報の一次細分区域が、EEW 細分区域の固定した束に対応する
@@ -83,15 +86,15 @@ const AREA_NAME_ALIASES: Record<string, string[]> = {
 // - 東京都「小笠原諸島」= EEW 区域「小笠原」
 const PRIMARY_AREA_UNIONS: Record<string, string[]> = {
   南部: [
-    "長崎県南西部",
-    "長崎県島原半島",
-    "広島県南東部",
-    "広島県南西部",
-    "兵庫県南東部",
-    "兵庫県南西部",
-    "兵庫県淡路島",
+    '長崎県南西部',
+    '長崎県島原半島',
+    '広島県南東部',
+    '広島県南西部',
+    '兵庫県南東部',
+    '兵庫県南西部',
+    '兵庫県淡路島',
   ],
-  小笠原諸島: ["小笠原"],
+  小笠原諸島: ['小笠原'],
 };
 
 // 📌 候補区域名の中から、areaName に一致するものを探す。
@@ -108,21 +111,21 @@ const PRIMARY_AREA_UNIONS: Record<string, string[]> = {
 // 「北部」など）には当てない
 function matchAmong(candidates: string[], areaName: string): string[] {
   const variants = [areaName];
-  if (areaName.endsWith("地方")) variants.push(areaName.slice(0, -2));
+  if (areaName.endsWith('地方')) variants.push(areaName.slice(0, -2));
   for (const v of variants) {
     if (!v) continue;
-    const exact = candidates.filter((n) => n === v);
+    const exact = candidates.filter(n => n === v);
     if (exact.length > 0) return exact;
     const suffix = candidates.filter(
-      (n) =>
+      n =>
         n.length > v.length &&
         n.endsWith(v) &&
         /(県|府|都|道)$/.test(n.slice(0, n.length - v.length)),
     );
     if (suffix.length > 0) return suffix;
-    const starts = candidates.filter((n) => n.startsWith(v));
+    const starts = candidates.filter(n => n.startsWith(v));
     if (starts.length > 0) return starts;
-    const contains = candidates.filter((n) => n.includes(v));
+    const contains = candidates.filter(n => n.includes(v));
     if (contains.length > 0) return contains;
   }
   return [];
@@ -151,21 +154,21 @@ export function matchSubdivisions(
   if (hit.length > 0) return hit;
   const alias = AREA_NAME_ALIASES[areaName];
   if (alias) {
-    const viaAlias = alias.filter((n) => candidates.includes(n));
+    const viaAlias = alias.filter(n => candidates.includes(n));
     if (viaAlias.length > 0) return viaAlias;
   }
   const union = PRIMARY_AREA_UNIONS[areaName];
   if (union) {
-    const viaUnion = union.filter((n) => candidates.includes(n));
+    const viaUnion = union.filter(n => candidates.includes(n));
     if (viaUnion.length > 0) return viaUnion;
   }
   // 📌 「・」複合名: 末尾の「地方」を落としてから各部を解決し、
   // 全ての部が引けた場合だけ束ねて採用する
-  const base = areaName.endsWith("地方") ? areaName.slice(0, -2) : areaName;
-  if (base.includes("・")) {
+  const base = areaName.endsWith('地方') ? areaName.slice(0, -2) : areaName;
+  if (base.includes('・')) {
     const out: string[] = [];
     let allHit = true;
-    for (const part of base.split("・")) {
+    for (const part of base.split('・')) {
       const partHit = matchAmong(candidates, part);
       if (partHit.length === 0) {
         allHit = false;
@@ -190,9 +193,12 @@ export function matchSubdivisions(
  * - 末尾の「（…）」注記（例: 鹿児島県（奄美地方除く））は落とす。
  *   除外の内訳までは再現できない
  */
-export function resolveAreaRegions(regions: RegionPolygons, areaName: string): string[] {
+export function resolveAreaRegions(
+  regions: RegionPolygons,
+  areaName: string,
+): string[] {
   if (!regions || !areaName) return [];
-  const cleaned = areaName.replace(/（[^）]*）$/, "").trim();
+  const cleaned = areaName.replace(/（[^）]*）$/, '').trim();
   if (!cleaned) return [];
   // 📌 都道府県名そのもの。prefRegionNames は接尾辞を落として
   // 比較するため、「京都」のような短い名前でも当たってしまう。
@@ -203,16 +209,16 @@ export function resolveAreaRegions(regions: RegionPolygons, areaName: string): s
     if (prefHit.length > 0) return prefHit;
   }
   // 📌 複合名（石狩・空知・後志地方 など）
-  if (cleaned.includes("・")) {
+  if (cleaned.includes('・')) {
     const out: string[] = [];
-    for (const part of cleaned.split("・")) {
-      const p = part.endsWith("地方") ? part.slice(0, -2) : part;
+    for (const part of cleaned.split('・')) {
+      const p = part.endsWith('地方') ? part.slice(0, -2) : part;
       out.push(...matchSinglePref(regions, p));
     }
     return [...new Set(out)];
   }
   const alias = AREA_NAME_ALIASES[cleaned];
-  if (alias) return alias.filter((n) => n in regions);
+  if (alias) return alias.filter(n => n in regions);
   return matchSinglePref(regions, cleaned);
 }
 
@@ -222,12 +228,17 @@ function matchSinglePref(regions: RegionPolygons, areaName: string): string[] {
   const all = Object.keys(regions);
   const hit = matchAmong(all, areaName);
   if (hit.length === 0) return [];
-  const prefs = new Set(hit.map((n) => normalizePrefName(regions[n]?.pref ?? "")));
+  const prefs = new Set(
+    hit.map(n => normalizePrefName(regions[n]?.pref ?? '')),
+  );
   return prefs.size === 1 ? hit : [];
 }
 
 // 📌 複数の対象地域名をまとめて解決する（重複は除く）
-export function resolveAreasRegions(regions: RegionPolygons, areaNames: string[]): string[] {
+export function resolveAreasRegions(
+  regions: RegionPolygons,
+  areaNames: string[],
+): string[] {
   const out = new Set<string>();
   for (const name of areaNames ?? []) {
     for (const r of resolveAreaRegions(regions, name)) out.add(r);
@@ -247,13 +258,13 @@ export function fillSpecForRegions(
   color: string,
   creditSuffix?: string,
 ): RegionFillSpec | null {
-  const valid = (names ?? []).filter((n) => regions && n in regions);
+  const valid = (names ?? []).filter(n => regions && n in regions);
   if (valid.length === 0) return null;
   return {
     regions,
-    scaleByName: new Map(valid.map((n) => [n, 10] as const)),
-    colorByName: new Map(valid.map((n) => [n, color] as const)),
-    ...(creditSuffix ? { creditSuffix } : {}),
+    scaleByName: new Map(valid.map(n => [n, 10] as const)),
+    colorByName: new Map(valid.map(n => [n, color] as const)),
+    ...(creditSuffix ? {creditSuffix} : {}),
   };
 }
 
@@ -290,7 +301,7 @@ export interface PrimaryAreasMaster {
 // 規約のため、ここも
 // 短名だけにする。正式な帰属表示（気象庁「予報区等GISデータ」を
 // 加工、公共データ利用規約（第1.0版）等）は CREDITS.md が正
-export const PRIMARY_AREA_CREDIT_SUFFIX = "／区域：気象庁 予報区等GISデータ";
+export const PRIMARY_AREA_CREDIT_SUFFIX = '／区域：気象庁 予報区等GISデータ';
 
 // 📝 一次細分区域の表示キー (都道府県名＋区域名。例: 宮城県東部)
 export function primaryAreaKey(entry: PrimaryAreaEntry): string {
@@ -304,12 +315,20 @@ export function mergePrimaryArea(
   regions: RegionPolygons,
   code: string,
   entry: PrimaryAreaEntry,
-): { regions: RegionPolygons; key: string } | null {
-  if (!entry || !Array.isArray(entry.polygons) || entry.polygons.length === 0) return null;
+): {regions: RegionPolygons; key: string} | null {
+  if (!entry || !Array.isArray(entry.polygons) || entry.polygons.length === 0)
+    return null;
   const key = primaryAreaKey(entry);
   if (key in regions) return null;
   return {
-    regions: { ...regions, [key]: { code: Number(code) || 0, pref: entry.pref, polygons: entry.polygons } },
+    regions: {
+      ...regions,
+      [key]: {
+        code: Number(code) || 0,
+        pref: entry.pref,
+        polygons: entry.polygons,
+      },
+    },
     key,
   };
 }
@@ -320,7 +339,7 @@ export function primaryFallbackForCode(
   regions: RegionPolygons,
   master: PrimaryAreasMaster | null | undefined,
   areaCode: string,
-): { regions: RegionPolygons; key: string } | null {
+): {regions: RegionPolygons; key: string} | null {
   const entry = master?.areas?.[areaCode];
   if (!entry) return null;
   return mergePrimaryArea(regions, areaCode, entry);
@@ -330,10 +349,10 @@ export function primaryFallbackForCode(
 function primaryByFullName(
   master: PrimaryAreasMaster | null | undefined,
   fullName: string,
-): { code: string; entry: PrimaryAreaEntry } | null {
+): {code: string; entry: PrimaryAreaEntry} | null {
   if (!master?.areas) return null;
   for (const [code, entry] of Object.entries(master.areas)) {
-    if (entry && primaryAreaKey(entry) === fullName) return { code, entry };
+    if (entry && primaryAreaKey(entry) === fullName) return {code, entry};
   }
   return null;
 }
@@ -349,16 +368,21 @@ export function resolveAreasWithPrimaryFallback(
   regions: RegionPolygons,
   master: PrimaryAreasMaster | null | undefined,
   areaNames: string[],
-): { regions: RegionPolygons; matched: string[]; usedPrimary: boolean; usedEew: boolean } {
+): {
+  regions: RegionPolygons;
+  matched: string[];
+  usedPrimary: boolean;
+  usedEew: boolean;
+} {
   const matched = new Set(resolveAreasRegions(regions, areaNames));
   const usedEew = matched.size > 0;
   let merged = regions;
   let usedPrimary = false;
   for (const raw of areaNames ?? []) {
-    if (typeof raw !== "string") continue;
+    if (typeof raw !== 'string') continue;
     // 📌 その名前が名前解決で既に引けていれば最終段は使わない
     if (resolveAreaRegions(regions, raw).length > 0) continue;
-    const cleaned = raw.replace(/（[^）]*）$/, "").trim();
+    const cleaned = raw.replace(/（[^）]*）$/, '').trim();
     if (!cleaned) continue;
     const hit = primaryByFullName(master, cleaned);
     if (!hit) continue;
@@ -368,16 +392,19 @@ export function resolveAreasWithPrimaryFallback(
     matched.add(m.key);
     usedPrimary = true;
   }
-  return { regions: merged, matched: [...matched], usedPrimary, usedEew };
+  return {regions: merged, matched: [...matched], usedPrimary, usedEew};
 }
 
 // 📝 塗りの出典クレジット追記分を決める。一次細分区域ポリゴン
 // を使わなければ undefined (既定の EEW 表記)、一次細分だけなら
 // その表記、混在なら両方を並べる
-export function fillCreditSuffix(usedEew: boolean, usedPrimary: boolean): string | undefined {
+export function fillCreditSuffix(
+  usedEew: boolean,
+  usedPrimary: boolean,
+): string | undefined {
   if (!usedPrimary) return undefined;
   if (!usedEew) return PRIMARY_AREA_CREDIT_SUFFIX;
-  return `／区域：NII Geoshape・気象庁 予報区等GISデータ`;
+  return '／区域：NII Geoshape・気象庁 予報区等GISデータ';
 }
 
 /**
@@ -388,7 +415,7 @@ export function fillCreditSuffix(usedEew: boolean, usedPrimary: boolean): string
 export function regionAnchors(
   regions: RegionPolygons,
   names: string[],
-): { lat: number; lon: number }[] {
+): {lat: number; lon: number}[] {
   let lonMin = Infinity;
   let lonMax = -Infinity;
   let latMin = Infinity;
@@ -405,9 +432,9 @@ export function regionAnchors(
   }
   if (!Number.isFinite(lonMin)) return [];
   return [
-    { lat: latMin, lon: lonMin },
-    { lat: latMin, lon: lonMax },
-    { lat: latMax, lon: lonMin },
-    { lat: latMax, lon: lonMax },
+    {lat: latMin, lon: lonMin},
+    {lat: latMin, lon: lonMax},
+    {lat: latMax, lon: lonMin},
+    {lat: latMax, lon: lonMax},
   ];
 }

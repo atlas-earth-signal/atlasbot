@@ -14,9 +14,12 @@
 // 情報価値になるため、直前の内訳（解除イベントが保持する
 // 市区町村）を灰色で塗る（雷活動度・警報・停電の解除と同じ
 // 扱い）。市区町村が1件も解決できなければ null（Embed のみ）。
-import { isoToJstLabel } from "../../domain/presentation/common.js";
-import { HAZARD_RISK_FOOTER, hazardRiskColorHex } from "../../domain/presentation/hazard-risk.js";
-import type { HazardRiskEvent } from "../../domain/types.js";
+import {isoToJstLabel} from '../../domain/presentation/common.js';
+import {
+  HAZARD_RISK_FOOTER,
+  hazardRiskColorHex,
+} from '../../domain/presentation/hazard-risk.js';
+import type {HazardRiskEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
   dateValues,
@@ -25,22 +28,22 @@ import {
   type MapPoint,
   type ReportPanelItem,
   type RegionFillSpec,
-} from "./core.js";
+} from './core.js';
 import {
   MUNICIPALITY_POLYGON_CREDIT_SUFFIX,
   resolveMunicipalityFill,
   type MunicipalityPolygonsMaster,
-} from "./municipality-polygons.js";
+} from './municipality-polygons.js';
 import {
   prefectureAnchors,
   resolveMunicipality,
   type MunicipalitiesMaster,
   type MunicipalityEntry,
-} from "./municipalities.js";
-import type { RegionPolygons } from "./region-fill.js";
+} from './municipalities.js';
+import type {RegionPolygons} from './region-fill.js';
 
 // 🎨 解除時の淡色（危険度のあった範囲を示す）
-export const HAZARD_RISK_RELEASED_COLOR = "#90a4ae";
+export const HAZARD_RISK_RELEASED_COLOR = '#90a4ae';
 
 // 📍 解決済み市区町村（マスターのエントリ＋寄せた最大危険度）
 export interface HazardRiskResolved {
@@ -55,17 +58,22 @@ export interface HazardRiskResolved {
 // 内訳から寄せる）。並びは最大危険度の降順・コード順
 export function mergeHazardRiskMunicipalities(
   e: HazardRiskEvent,
-): { code: string; name: string; maxLevel: number }[] {
-  const byCode = new Map<string, { code: string; name: string; maxLevel: number }>();
+): {code: string; name: string; maxLevel: number}[] {
+  const byCode = new Map<
+    string,
+    {code: string; name: string; maxLevel: number}
+  >();
   for (const h of e.hazards ?? []) {
     for (const m of h.municipalities ?? []) {
       const prev = byCode.get(m.code);
       if (!prev || m.maxLevel > prev.maxLevel) {
-        byCode.set(m.code, { code: m.code, name: m.name, maxLevel: m.maxLevel });
+        byCode.set(m.code, {code: m.code, name: m.name, maxLevel: m.maxLevel});
       }
     }
   }
-  return [...byCode.values()].sort((a, b) => b.maxLevel - a.maxLevel || (a.code < b.code ? -1 : 1));
+  return [...byCode.values()].sort(
+    (a, b) => b.maxLevel - a.maxLevel || (a.code < b.code ? -1 : 1),
+  );
 }
 
 /**
@@ -75,7 +83,7 @@ export function mergeHazardRiskMunicipalities(
  */
 export function resolveHazardRiskMunicipalities(
   e: HazardRiskEvent,
-  master: MunicipalitiesMaster["municipalities"] | null,
+  master: MunicipalitiesMaster['municipalities'] | null,
 ): HazardRiskResolved[] {
   if (!master) return [];
   const out: HazardRiskResolved[] = [];
@@ -92,7 +100,9 @@ export function resolveHazardRiskMunicipalities(
       code: m.code,
       name: m.name,
       maxLevel: m.maxLevel,
-      color: e.released ? HAZARD_RISK_RELEASED_COLOR : hazardRiskColorHex(m.maxLevel),
+      color: e.released
+        ? HAZARD_RISK_RELEASED_COLOR
+        : hazardRiskColorHex(m.maxLevel),
     });
   }
   return out;
@@ -106,17 +116,21 @@ export function hazardRiskPanelItems(
 ): ReportPanelItem[] {
   const items: ReportPanelItem[] = [];
   items.push({
-    label: "最大危険度",
-    sub: "Risk",
-    values: [e.released ? "危険度なし" : `${e.maxLevelName}（危険度${e.maxLevel}）`],
-    kind: "grade",
-    color: e.released ? HAZARD_RISK_RELEASED_COLOR : hazardRiskColorHex(e.maxLevel),
+    label: '最大危険度',
+    sub: 'Risk',
+    values: [
+      e.released ? '危険度なし' : `${e.maxLevelName}（危険度${e.maxLevel}）`,
+    ],
+    kind: 'grade',
+    color: e.released
+      ? HAZARD_RISK_RELEASED_COLOR
+      : hazardRiskColorHex(e.maxLevel),
   });
   items.push({
-    label: "都道府県",
-    sub: "Prefecture",
+    label: '都道府県',
+    sub: 'Prefecture',
     values: [e.prefName],
-    kind: "epicenter",
+    kind: 'epicenter',
     note:
       unresolvedCount > 0
         ? `市区町村${unresolvedCount}件は特定できず表示していません`
@@ -124,37 +138,35 @@ export function hazardRiskPanelItems(
   });
   if (!e.released && e.hazards.length > 0) {
     items.push({
-      label: "災害種別",
-      sub: "Hazards",
-      values: e.hazards.map((h) => `${h.hazardName}（危険度${h.maxLevel}）`),
-      kind: "value",
+      label: '災害種別',
+      sub: 'Hazards',
+      values: e.hazards.map(h => `${h.hazardName}（危険度${h.maxLevel}）`),
+      kind: 'value',
     });
   }
   if (resolved.length > 0) {
-    const top = resolved
-      .slice(0, 3)
-      .map((r) => `${r.name} 危険度${r.maxLevel}`);
+    const top = resolved.slice(0, 3).map(r => `${r.name} 危険度${r.maxLevel}`);
     items.push({
-      label: e.released ? "危険度のあった市区町村" : "危険度のある市区町村",
-      sub: "Municipalities",
+      label: e.released ? '危険度のあった市区町村' : '危険度のある市区町村',
+      sub: 'Municipalities',
       values: [`${resolved.length}市区町村`],
-      kind: "value",
-      note: top.join("、"),
+      kind: 'value',
+      note: top.join('、'),
     });
   }
   items.push({
-    label: "対象時刻",
-    sub: "Valid",
+    label: '対象時刻',
+    sub: 'Valid',
     values: dateValues(isoToJstLabel(e.validTime)),
-    kind: "date",
+    kind: 'date',
   });
   // 📐 あふれる場合は市区町村・災害種別の内訳から落とす
   return dropPanelItemsToFit(
     items,
-    (i) =>
-      i.label === "危険度のある市区町村" ||
-      i.label === "危険度のあった市区町村" ||
-      i.label === "災害種別",
+    i =>
+      i.label === '危険度のある市区町村' ||
+      i.label === '危険度のあった市区町村' ||
+      i.label === '災害種別',
   );
 }
 
@@ -166,20 +178,21 @@ export function hazardRiskPanelItems(
  */
 export async function buildHazardRiskMapPng(
   e: HazardRiskEvent,
-  master: MunicipalitiesMaster["municipalities"] | null,
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null = null,
-  opts: { now?: Date } = {},
+  master: MunicipalitiesMaster['municipalities'] | null,
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null = null,
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
   const resolved = resolveHazardRiskMunicipalities(e, master);
   if (resolved.length === 0) return null;
-  const unresolvedCount = mergeHazardRiskMunicipalities(e).length - resolved.length;
+  const unresolvedCount =
+    mergeHazardRiskMunicipalities(e).length - resolved.length;
   // 🗺️ ポリゴンが引ける市区町村は危険度の色で塗る（市区町村ごとに
   // 色が違うため、塗り指定は市区町村単位で組み立てる。雷活動度と
   // 同じ）
   const fillRegions: Record<string, RegionPolygons[string]> = {};
   const scaleByName = new Map<string, number>();
   const colorByName = new Map<string, string>();
-  const fillAnchors: { lat: number; lon: number }[] = [];
+  const fillAnchors: {lat: number; lon: number}[] = [];
   const points: MapPoint[] = [];
   for (const r of resolved) {
     const fill = resolveMunicipalityFill(polygons, r.entry);
@@ -197,8 +210,8 @@ export async function buildHazardRiskMapPng(
         rank: 100 + r.maxLevel * 100,
         radius: r.maxLevel >= 4 ? 12 : 10,
         color: r.color,
-        markerLabel: "",
-        darkLabel: r.color === "#f2e700",
+        markerLabel: '',
+        darkLabel: r.color === '#f2e700',
       });
     }
   }
@@ -216,12 +229,12 @@ export async function buildHazardRiskMapPng(
     fillAnchors.length > 0
       ? fillAnchors
       : points.length > 0
-        ? points.map((p) => ({ lat: p.lat, lon: p.lon }))
+        ? points.map(p => ({lat: p.lat, lon: p.lon}))
         : prefectureAnchors(master, e.prefCode);
   const items = hazardRiskPanelItems(e, resolved, unresolvedCount);
   return assembleReportMap({
-    titleMain: e.released ? "危険度分布（解除）" : "危険度分布",
-    titleSub: "Hazard Risk",
+    titleMain: e.released ? '危険度分布（解除）' : '危険度分布',
+    titleSub: 'Hazard Risk',
     issueTime: isoToJstLabel(e.validTime),
     points,
     hypo: null,
@@ -229,7 +242,7 @@ export async function buildHazardRiskMapPng(
     panelItems: items,
     panelYs: panelYsFor(items),
     credit: `地図: 国土地理院 / ${HAZARD_RISK_FOOTER}`,
-    labelMode: "plan",
+    labelMode: 'plan',
     regionFill,
     // 🏙️ 表示範囲内の全市区町村の境界線を塗りの下に敷く
     municipalityBoundaries: polygons,

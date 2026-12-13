@@ -12,26 +12,38 @@
 // 分断されない。
 // 🎨 配色はレポート図のパネルに合わせた暗色基調: 海は濃紺、
 // 陸は淡色、日本だけをアクセント色で塗る。
-import { createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
-import { readFileSync } from "node:fs";
-import { assetPath } from "../../platform/assets.js";
-import { drawHypocenterMark, FONT } from "./core.js";
-import { drawTrenchLines } from "./trenches.js";
+import {createCanvas, type SKRSContext2D} from '@napi-rs/canvas';
+import {readFileSync} from 'node:fs';
+import {assetPath} from '../../platform/assets.js';
+import {drawHypocenterMark, FONT} from './core.js';
+import {drawTrenchLines} from './trenches.js';
 
 // 🌏 世界地図の中心経度（日本中心）
 export const WORLD_CENTER_LON = 140;
 // 🎌 ハイライトする国（日本）の Natural Earth 数値コード
-const JAPAN_ID = "392";
+const JAPAN_ID = '392';
 export const JAPAN_COUNTRY_ID = JAPAN_ID;
 
 // 📍 概観図を世界地図に切り替える震源の範囲。日本周辺の広域
 // ビュー（広域概観図）で位置関係が伝わる範囲はそちらを使い、
 // 範囲外の遠方だけ世界地図にする
-export const WORLD_OVERVIEW_BOX = { latMin: -10, latMax: 60, lonMin: 115, lonMax: 170 };
-export function useWorldOverview(hypo: { lat: number; lon: number } | null): boolean {
+export const WORLD_OVERVIEW_BOX = {
+  latMin: -10,
+  latMax: 60,
+  lonMin: 115,
+  lonMax: 170,
+};
+export function useWorldOverview(
+  hypo: {lat: number; lon: number} | null,
+): boolean {
   if (!hypo) return false;
   const b = WORLD_OVERVIEW_BOX;
-  return hypo.lat < b.latMin || hypo.lat > b.latMax || hypo.lon < b.lonMin || hypo.lon > b.lonMax;
+  return (
+    hypo.lat < b.latMin ||
+    hypo.lat > b.latMax ||
+    hypo.lon < b.lonMin ||
+    hypo.lon > b.lonMax
+  );
 }
 
 // ------------------------------------------
@@ -47,7 +59,11 @@ export interface WorldCountry {
 interface WorldDataFile {
   source: string;
   // 📌 id は Natural Earth の数値コード（JSON では数値で届く）
-  countries: { id: string | number | null; name: string; polys: [number, number][][][] }[];
+  countries: {
+    id: string | number | null;
+    name: string;
+    polys: [number, number][][][];
+  }[];
 }
 
 let cachedCountries: WorldCountry[] | null = null;
@@ -57,10 +73,13 @@ let cachedCountries: WorldCountry[] | null = null;
 export function loadWorldCountries(): WorldCountry[] {
   if (cachedCountries) return cachedCountries;
   try {
-    const raw = readFileSync(assetPath("world", "countries-50m.json"), "utf8");
+    const raw = readFileSync(assetPath('world', 'countries-50m.json'), 'utf8');
     const data = JSON.parse(raw) as WorldDataFile;
     cachedCountries = Array.isArray(data.countries)
-      ? data.countries.map((c) => ({ ...c, id: c.id == null ? null : String(c.id) }))
+      ? data.countries.map(c => ({
+          ...c,
+          id: c.id == null ? null : String(c.id),
+        }))
       : [];
   } catch {
     cachedCountries = [];
@@ -85,18 +104,18 @@ export function worldProjection(rect: WorldRect): {
   scale: number;
   x0: number;
   y0: number;
-  project: (lat: number, lon: number) => { x: number; y: number };
+  project: (lat: number, lon: number) => {x: number; y: number};
 } {
   const scale = Math.min(rect.w / 360, rect.h / 180);
   const mapW = 360 * scale;
   const mapH = 180 * scale;
   const x0 = rect.x + (rect.w - mapW) / 2;
   const y0 = rect.y + (rect.h - mapH) / 2;
-  const project = (lat: number, lon: number): { x: number; y: number } => {
+  const project = (lat: number, lon: number): {x: number; y: number} => {
     const shifted = ((lon - WORLD_CENTER_LON + 540) % 360) / 360;
-    return { x: x0 + shifted * mapW, y: y0 + ((90 - lat) / 180) * mapH };
+    return {x: x0 + shifted * mapW, y: y0 + ((90 - lat) / 180) * mapH};
   };
-  return { scale, x0, y0, project };
+  return {scale, x0, y0, project};
 }
 
 // ------------------------------------------
@@ -113,12 +132,12 @@ export function worldProjection(rect: WorldRect): {
 // - 📍 震源: × 印＋同心円リング
 // ⚙️ ドット判定は、国別ポリゴンを一度だけラスタ化した
 // マスク（陸／日本）をサンプリングして行う（描画は軽い）。
-const SEA_TOP = "#0a1c29";
-const SEA_BOTTOM = "#10303f";
-const DOT_LAND = "#a9cbb2";
-const DOT_JAPAN = "#f5a83c";
-const DOT_SEA = "rgba(190,220,235,0.05)";
-const GRATICULE_COLOR = "rgba(255,255,255,0.13)";
+const SEA_TOP = '#0a1c29';
+const SEA_BOTTOM = '#10303f';
+const DOT_LAND = '#a9cbb2';
+const DOT_JAPAN = '#f5a83c';
+const DOT_SEA = 'rgba(190,220,235,0.05)';
+const GRATICULE_COLOR = 'rgba(255,255,255,0.13)';
 
 // 🗂️ ラスタマスクの解像度（6px/度。海岸線や小島の形を
 // ドットへ写すための細かさ）
@@ -139,8 +158,8 @@ function buildWorldMasks(): WorldMasks {
   if (cachedMasks) return cachedMasks;
   const mk = (onlyJapan: boolean): Uint8Array => {
     const canvas = createCanvas(RASTER_W, RASTER_H);
-    const c = canvas.getContext("2d");
-    c.fillStyle = "#ffffff";
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#ffffff';
     const px = (lon: number): number => ((lon + 180) / 360) * RASTER_W;
     const py = (lat: number): number => ((90 - lat) / 180) * RASTER_H;
     for (const country of loadWorldCountries()) {
@@ -178,22 +197,32 @@ function buildWorldMasks(): WorldMasks {
     for (let i = 0; i < alpha.length; i++) alpha[i] = img.data[i * 4 + 3];
     return alpha;
   };
-  cachedMasks = { land: mk(false), japan: mk(true) };
+  cachedMasks = {land: mk(false), japan: mk(true)};
   return cachedMasks;
 }
 
 // 🔍 マスク参照（緯度経度→陸か日本か）。テストからも使う
-export function worldMaskAt(kind: "land" | "japan", lat: number, lon: number): boolean {
+export function worldMaskAt(
+  kind: 'land' | 'japan',
+  lat: number,
+  lon: number,
+): boolean {
   const masks = buildWorldMasks();
   // 📌 land マスクは日本を除いた陸、japan マスクが日本単独。
   // 「陸か」は両者の和で答える
-  if (kind === "japan") return maskAt(masks.japan, lat, lon);
+  if (kind === 'japan') return maskAt(masks.japan, lat, lon);
   return maskAt(masks.land, lat, lon) || maskAt(masks.japan, lat, lon);
 }
 
 function maskAt(mask: Uint8Array, lat: number, lon: number): boolean {
-  const x = Math.min(RASTER_W - 1, Math.max(0, Math.floor(((lon + 180) / 360) * RASTER_W)));
-  const y = Math.min(RASTER_H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * RASTER_H)));
+  const x = Math.min(
+    RASTER_W - 1,
+    Math.max(0, Math.floor(((lon + 180) / 360) * RASTER_W)),
+  );
+  const y = Math.min(
+    RASTER_H - 1,
+    Math.max(0, Math.floor(((90 - lat) / 180) * RASTER_H)),
+  );
   return mask[y * RASTER_W + x] > 0;
 }
 
@@ -214,11 +243,11 @@ export function worldDotSpacing(rectW: number): number {
 export function drawWorldMap(
   ctx: SKRSContext2D,
   rect: WorldRect,
-  hypo: { lat: number; lon: number } | null,
-  opts: { credit?: boolean; trenches?: boolean } = {},
+  hypo: {lat: number; lon: number} | null,
+  opts: {credit?: boolean; trenches?: boolean} = {},
 ): void {
   const proj = worldProjection(rect);
-  const { project } = proj;
+  const {project} = proj;
   const mapW = 360 * proj.scale;
   const mapH = 180 * proj.scale;
   ctx.save();
@@ -253,13 +282,20 @@ export function drawWorldMap(
   // 🔢 大きな図では下端に経度ラベルを付ける（日本中心の明示）
   if (rect.w >= 500) {
     ctx.font = `${rect.w >= 2000 ? 20 : 11}px ${FONT}`;
-    ctx.fillStyle = "rgba(200,220,235,0.55)";
-    ctx.textAlign = "center";
+    ctx.fillStyle = 'rgba(200,220,235,0.55)';
+    ctx.textAlign = 'center';
     for (let lon = -150; lon <= 180; lon += 30) {
       const p = project(-90, lon);
       // 📝 左下のクレジット表記と重なるラベルは省く
       if (p.x < rect.x + rect.w * 0.14) continue;
-      const label = lon === WORLD_CENTER_LON ? "東経140°（日本中心）" : lon > 0 ? `東経${lon}°` : lon < 0 ? `西経${-lon}°` : "0°";
+      const label =
+        lon === WORLD_CENTER_LON
+          ? '東経140°（日本中心）'
+          : lon > 0
+            ? `東経${lon}°`
+            : lon < 0
+              ? `西経${-lon}°`
+              : '0°';
       ctx.fillText(label, p.x, Math.min(rect.y + rect.h - 4, p.y + 14));
     }
   }
@@ -297,12 +333,18 @@ export function drawWorldMap(
   // 🌋 海溝線（PB2002 由来。任意）。暗い海の上でも読める淡い
   // 青で、ドットマトリクスより上・震源マーカーより下に引く
   if (opts.trenches) {
-    drawTrenchLines(ctx, project, null, "rgba(140,190,235,0.55)", Math.max(1, rect.w / 900));
+    drawTrenchLines(
+      ctx,
+      project,
+      null,
+      'rgba(140,190,235,0.55)',
+      Math.max(1, rect.w / 900),
+    );
   }
   // 📍 震源（同心円リング＋×印）
   if (hypo) {
     const p = project(hypo.lat, hypo.lon);
-    ctx.strokeStyle = "rgba(240,64,64,0.85)";
+    ctx.strokeStyle = 'rgba(240,64,64,0.85)';
     ctx.lineWidth = 1.6;
     const ringScale = rect.w >= 500 ? rect.w / 1200 : 0.55;
     for (const r of [10, 18, 26]) {
@@ -317,10 +359,14 @@ export function drawWorldMap(
   // 📝 出典（自前描画のため、自前表記にする）
   if (opts.credit !== false) {
     ctx.font = `${rect.w >= 2000 ? 18 : rect.w >= 500 ? 10 : 9}px ${FONT}`;
-    ctx.fillStyle = "rgba(223,233,245,0.75)";
-    ctx.textAlign = "left";
+    ctx.fillStyle = 'rgba(223,233,245,0.75)';
+    ctx.textAlign = 'left';
     const base = project(-90, WORLD_CENTER_LON - 180);
-    ctx.fillText("出典: Natural Earth より作成", rect.x + 5, Math.min(rect.y + rect.h - 5, base.y - 4));
+    ctx.fillText(
+      '出典: Natural Earth より作成',
+      rect.x + 5,
+      Math.min(rect.y + rect.h - 5, base.y - 4),
+    );
   }
   ctx.restore();
 }
@@ -331,29 +377,29 @@ export function drawWorldMap(
  * 描き、震源 × と日本ハイライトを示す。
  */
 export async function buildWorldMapPng(
-  hypo: { lat: number; lon: number } | null,
-  opts: { title?: string; subtitle?: string } = {},
+  hypo: {lat: number; lon: number} | null,
+  opts: {title?: string; subtitle?: string} = {},
 ): Promise<Buffer> {
   // 📐 単独図は 2560×1440 で描く。ドットが細かくなり、海岸線や
   // 島の形が現実に近づく
   const W = 2560;
   const H = 1440;
   const canvas = createCanvas(W, H);
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#0b141b";
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0b141b';
   ctx.fillRect(0, 0, W, H);
-  drawWorldMap(ctx, { x: 48, y: 168, w: W - 96, h: H - 240 }, hypo, {});
-  ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "left";
+  drawWorldMap(ctx, {x: 48, y: 168, w: W - 96, h: H - 240}, hypo, {});
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
   ctx.font = `bold 60px ${FONT}`;
-  const title = opts.title ?? "世界地図";
+  const title = opts.title ?? '世界地図';
   ctx.fillText(title, 48, 96);
   if (opts.subtitle) {
     // 📐 サブタイトルの開始位置は、タイトルのフォントのまま測る
     const titleW = ctx.measureText(title).width;
     ctx.font = `32px ${FONT}`;
-    ctx.fillStyle = "#b9c9d6";
+    ctx.fillStyle = '#b9c9d6';
     ctx.fillText(opts.subtitle, 48 + titleW + 32, 96);
   }
-  return canvas.toBuffer("image/png");
+  return canvas.toBuffer('image/png');
 }

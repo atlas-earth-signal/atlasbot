@@ -14,7 +14,7 @@
 // 「降水確率 ―」、取得に失敗した情報源の行は「取得できません
 // でした」と明示する（他源の値で埋めない）。出典と取得時刻は
 // Embed のフッターと同一文面を下端のクレジット帯に置く。
-import { createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
+import {createCanvas, type SKRSContext2D} from '@napi-rs/canvas';
 import {
   FORECAST_MODEL_IDS,
   FORECAST_MODEL_LABELS,
@@ -22,14 +22,14 @@ import {
   type CapitalForecast,
   type JmaForecastDay,
   type ModelForecastDay,
-} from "../../domain/forecast.js";
+} from '../../domain/forecast.js';
 import {
   dayFieldName,
   forecastFooterText,
   popLabel,
   tempRangeLabel,
-} from "../../domain/presentation/forecast.js";
-import { ACCENT, FONT, creditBandRect, wrapText } from "./core.js";
+} from '../../domain/presentation/forecast.js';
+import {ACCENT, FONT, creditBandRect, wrapText} from './core.js';
 
 // ------------------------------------------
 // 寸法とレイアウト定数
@@ -60,21 +60,21 @@ const STATS_GAP = 5;
 const FOOTER_GAP = 10;
 
 // 添付ファイル名（Embed の attachment:// 参照と対にする）
-export const FORECAST_TABLE_FILENAME = "forecast-table.png";
+export const FORECAST_TABLE_FILENAME = 'forecast-table.png';
 
 // ------------------------------------------
 // 色（レポート形式マップのパネルと共通の色味）
 // ------------------------------------------
-export const FORECAST_TABLE_BG = "#0d2138";
-const SECTION_BG = "#1b3a5c";
-const ROW_ALT_BG = "rgba(255,255,255,0.04)";
-const GRID_LINE = "rgba(255,255,255,0.22)";
-const TEXT_COLOR = "#ffffff";
-const STATS_COLOR = "#dfe9f5";
-const SUB_COLOR = "#9fb4c8";
+export const FORECAST_TABLE_BG = '#0d2138';
+const SECTION_BG = '#1b3a5c';
+const ROW_ALT_BG = 'rgba(255,255,255,0.04)';
+const GRID_LINE = 'rgba(255,255,255,0.22)';
+const TEXT_COLOR = '#ffffff';
+const STATS_COLOR = '#dfe9f5';
+const SUB_COLOR = '#9fb4c8';
 // クレジット帯の下地（core.ts のヘッダー／クレジットパネルと
 // 同じ半透明の濃色）
-const BAND_BG = "rgba(4,10,16,0.62)";
+const BAND_BG = 'rgba(4,10,16,0.62)';
 
 // ------------------------------------------
 // レイアウト（純粋計算。ctx は文字の実測だけに使う）
@@ -123,7 +123,7 @@ export interface ForecastTableLayout {
 }
 
 function failedCell(): ForecastTableCell {
-  return { weatherLines: ["取得できませんでした"], stats: null, failed: true };
+  return {weatherLines: ['取得できませんでした'], stats: null, failed: true};
 }
 
 // セル1つの中身の高さ（天気行＋統計行）
@@ -132,22 +132,38 @@ function cellContentH(cell: ForecastTableCell): number {
   return weatherH + (cell.stats !== null ? STATS_GAP + STATS_LINE_H : 0);
 }
 
-function jmaCell(ctx: SKRSContext2D, day: JmaForecastDay | null): ForecastTableCell {
+function jmaCell(
+  ctx: SKRSContext2D,
+  day: JmaForecastDay | null,
+): ForecastTableCell {
   if (!day) return failedCell();
   ctx.font = `bold ${WEATHER_FONT_PX}px ${FONT}`;
   return {
-    weatherLines: wrapText(ctx, day.weather ?? "―", CONTENT_W - LABEL_COL_W - CELL_PAD_X * 2, 3),
+    weatherLines: wrapText(
+      ctx,
+      day.weather ?? '―',
+      CONTENT_W - LABEL_COL_W - CELL_PAD_X * 2,
+      3,
+    ),
     stats: `${tempRangeLabel(day.tMin, day.tMax)} / ${popLabel(day.popMax)}`,
     failed: false,
   };
 }
 
-function modelCell(ctx: SKRSContext2D, day: ModelForecastDay | null): ForecastTableCell {
+function modelCell(
+  ctx: SKRSContext2D,
+  day: ModelForecastDay | null,
+): ForecastTableCell {
   if (!day) return failedCell();
   ctx.font = `bold ${WEATHER_FONT_PX}px ${FONT}`;
-  const weather = day.code !== null ? (WMO_WEATHER[day.code] ?? "―") : "―";
+  const weather = day.code !== null ? (WMO_WEATHER[day.code] ?? '―') : '―';
   return {
-    weatherLines: wrapText(ctx, weather, CONTENT_W - LABEL_COL_W - CELL_PAD_X * 2, 3),
+    weatherLines: wrapText(
+      ctx,
+      weather,
+      CONTENT_W - LABEL_COL_W - CELL_PAD_X * 2,
+      3,
+    ),
     stats: `${tempRangeLabel(day.tMin, day.tMax)} / ${popLabel(day.popMax)}`,
     failed: false,
   };
@@ -169,20 +185,18 @@ export function forecastTableLayout(
     const sectionY = y;
     let rowY = sectionY + SECTION_H;
     const cells: [string, ForecastTableCell][] = [
-      ["気象庁（公式）", jmaCell(ctx, fc.jma ? fc.jma[dayIndex] : null)],
-      ...FORECAST_MODEL_IDS.map(
-        (model): [string, ForecastTableCell] => {
-          const days = fc.models[model];
-          return [
-            FORECAST_MODEL_LABELS[model],
-            modelCell(ctx, days ? days[dayIndex] : null),
-          ];
-        },
-      ),
+      ['気象庁（公式）', jmaCell(ctx, fc.jma ? fc.jma[dayIndex] : null)],
+      ...FORECAST_MODEL_IDS.map((model): [string, ForecastTableCell] => {
+        const days = fc.models[model];
+        return [
+          FORECAST_MODEL_LABELS[model],
+          modelCell(ctx, days ? days[dayIndex] : null),
+        ];
+      }),
     ];
     const rows: ForecastTableRow[] = cells.map(([label, cell]) => {
       const h = Math.max(LABEL_LINE_H, cellContentH(cell)) + ROW_PAD_Y * 2;
-      const row = { label, cell, y: rowY, h };
+      const row = {label, cell, y: rowY, h};
       rowY += h;
       return row;
     });
@@ -216,9 +230,9 @@ export function forecastTableLayout(
  */
 export function buildForecastTablePng(fc: CapitalForecast): Buffer {
   const scratch = createCanvas(FORECAST_TABLE_W, 8);
-  const layout = forecastTableLayout(scratch.getContext("2d"), fc);
+  const layout = forecastTableLayout(scratch.getContext('2d'), fc);
   const canvas = createCanvas(layout.width, layout.height);
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext('2d');
   const tableX = MARGIN_X;
   const tableW = CONTENT_W;
   const cellX = tableX + LABEL_COL_W + CELL_PAD_X;
@@ -230,8 +244,8 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
   ctx.fillRect(0, 0, 4, layout.height);
 
   // タイトル
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = TEXT_COLOR;
   ctx.font = `bold 32px ${FONT}`;
   ctx.fillText(layout.title, MARGIN_X, 54);
@@ -242,9 +256,13 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
     ctx.fillRect(tableX, section.y, tableW, section.headerH);
     ctx.fillStyle = TEXT_COLOR;
     ctx.font = `bold ${SECTION_FONT_PX}px ${FONT}`;
-    ctx.textBaseline = "middle";
-    ctx.fillText(section.dayLabel, tableX + CELL_PAD_X, section.y + section.headerH / 2 + 1);
-    ctx.textBaseline = "alphabetic";
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      section.dayLabel,
+      tableX + CELL_PAD_X,
+      section.y + section.headerH / 2 + 1,
+    );
+    ctx.textBaseline = 'alphabetic';
 
     // データ行
     section.rows.forEach((row, i) => {
@@ -255,15 +273,23 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
       // 情報源ラベル
       ctx.fillStyle = TEXT_COLOR;
       ctx.font = `bold ${LABEL_FONT_PX}px ${FONT}`;
-      ctx.textBaseline = "middle";
-      ctx.fillText(row.label, tableX + CELL_PAD_X, row.y + ROW_PAD_Y + LABEL_LINE_H / 2 + 1);
-      ctx.textBaseline = "alphabetic";
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        row.label,
+        tableX + CELL_PAD_X,
+        row.y + ROW_PAD_Y + LABEL_LINE_H / 2 + 1,
+      );
+      ctx.textBaseline = 'alphabetic';
       // 天気と統計
       const contentTop = row.y + ROW_PAD_Y;
       ctx.font = `bold ${WEATHER_FONT_PX}px ${FONT}`;
       ctx.fillStyle = row.cell.failed ? SUB_COLOR : TEXT_COLOR;
       row.cell.weatherLines.forEach((line, li) => {
-        ctx.fillText(line, cellX, contentTop + WEATHER_FONT_PX + li * WEATHER_LINE_H);
+        ctx.fillText(
+          line,
+          cellX,
+          contentTop + WEATHER_FONT_PX + li * WEATHER_LINE_H,
+        );
       });
       if (row.cell.stats !== null) {
         ctx.font = `${STATS_FONT_PX}px ${FONT}`;
@@ -271,7 +297,10 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
         ctx.fillText(
           row.cell.stats,
           cellX,
-          contentTop + row.cell.weatherLines.length * WEATHER_LINE_H + STATS_GAP + STATS_FONT_PX,
+          contentTop +
+            row.cell.weatherLines.length * WEATHER_LINE_H +
+            STATS_GAP +
+            STATS_FONT_PX,
         );
       }
     });
@@ -279,7 +308,12 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
     // 罫線（節の外周・見出し下・行境界・ラベル列境界）
     ctx.strokeStyle = GRID_LINE;
     ctx.lineWidth = 1;
-    ctx.strokeRect(tableX + 0.5, section.y + 0.5, tableW - 1, section.bottom - section.y - 1);
+    ctx.strokeRect(
+      tableX + 0.5,
+      section.y + 0.5,
+      tableW - 1,
+      section.bottom - section.y - 1,
+    );
     ctx.beginPath();
     ctx.moveTo(tableX, section.y + section.headerH + 0.5);
     ctx.lineTo(tableX + tableW, section.y + section.headerH + 0.5);
@@ -299,9 +333,9 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
   ctx.fillRect(band.x, band.y, band.w, band.h);
   ctx.fillStyle = STATS_COLOR;
   ctx.font = `13px ${FONT}`;
-  ctx.textAlign = "right";
+  ctx.textAlign = 'right';
   ctx.fillText(layout.footer, layout.width - 16, layout.height - 14);
-  ctx.textAlign = "left";
+  ctx.textAlign = 'left';
 
-  return canvas.toBuffer("image/png");
+  return canvas.toBuffer('image/png');
 }

@@ -9,11 +9,14 @@
 // ATLAS が復号・集約した編集データであるため ATLAS 編集電文と
 // 明示する（LIGHTNING_FOOTER）。
 
-import { EmbedBuilder } from "discord.js";
-import type { LightningEvent } from "../../domain/types.js";
-import { setEventTimestamp, truncateText } from "./common.js";
-import { isoToJstLabel, knownDisplayName } from "../../domain/presentation/common.js";
-import { LIGHTNING_FOOTER } from "../../domain/presentation/lightning.js";
+import {EmbedBuilder} from 'discord.js';
+import type {LightningEvent} from '../../domain/types.js';
+import {setEventTimestamp, truncateText} from './common.js';
+import {
+  isoToJstLabel,
+  knownDisplayName,
+} from '../../domain/presentation/common.js';
+import {LIGHTNING_FOOTER} from '../../domain/presentation/lightning.js';
 
 // 🎨 活動度の色。気象庁の凡例色（タイルの符号化色）に対応させる:
 // 1=黄 (250,245,0) / 2=橙 (255,170,0) / 3=赤 (255,40,0) /
@@ -29,9 +32,13 @@ export function lightningColor(level: number): number {
 // 📋 活動のある市区町村の要約行。最大活動度の降順（イベントの
 // 保持順）で先頭だけを出し、残りは件数で示す（黙って落とさない）
 export function lightningMunicipalityLine(e: LightningEvent, max = 10): string {
-  const names = e.municipalities.slice(0, max).map((m) => `${m.name}（活動度${m.maxLevel}）`);
+  const names = e.municipalities
+    .slice(0, max)
+    .map(m => `${m.name}（活動度${m.maxLevel}）`);
   const rest = e.municipalities.length - names.length;
-  return rest > 0 ? `${names.join("、")}、ほか${rest}市区町村` : names.join("、");
+  return rest > 0
+    ? `${names.join('、')}、ほか${rest}市区町村`
+    : names.join('、');
 }
 
 // ------------------------------------------
@@ -39,12 +46,20 @@ export function lightningMunicipalityLine(e: LightningEvent, max = 10): string {
 // ------------------------------------------
 export function buildLightningEmbed(e: LightningEvent): EmbedBuilder {
   const embed = new EmbedBuilder()
-    .setTitle(`雷活動度${knownDisplayName(e.prefName) ? ` ${e.prefName}` : ""}`)
+    .setTitle(`雷活動度${knownDisplayName(e.prefName) ? ` ${e.prefName}` : ''}`)
     .setColor(lightningColor(e.maxLevel))
-    .setFooter({ text: LIGHTNING_FOOTER })
+    .setFooter({text: LIGHTNING_FOOTER})
     .addFields(
-      { name: "最大活動度", value: `${knownDisplayName(e.maxLevelName) ?? "活動あり"}（活動度${e.maxLevel}）`, inline: true },
-      { name: e.forecast ? "予報対象時刻" : "解析時刻", value: isoToJstLabel(e.validTime), inline: true },
+      {
+        name: '最大活動度',
+        value: `${knownDisplayName(e.maxLevelName) ?? '活動あり'}（活動度${e.maxLevel}）`,
+        inline: true,
+      },
+      {
+        name: e.forecast ? '予報対象時刻' : '解析時刻',
+        value: isoToJstLabel(e.validTime),
+        inline: true,
+      },
     );
   if (e.municipalities.length > 0) {
     embed.addFields({
@@ -59,8 +74,8 @@ export function buildLightningEmbed(e: LightningEvent): EmbedBuilder {
 // 📌 全解除（活動中だった県が全て解除された）ときのまとめ通知
 export function buildLightningAllReleasedEmbed(): EmbedBuilder {
   return new EmbedBuilder()
-    .setTitle("雷活動度（全解除）")
+    .setTitle('雷活動度（全解除）')
     .setColor(0x43a047)
-    .setFooter({ text: LIGHTNING_FOOTER })
-    .setDescription("雷活動度は全ての都道府県で活動なしになりました。");
+    .setFooter({text: LIGHTNING_FOOTER})
+    .setDescription('雷活動度は全ての都道府県で活動なしになりました。');
 }

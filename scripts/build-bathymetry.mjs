@@ -36,16 +36,16 @@
 // 勾配を読むため、この量子化が作る勾配誤差（最大でも 20m/10km）は
 // その深さ帯の実勾配（海溝・海嶺で数百 m/10km）より十分小さい。
 // 量子化で gzip 後の容量は約 23.7MB から約 14.6MB になる（実測）。
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { gzipSync } from "node:zlib";
+import {execFileSync} from 'node:child_process';
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {gzipSync} from 'node:zlib';
 
 const SOURCE_URL =
-  "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip";
-const RETRIEVED = "2026-12-09";
+  'https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip';
+const RETRIEVED = '2026-12-09';
 
 // 対象グリッド（標高グリッド elev.json と同一幾何）
 const LAT_MAX = 84;
@@ -56,13 +56,13 @@ const ROWS = 2880;
 // git に載せる 1 ファイルの上限（標高グリッドと同じ 2.4MB）
 const CHUNK_MAX = 2_400_000;
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = join(root, "assets", "osmstyle");
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = join(root, 'assets', 'osmstyle');
 
 async function obtainZip() {
-  const argAt = process.argv.indexOf("--source");
+  const argAt = process.argv.indexOf('--source');
   if (argAt >= 0 && process.argv[argAt + 1]) return process.argv[argAt + 1];
-  const dest = join(tmpdir(), "etopo1_ice_g_i2.zip");
+  const dest = join(tmpdir(), 'etopo1_ice_g_i2.zip');
   console.log(`ダウンロード: ${SOURCE_URL}`);
   const res = await fetch(SOURCE_URL);
   if (!res.ok) throw new Error(`ダウンロード失敗: HTTP ${res.status}`);
@@ -73,26 +73,33 @@ async function obtainZip() {
 }
 
 function unzipText(zip, name) {
-  return execFileSync("unzip", ["-p", zip, name], { encoding: "utf8", maxBuffer: 1 << 24 });
+  return execFileSync('unzip', ['-p', zip, name], {
+    encoding: 'utf8',
+    maxBuffer: 1 << 24,
+  });
 }
 
 function unzipBuffer(zip, name) {
-  return execFileSync("unzip", ["-p", zip, name], { maxBuffer: 1 << 30 });
+  return execFileSync('unzip', ['-p', zip, name], {maxBuffer: 1 << 30});
 }
 
 function main(zipPath) {
-  const names = execFileSync("unzip", ["-Z1", zipPath], { encoding: "utf8" })
-    .split("\n")
-    .map((s) => s.trim())
+  const names = execFileSync('unzip', ['-Z1', zipPath], {encoding: 'utf8'})
+    .split('\n')
+    .map(s => s.trim())
     .filter(Boolean);
-  const hdrName = names.find((n) => /_i2\.hdr$/i.test(n)) ?? names.find((n) => /\.hdr$/i.test(n));
+  const hdrName =
+    names.find(n => /_i2\.hdr$/i.test(n)) ?? names.find(n => /\.hdr$/i.test(n));
   const binName =
-    names.find((n) => /_i2\.bin$/i.test(n)) ??
-    names.filter((n) => !/\.hdr$/i.test(n)).sort((a, b) => a.length - b.length)[0];
-  if (!hdrName || !binName) throw new Error(`zip 内の構成が想定と異なる: ${names.join(", ")}`);
+    names.find(n => /_i2\.bin$/i.test(n)) ??
+    names
+      .filter(n => !/\.hdr$/i.test(n))
+      .sort((a, b) => a.length - b.length)[0];
+  if (!hdrName || !binName)
+    throw new Error(`zip 内の構成が想定と異なる: ${names.join(', ')}`);
 
   const hdr = {};
-  for (const line of unzipText(zipPath, hdrName).split("\n")) {
+  for (const line of unzipText(zipPath, hdrName).split('\n')) {
     const m = /^\s*(\w+)\s+(\S+)\s*$/.exec(line);
     if (m) hdr[m[1].toLowerCase()] = m[2];
   }
@@ -101,12 +108,17 @@ function main(zipPath) {
   const xll = Number(hdr.xllcenter ?? hdr.xllcorner);
   const yll = Number(hdr.yllcenter ?? hdr.yllcorner);
   const cell = Number(hdr.cellsize);
-  if (!(ncols > 0 && nrows > 0 && cell > 0)) throw new Error(`ヘッダを解釈できない: ${JSON.stringify(hdr)}`);
-  console.log(`原典グリッド: ${ncols} x ${nrows}, xll=${xll}, yll=${yll}, cell=${cell}`);
+  if (!(ncols > 0 && nrows > 0 && cell > 0))
+    throw new Error(`ヘッダを解釈できない: ${JSON.stringify(hdr)}`);
+  console.log(
+    `原典グリッド: ${ncols} x ${nrows}, xll=${xll}, yll=${yll}, cell=${cell}`,
+  );
 
   const raw = unzipBuffer(zipPath, binName);
   if (raw.length !== ncols * nrows * 2) {
-    throw new Error(`バイナリ長が不一致: ${raw.length} != ${ncols * nrows * 2}`);
+    throw new Error(
+      `バイナリ長が不一致: ${raw.length} != ${ncols * nrows * 2}`,
+    );
   }
   const src = new Int16Array(raw.buffer, raw.byteOffset, ncols * nrows);
   // 原典は grid-registered: ノード (sx, sy) の位置は
@@ -151,12 +163,17 @@ function main(zipPath) {
     if (j % 720 === 0) console.log(`再サンプリング中: 行 ${j} / ${ROWS}`);
   }
 
-  const gz = gzipSync(Buffer.from(out.buffer, out.byteOffset, out.byteLength), { level: 9 });
-  mkdirSync(outDir, { recursive: true });
+  const gz = gzipSync(Buffer.from(out.buffer, out.byteOffset, out.byteLength), {
+    level: 9,
+  });
+  mkdirSync(outDir, {recursive: true});
   const chunks = [];
   for (let off = 0, n = 1; off < gz.length; off += CHUNK_MAX, n++) {
     const name = `bathy-${n}.bin.gz`;
-    writeFileSync(join(outDir, name), gz.subarray(off, Math.min(gz.length, off + CHUNK_MAX)));
+    writeFileSync(
+      join(outDir, name),
+      gz.subarray(off, Math.min(gz.length, off + CHUNK_MAX)),
+    );
     chunks.push(name);
   }
   const meta = {
@@ -167,16 +184,22 @@ function main(zipPath) {
     rows: ROWS,
     chunks,
     source: {
-      dataset: "ETOPO1 1 Arc-Minute Global Relief Model (Ice Surface, grid-registered)",
-      provider: "NOAA National Centers for Environmental Information (NCEI)",
+      dataset:
+        'ETOPO1 1 Arc-Minute Global Relief Model (Ice Surface, grid-registered)',
+      provider: 'NOAA National Centers for Environmental Information (NCEI)',
       url: SOURCE_URL,
       retrieved: RETRIEVED,
-      note: "米国政府の著作物（パブリックドメイン）。海のセルのみ負値（水深 m）を保持し、陸は 0。",
+      note: '米国政府の著作物（パブリックドメイン）。海のセルのみ負値（水深 m）を保持し、陸は 0。',
     },
   };
-  writeFileSync(join(outDir, "bathy.json"), JSON.stringify(meta));
-  const total = chunks.reduce((s, c) => s + readFileSync(join(outDir, c)).length, 0);
-  console.log(`生成完了: ${chunks.join(", ")}（合計 ${total} bytes、gzip 前 ${out.byteLength} bytes）`);
+  writeFileSync(join(outDir, 'bathy.json'), JSON.stringify(meta));
+  const total = chunks.reduce(
+    (s, c) => s + readFileSync(join(outDir, c)).length,
+    0,
+  );
+  console.log(
+    `生成完了: ${chunks.join(', ')}（合計 ${total} bytes、gzip 前 ${out.byteLength} bytes）`,
+  );
 }
 
 const zipPath = await obtainZip();

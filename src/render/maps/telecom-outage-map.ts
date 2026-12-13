@@ -15,11 +15,21 @@
 // その旨を注記する）。都道府県へ解決できないエリア表記
 // （地方名など）は塗らず、パネルに件数と名前を残す。
 // 📌 1件も解決できなければ null（Embed のみ）。
-import { isoToJstLabel, knownDisplayName } from "../../domain/presentation/common.js";
-import { telecomOutageColor, telecomOutageStatusLabel } from "../../domain/presentation/telecom-outage.js";
-import type { TelecomOutageEvent } from "../../domain/types.js";
-import { normalizePrefName, prefRegionNames, regionAnchors } from "./area-fill.js";
-import { regionPolygonsBbox } from "./region-fill.js";
+import {
+  isoToJstLabel,
+  knownDisplayName,
+} from '../../domain/presentation/common.js';
+import {
+  telecomOutageColor,
+  telecomOutageStatusLabel,
+} from '../../domain/presentation/telecom-outage.js';
+import type {TelecomOutageEvent} from '../../domain/types.js';
+import {
+  normalizePrefName,
+  prefRegionNames,
+  regionAnchors,
+} from './area-fill.js';
+import {regionPolygonsBbox} from './region-fill.js';
 import {
   assembleReportMap,
   dateValues,
@@ -27,20 +37,60 @@ import {
   panelYsFor,
   type ReportPanelItem,
   type RegionFillSpec,
-} from "./core.js";
-import type { MunicipalityPolygonsMaster } from "./municipality-polygons.js";
-import type { RegionPolygons } from "./region-fill.js";
-import { colorHex } from "./river-map.js";
+} from './core.js';
+import type {MunicipalityPolygonsMaster} from './municipality-polygons.js';
+import type {RegionPolygons} from './region-fill.js';
+import {colorHex} from './river-map.js';
 
 // 📍 47都道府県の正式名（エリア表記の解決先）
 export const PREFECTURE_NAMES: readonly string[] = [
-  "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
-  "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
-  "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県",
-  "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県",
-  "奈良県", "和歌山県", "鳥取県", "島根県", "岡山県", "広島県", "山口県",
-  "徳島県", "香川県", "愛媛県", "高知県", "福岡県", "佐賀県", "長崎県",
-  "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県",
+  '北海道',
+  '青森県',
+  '岩手県',
+  '宮城県',
+  '秋田県',
+  '山形県',
+  '福島県',
+  '茨城県',
+  '栃木県',
+  '群馬県',
+  '埼玉県',
+  '千葉県',
+  '東京都',
+  '神奈川県',
+  '新潟県',
+  '富山県',
+  '石川県',
+  '福井県',
+  '山梨県',
+  '長野県',
+  '岐阜県',
+  '静岡県',
+  '愛知県',
+  '三重県',
+  '滋賀県',
+  '京都府',
+  '大阪府',
+  '兵庫県',
+  '奈良県',
+  '和歌山県',
+  '鳥取県',
+  '島根県',
+  '岡山県',
+  '広島県',
+  '山口県',
+  '徳島県',
+  '香川県',
+  '愛媛県',
+  '高知県',
+  '福岡県',
+  '佐賀県',
+  '長崎県',
+  '熊本県',
+  '大分県',
+  '宮崎県',
+  '鹿児島県',
+  '沖縄県',
 ];
 
 /**
@@ -51,10 +101,10 @@ export const PREFECTURE_NAMES: readonly string[] = [
  * いものは null（推測で塗らない）。
  */
 export function resolvePrefectureName(areaName: string): string | null {
-  if (typeof areaName !== "string") return null;
+  if (typeof areaName !== 'string') return null;
   const cleaned = areaName
-    .replace(/（[^）]*）$/, "")
-    .replace(/(の一部地域|の一部|全域|全域の一部)$/, "")
+    .replace(/（[^）]*）$/, '')
+    .replace(/(の一部地域|の一部|全域|全域の一部)$/, '')
     .trim();
   if (!cleaned) return null;
   for (const pref of PREFECTURE_NAMES) {
@@ -66,7 +116,7 @@ export function resolvePrefectureName(areaName: string): string | null {
 // 📍 解決済みの都道府県（状態つき）
 export interface TelecomResolvedPref {
   prefName: string;
-  status: "degraded" | "down" | "recovered";
+  status: 'degraded' | 'down' | 'recovered';
   // 🗺️ その都道府県の EEW 細分区域名
   regionNames: string[];
 }
@@ -80,12 +130,12 @@ export interface TelecomResolvedPref {
 export function resolveTelecomPrefs(
   e: TelecomOutageEvent,
   regions: RegionPolygons,
-): { resolved: TelecomResolvedPref[]; unresolved: string[] } {
-  const strength = { down: 3, degraded: 2, recovered: 1 } as const;
+): {resolved: TelecomResolvedPref[]; unresolved: string[]} {
+  const strength = {down: 3, degraded: 2, recovered: 1} as const;
   const byPref = new Map<string, TelecomResolvedPref>();
   const unresolved: string[] = [];
   for (const area of e.areas ?? []) {
-    if (!area || typeof area.name !== "string" || area.name === "") continue;
+    if (!area || typeof area.name !== 'string' || area.name === '') continue;
     const prefName = resolvePrefectureName(area.name);
     if (!prefName) {
       unresolved.push(area.name);
@@ -106,7 +156,7 @@ export function resolveTelecomPrefs(
     if (pref.regionNames.length > 0) resolved.push(pref);
     else unresolved.push(pref.prefName);
   }
-  return { resolved, unresolved };
+  return {resolved, unresolved};
 }
 
 // 📋 通信障害レポートのパネル項目
@@ -117,52 +167,60 @@ export function telecomOutagePanelItems(
 ): ReportPanelItem[] {
   const items: ReportPanelItem[] = [];
   items.push({
-    label: "状態",
-    sub: "Status",
+    label: '状態',
+    sub: 'Status',
     values: [telecomOutageStatusLabel(e.status)],
-    kind: "grade",
+    kind: 'grade',
     color: colorHex(telecomOutageColor(e)),
   });
   if (knownDisplayName(e.carrierName)) {
-    items.push({ label: "事業者", sub: "Carrier", values: [e.carrierName], kind: "value" });
+    items.push({
+      label: '事業者',
+      sub: 'Carrier',
+      values: [e.carrierName],
+      kind: 'value',
+    });
   }
   if (resolved.length > 0) {
     // 📌 全都道府県規模では名前を並べ切れないため、先頭3件＋
     // 「ほかN件」で件数が合う形にする（Embed と同じ作法）
-    const prefNames = resolved.map((r) => r.prefName);
+    const prefNames = resolved.map(r => r.prefName);
     const areaValue =
       prefNames.length > 3
-        ? `${prefNames.slice(0, 3).join("、")} ほか${prefNames.length - 3}件`
-        : prefNames.join("、");
+        ? `${prefNames.slice(0, 3).join('、')} ほか${prefNames.length - 3}件`
+        : prefNames.join('、');
     items.push({
-      label: "影響エリア",
-      sub: "Areas",
+      label: '影響エリア',
+      sub: 'Areas',
       values: [areaValue],
-      kind: "epicenter",
+      kind: 'epicenter',
       note:
         unresolved.length > 0
-          ? `都道府県単位で特定できないエリア${unresolved.length}件（${unresolved.slice(0, 2).join("、")}${unresolved.length > 2 ? " ほか" : ""}）は表示していません`
-          : "県単位の表示（一部地域のみの場合を含む）",
+          ? `都道府県単位で特定できないエリア${unresolved.length}件（${unresolved.slice(0, 2).join('、')}${unresolved.length > 2 ? ' ほか' : ''}）は表示していません`
+          : '県単位の表示（一部地域のみの場合を含む）',
     });
   }
   if (e.startedAt) {
     items.push({
-      label: "発生",
-      sub: "Started",
+      label: '発生',
+      sub: 'Started',
       values: dateValues(isoToJstLabel(e.startedAt)),
-      kind: "date",
+      kind: 'date',
     });
   }
-  if (e.status === "recovered" && e.endedAt) {
+  if (e.status === 'recovered' && e.endedAt) {
     items.push({
-      label: "復旧",
-      sub: "Recovered",
+      label: '復旧',
+      sub: 'Recovered',
       values: dateValues(isoToJstLabel(e.endedAt)),
-      kind: "date",
+      kind: 'date',
     });
   }
   // 📐 あふれる場合は発生・復旧の日時から落とす
-  return dropPanelItemsToFit(items, (i) => i.label === "発生" || i.label === "復旧");
+  return dropPanelItemsToFit(
+    items,
+    i => i.label === '発生' || i.label === '復旧',
+  );
 }
 
 // 📐 画角のアンカーを決める。東京都の伊豆・小笠原諸島のよう
@@ -177,33 +235,44 @@ export function telecomViewAnchors(
   regions: RegionPolygons,
   names: string[],
   prefCount: number,
-): { lat: number; lon: number }[] {
-  let anchors = regionAnchors(regions, names);
+): {lat: number; lon: number}[] {
+  const anchors = regionAnchors(regions, names);
   if (prefCount > 6 || anchors.length === 0) return anchors;
-  const centerOf = (name: string): { lat: number; lon: number } | null => {
+  const centerOf = (name: string): {lat: number; lon: number} | null => {
     const bbox = regionPolygonsBbox(regions[name]?.polygons ?? []);
-    return bbox ? { lat: (bbox.latMin + bbox.latMax) / 2, lon: (bbox.lonMin + bbox.lonMax) / 2 } : null;
+    return bbox
+      ? {
+          lat: (bbox.latMin + bbox.latMax) / 2,
+          lon: (bbox.lonMin + bbox.lonMax) / 2,
+        }
+      : null;
   };
   let kept = [...names];
   const latSpan = (list: string[]): number => {
-    const lats = list.map((n) => centerOf(n)?.lat).filter((v): v is number => v !== null);
+    const lats = list
+      .map(n => centerOf(n)?.lat)
+      .filter((v): v is number => v !== null);
     return lats.length > 0 ? Math.max(...lats) - Math.min(...lats) : 0;
   };
   while (kept.length > 1 && latSpan(kept) > 5.5) {
     // 📌 中心から最も離れた区域を1つ外す
-    const centers = kept.map((n) => ({ n, c: centerOf(n) })).filter((x) => x.c !== null);
-    const meanLat = centers.reduce((s, x) => s + (x.c?.lat ?? 0), 0) / centers.length;
-    const meanLon = centers.reduce((s, x) => s + (x.c?.lon ?? 0), 0) / centers.length;
+    const centers = kept
+      .map(n => ({n, c: centerOf(n)}))
+      .filter(x => x.c !== null);
+    const meanLat =
+      centers.reduce((s, x) => s + (x.c?.lat ?? 0), 0) / centers.length;
+    const meanLon =
+      centers.reduce((s, x) => s + (x.c?.lon ?? 0), 0) / centers.length;
     let farthest = kept[0];
     let farthestD = -1;
-    for (const { n, c } of centers) {
+    for (const {n, c} of centers) {
       const d = (c!.lat - meanLat) ** 2 + (c!.lon - meanLon) ** 2;
       if (d > farthestD) {
         farthestD = d;
         farthest = n;
       }
     }
-    kept = kept.filter((n) => n !== farthest);
+    kept = kept.filter(n => n !== farthest);
   }
   return regionAnchors(regions, kept);
 }
@@ -215,11 +284,11 @@ export function telecomViewAnchors(
 export async function buildTelecomOutageMapPng(
   e: TelecomOutageEvent,
   regions: RegionPolygons | null,
-  opts: { now?: Date } = {},
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null = null,
+  opts: {now?: Date} = {},
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null = null,
 ): Promise<Buffer | null> {
   if (!regions) return null;
-  const { resolved, unresolved } = resolveTelecomPrefs(e, regions);
+  const {resolved, unresolved} = resolveTelecomPrefs(e, regions);
   if (resolved.length === 0) return null;
   // 🗺️ 都道府県ごとに状態色で塗る（細分区域の束＝都道府県範囲）
   const scaleByName = new Map<string, number>();
@@ -227,34 +296,34 @@ export async function buildTelecomOutageMapPng(
   const allNames: string[] = [];
   for (const pref of resolved) {
     const color =
-      pref.status === "recovered"
-        ? "#43a047"
-        : pref.status === "down"
-          ? "#d32f2f"
-          : "#ef6c00";
+      pref.status === 'recovered'
+        ? '#43a047'
+        : pref.status === 'down'
+          ? '#d32f2f'
+          : '#ef6c00';
     for (const name of pref.regionNames) {
       scaleByName.set(name, 10);
       colorByName.set(name, color);
       allNames.push(name);
     }
   }
-  const regionFill: RegionFillSpec = { regions, scaleByName, colorByName };
+  const regionFill: RegionFillSpec = {regions, scaleByName, colorByName};
   const items = telecomOutagePanelItems(e, resolved, unresolved);
   return assembleReportMap({
-    titleMain: e.status === "recovered" ? "通信障害復旧" : "通信障害情報",
-    titleSub: "Telecom Outage",
+    titleMain: e.status === 'recovered' ? '通信障害復旧' : '通信障害情報',
+    titleSub: 'Telecom Outage',
     issueTime: e.reportedAt
       ? isoToJstLabel(e.reportedAt)
       : e.startedAt
         ? isoToJstLabel(e.startedAt)
-        : "",
+        : '',
     points: [],
     hypo: null,
     viewCoords: telecomViewAnchors(regions, allNames, resolved.length),
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: `地図: 国土地理院 / 出典: ${e.carrierName || "通信事業者"} 通信障害情報｜ATLAS 編集電文`,
-    labelMode: "plan",
+    credit: `地図: 国土地理院 / 出典: ${e.carrierName || '通信事業者'} 通信障害情報｜ATLAS 編集電文`,
+    labelMode: 'plan',
     regionFill,
     municipalityBoundaries: polygons,
     now: opts.now,

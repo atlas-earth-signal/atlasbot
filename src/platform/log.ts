@@ -12,28 +12,33 @@
 
 // 🕐 時刻を JST 壁時計表記にする（例: 2026-12-02 14:19:33 JST）
 export function formatLogTime(d: Date): string {
-  const parts = new Intl.DateTimeFormat("ja-JP", {
-    timeZone: "Asia/Tokyo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
+  const parts = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
   }).formatToParts(d);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}:${get("second")} JST`;
+  const get = (type: string) => parts.find(p => p.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')} JST`;
 }
 
-export type LogLevel = "DEBUG" | "INFO" | "WARN" | "ERROR";
+export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';
 
 // 📝 ログレベルの閾値（LOG_LEVEL 環境変数。設定読み込み後に
 // setLogLevel で反映する。既定は info）
-const LEVEL_ORDER: Record<LogLevel, number> = { DEBUG: 0, INFO: 1, WARN: 2, ERROR: 3 };
-let threshold: LogLevel = "INFO";
+const LEVEL_ORDER: Record<LogLevel, number> = {
+  DEBUG: 0,
+  INFO: 1,
+  WARN: 2,
+  ERROR: 3,
+};
+let threshold: LogLevel = 'INFO';
 
-export function setLogLevel(level: "debug" | "info" | "warn" | "error"): void {
+export function setLogLevel(level: 'debug' | 'info' | 'warn' | 'error'): void {
   threshold = level.toUpperCase() as LogLevel;
 }
 
@@ -42,8 +47,13 @@ function enabled(level: LogLevel): boolean {
 }
 
 // 📝 1行分のログ文字列を組み立てる
-export function formatLogLine(level: LogLevel, msg: string, tag?: string, date: Date = new Date()): string {
-  return `${formatLogTime(date)} [${level}]${tag ? ` [${tag}]` : ""} ${msg}`;
+export function formatLogLine(
+  level: LogLevel,
+  msg: string,
+  tag?: string,
+  date: Date = new Date(),
+): string {
+  return `${formatLogTime(date)} [${level}]${tag ? ` [${tag}]` : ''} ${msg}`;
 }
 
 // 🧯 エラーを原因チェーン (cause) まで 1 行に展開する。
@@ -56,20 +66,26 @@ export function describeError(err: unknown): string {
   let cur: unknown = err;
   for (let depth = 0; depth < 4 && cur != null; depth++) {
     if (cur instanceof Error) {
-      const code = (cur as { code?: unknown }).code;
+      const code = (cur as {code?: unknown}).code;
       let s = cur.message || cur.name;
-      if (parts.length > 0 && cur.name && cur.name !== "Error" && !s.startsWith(cur.name)) {
+      if (
+        parts.length > 0 &&
+        cur.name &&
+        cur.name !== 'Error' &&
+        !s.startsWith(cur.name)
+      ) {
         s = `${cur.name}: ${s}`;
       }
-      if (typeof code === "string" && code !== "" && !s.includes(code)) s += ` (${code})`;
+      if (typeof code === 'string' && code !== '' && !s.includes(code))
+        s += ` (${code})`;
       parts.push(s);
-      cur = (cur as { cause?: unknown }).cause;
+      cur = (cur as {cause?: unknown}).cause;
     } else {
       parts.push(String(cur));
       break;
     }
   }
-  return parts.join(" ← ");
+  return parts.join(' ← ');
 }
 
 // 📝 ログ関数の型。各モジュールはこの型でロガーを受け取る
@@ -78,7 +94,7 @@ export type LogFn = (message: string) => void;
 // 📝 指定コンポーネントのロガーを作る（INFO・標準出力）
 export function createLogger(component: string): LogFn {
   return (message: string) => {
-    if (enabled("INFO")) console.log(formatLogLine("INFO", message, component));
+    if (enabled('INFO')) console.log(formatLogLine('INFO', message, component));
   };
 }
 
@@ -86,20 +102,23 @@ export function createLogger(component: string): LogFn {
 // LOG_LEVEL=debug のときだけ出る）
 export function createDebugLogger(component: string): LogFn {
   return (message: string) => {
-    if (enabled("DEBUG")) console.log(formatLogLine("DEBUG", message, component));
+    if (enabled('DEBUG'))
+      console.log(formatLogLine('DEBUG', message, component));
   };
 }
 
 // 📝 警告レベルのロガーを作る（WARN・標準出力）
 export function createWarnLogger(component: string): LogFn {
   return (message: string) => {
-    if (enabled("WARN")) console.warn(formatLogLine("WARN", message, component));
+    if (enabled('WARN'))
+      console.warn(formatLogLine('WARN', message, component));
   };
 }
 
 // 📝 エラーレベルのロガーを作る（ERROR・標準エラー出力）
 export function createErrorLogger(component: string): LogFn {
   return (message: string) => {
-    if (enabled("ERROR")) console.error(formatLogLine("ERROR", message, component));
+    if (enabled('ERROR'))
+      console.error(formatLogLine('ERROR', message, component));
   };
 }

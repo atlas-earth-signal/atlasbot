@@ -12,7 +12,7 @@
 // ⚠️ 名前だけの一致は、都道府県の手がかりが無い場合に複数県へ
 // またがると曖昧なため採用しない（同名市区町村を誤って指さ
 // ないため。区域名の解決と同じ方針）。
-import { isValidCoord } from "./core.js";
+import {isValidCoord} from './core.js';
 
 // 📦 ATLAS /v1/master/municipalities の形式（コード → 代表点）
 export interface MunicipalityEntry {
@@ -37,18 +37,22 @@ export interface MunicipalitiesMaster {
 // 📌 コードを JIS 5桁へ正規化する。気象庁の市町村等コードは
 // 7桁で先頭5桁が JIS コードに一致する（ハブ側の仕様）。
 // 数字以外を含む・短いコードは使えないものとして null
-export function normalizeMunicipalityCode(code: string | null | undefined): string | null {
-  const digits = (code ?? "").trim();
+export function normalizeMunicipalityCode(
+  code: string | null | undefined,
+): string | null {
+  const digits = (code ?? '').trim();
   if (!/^\d{5,}$/.test(digits)) return null;
   return digits.slice(0, 5);
 }
 
 // 📌 エントリが使える形か（座標が有効なものだけを対象にする）
-function usable(entry: MunicipalityEntry | undefined): entry is MunicipalityEntry {
+function usable(
+  entry: MunicipalityEntry | undefined,
+): entry is MunicipalityEntry {
   return (
     !!entry &&
-    typeof entry.name === "string" &&
-    entry.name !== "" &&
+    typeof entry.name === 'string' &&
+    entry.name !== '' &&
     isValidCoord(entry.lat, entry.lon)
   );
 }
@@ -61,7 +65,7 @@ function usable(entry: MunicipalityEntry | undefined): entry is MunicipalityEntr
  * いよう両方を見る）。
  */
 export function resolveMunicipality(
-  master: MunicipalitiesMaster["municipalities"] | null,
+  master: MunicipalitiesMaster['municipalities'] | null,
   query: {
     cityCode?: string | null;
     prefCode?: string | null;
@@ -75,15 +79,19 @@ export function resolveMunicipality(
     const byCode = master[code];
     if (usable(byCode)) return byCode;
   }
-  const cityName = (query.cityName ?? "").trim();
+  const cityName = (query.cityName ?? '').trim();
   if (!cityName) return null;
-  const prefCode = (query.prefCode ?? "").trim();
-  const prefName = (query.prefName ?? "").trim();
-  const named = Object.values(master).filter((e) => usable(e) && e.name === cityName);
+  const prefCode = (query.prefCode ?? '').trim();
+  const prefName = (query.prefName ?? '').trim();
+  const named = Object.values(master).filter(
+    e => usable(e) && e.name === cityName,
+  );
   if (named.length === 0) return null;
   if (prefCode || prefName) {
     const scoped = named.filter(
-      (e) => (prefCode !== "" && e.prefCode === prefCode) || (prefName !== "" && e.prefName === prefName),
+      e =>
+        (prefCode !== '' && e.prefCode === prefCode) ||
+        (prefName !== '' && e.prefName === prefName),
     );
     return scoped.length === 1 ? scoped[0] : null;
   }
@@ -98,9 +106,9 @@ export function resolveMunicipality(
  * ければ空配列。
  */
 export function prefectureAnchors(
-  master: MunicipalitiesMaster["municipalities"] | null,
+  master: MunicipalitiesMaster['municipalities'] | null,
   prefCode: string | null | undefined,
-): { lat: number; lon: number }[] {
+): {lat: number; lon: number}[] {
   if (!master || !prefCode) return [];
   let lonMin = Infinity;
   let lonMax = -Infinity;
@@ -115,9 +123,9 @@ export function prefectureAnchors(
   }
   if (!Number.isFinite(lonMin)) return [];
   return [
-    { lat: latMin, lon: lonMin },
-    { lat: latMin, lon: lonMax },
-    { lat: latMax, lon: lonMin },
-    { lat: latMax, lon: lonMax },
+    {lat: latMin, lon: lonMin},
+    {lat: latMin, lon: lonMax},
+    {lat: latMax, lon: lonMin},
+    {lat: latMax, lon: lonMax},
   ];
 }

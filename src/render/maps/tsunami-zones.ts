@@ -5,12 +5,15 @@
 // 名称の表記ゆれ（末尾の「沿岸」の有無）は、完全一致 → 「沿岸」を
 // 外す → 「沿岸」を付ける、の順に正規化して吸収する。引けない
 // 予報区は推測で置かず未解決として返す。
-import type { TsunamiEvent } from "../../domain/types.js";
+import type {TsunamiEvent} from '../../domain/types.js';
 
 // 📌 ATLAS /v1/master/tsunami-zones の形式
 export interface TsunamiZonesMaster {
   // 📦 予報区名 → 代表座標等の対応表
-  zones: Record<string, { code: number; lat: number; lon: number; stations: number }>;
+  zones: Record<
+    string,
+    {code: number; lat: number; lon: number; stations: number}
+  >;
 }
 
 // 🌊 海岸線（ATLAS /v1/master/coastline の形式。線分列は [lon, lat] の列）
@@ -20,7 +23,7 @@ export interface CoastlineMaster {
   // tsunamiZoneCode でコードへ変換すること。値も線分列そのもの
   // ではなく lines を持つオブジェクトであることに注意
   // （キー・値の両形式を取り違えると強調線が描かれない）
-  zones: Record<string, { name: string; lines: [number, number][][] }>;
+  zones: Record<string, {name: string; lines: [number, number][][]}>;
 }
 
 // ------------------------------------------
@@ -29,11 +32,11 @@ export interface CoastlineMaster {
 // 🌊 区分の順位（大津波警報 > 津波警報 > 津波注意報 > 津波予報）
 export function tsunamiGradeRank(grade: string): number {
   switch (grade) {
-    case "MajorWarning":
+    case 'MajorWarning':
       return 3;
-    case "Warning":
+    case 'Warning':
       return 2;
-    case "Watch":
+    case 'Watch':
       return 1;
     default:
       return 0;
@@ -47,30 +50,30 @@ export function tsunamiGradeRank(grade: string): number {
 // "Unknown" を地図と Embed で食い違って読まないよう揃える
 export function tsunamiAreaGradeLabel(grade: string): string {
   switch (grade) {
-    case "MajorWarning":
-      return "大津波警報";
-    case "Warning":
-      return "津波警報";
-    case "Watch":
-      return "津波注意報";
-    case "Forecast":
-      return "津波予報";
+    case 'MajorWarning':
+      return '大津波警報';
+    case 'Warning':
+      return '津波警報';
+    case 'Watch':
+      return '津波注意報';
+    case 'Forecast':
+      return '津波予報';
     default:
-      return "津波情報";
+      return '津波情報';
   }
 }
 
 // 📌 区分のマーカー色（気象庁の配色に倣う）
 export function tsunamiGradeColor(grade: string): string {
   switch (grade) {
-    case "MajorWarning":
-      return "#8e24aa";
-    case "Warning":
-      return "#e53935";
-    case "Watch":
-      return "#fdd835";
+    case 'MajorWarning':
+      return '#8e24aa';
+    case 'Warning':
+      return '#e53935';
+    case 'Watch':
+      return '#fdd835';
     default:
-      return "#1e88e5";
+      return '#1e88e5';
   }
 }
 
@@ -79,22 +82,22 @@ export function tsunamiGradeColor(grade: string): string {
 // ------------------------------------------
 /** 予報区名（電文の表記）から代表座標を引く。引けなければ null。 */
 export function tsunamiZoneCoord(
-  zones: TsunamiZonesMaster["zones"],
+  zones: TsunamiZonesMaster['zones'],
   name: string,
-): { lat: number; lon: number } | null {
-  if (typeof name !== "string") return null;
+): {lat: number; lon: number} | null {
+  if (typeof name !== 'string') return null;
   const s = name.trim();
-  if (s === "") return null;
+  if (s === '') return null;
   const direct = zones[s];
   if (direct && Number.isFinite(direct.lat) && Number.isFinite(direct.lon)) {
-    return { lat: direct.lat, lon: direct.lon };
+    return {lat: direct.lat, lon: direct.lon};
   }
-  if (s.endsWith("沿岸")) {
-    const stripped = zones[s.slice(0, -"沿岸".length)];
-    if (stripped) return { lat: stripped.lat, lon: stripped.lon };
+  if (s.endsWith('沿岸')) {
+    const stripped = zones[s.slice(0, -'沿岸'.length)];
+    if (stripped) return {lat: stripped.lat, lon: stripped.lon};
   } else {
     const appended = zones[`${s}沿岸`];
-    if (appended) return { lat: appended.lat, lon: appended.lon };
+    if (appended) return {lat: appended.lat, lon: appended.lon};
   }
   return null;
 }
@@ -106,16 +109,16 @@ export function tsunamiZoneCoord(
  * 引けない場合は null（推測で寄せない）。
  */
 export function tsunamiZoneCode(
-  zones: TsunamiZonesMaster["zones"],
+  zones: TsunamiZonesMaster['zones'],
   name: string,
 ): number | null {
-  if (typeof name !== "string") return null;
+  if (typeof name !== 'string') return null;
   const s = name.trim();
-  if (s === "") return null;
+  if (s === '') return null;
   const direct = zones[s];
   if (direct) return direct.code;
-  if (s.endsWith("沿岸")) {
-    const stripped = zones[s.slice(0, -"沿岸".length)];
+  if (s.endsWith('沿岸')) {
+    const stripped = zones[s.slice(0, -'沿岸'.length)];
     if (stripped) return stripped.code;
   } else {
     const appended = zones[`${s}沿岸`];
@@ -146,14 +149,15 @@ export interface TsunamiAreaPoint {
  * unresolved に集める。
  */
 export function resolveTsunamiAreaPoints(
-  zones: TsunamiZonesMaster["zones"],
-  t: Pick<TsunamiEvent, "areas">,
-): { points: TsunamiAreaPoint[]; unresolved: string[] } {
-  const byName = new Map<string, TsunamiEvent["areas"][number]>();
+  zones: TsunamiZonesMaster['zones'],
+  t: Pick<TsunamiEvent, 'areas'>,
+): {points: TsunamiAreaPoint[]; unresolved: string[]} {
+  const byName = new Map<string, TsunamiEvent['areas'][number]>();
   for (const a of t.areas ?? []) {
-    if (!a || typeof a.name !== "string" || a.name === "") continue;
+    if (!a || typeof a.name !== 'string' || a.name === '') continue;
     const prev = byName.get(a.name);
-    if (!prev || tsunamiGradeRank(a.grade) > tsunamiGradeRank(prev.grade)) byName.set(a.name, a);
+    if (!prev || tsunamiGradeRank(a.grade) > tsunamiGradeRank(prev.grade))
+      byName.set(a.name, a);
   }
   const points: TsunamiAreaPoint[] = [];
   const unresolved: string[] = [];
@@ -173,21 +177,30 @@ export function resolveTsunamiAreaPoints(
     });
   }
   points.sort(
-    (x, y) => tsunamiGradeRank(y.grade) - tsunamiGradeRank(x.grade) || (x.name < y.name ? -1 : 1),
+    (x, y) =>
+      tsunamiGradeRank(y.grade) - tsunamiGradeRank(x.grade) ||
+      (x.name < y.name ? -1 : 1),
   );
-  return { points, unresolved };
+  return {points, unresolved};
 }
 
 // 📌 第1波到達予想をマーカー脇に添える区分（大津波警報・津波
 // 警報・津波注意報）。津波予報級の区域には到達予想時刻自体が
 // 電文に無いため、区分で門前払いする（捏造しない）
-const ARRIVAL_LABEL_GRADES: ReadonlySet<string> = new Set(["MajorWarning", "Warning", "Watch", "Advisory"]);
+const ARRIVAL_LABEL_GRADES: ReadonlySet<string> = new Set([
+  'MajorWarning',
+  'Warning',
+  'Watch',
+  'Advisory',
+]);
 
 // 📝 ラベル文字列の全角英数字・記号を半角へ寄せる（地図の脇
 // ラベル専用。箱の幅を狭くするため。パネル・凡例・Embed の
 // 本文は電文表記の全角のままにする）
 export function toHalfWidthLabelText(s: string): string {
-  return s.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  return s.replace(/[！-～]/g, c =>
+    String.fromCharCode(c.charCodeAt(0) - 0xfee0),
+  );
 }
 
 // 📊 予想高さの最頻値（既定値として凡例へ寄せるための集計結果）
@@ -207,11 +220,12 @@ export interface TsunamiHeightDefault {
  * ではないため既定化しない）。
  */
 export function modalTsunamiHeight(
-  points: { maxHeightLabel: string | null }[],
+  points: {maxHeightLabel: string | null}[],
 ): TsunamiHeightDefault | null {
   const counts = new Map<string, number>();
   for (const p of points) {
-    if (p.maxHeightLabel) counts.set(p.maxHeightLabel, (counts.get(p.maxHeightLabel) ?? 0) + 1);
+    if (p.maxHeightLabel)
+      counts.set(p.maxHeightLabel, (counts.get(p.maxHeightLabel) ?? 0) + 1);
   }
   let best: string | null = null;
   let bestCount = 0;
@@ -226,7 +240,7 @@ export function modalTsunamiHeight(
     }
   }
   if (best === null || tied || bestCount < 2) return null;
-  return { label: best, allZones: points.every((p) => p.maxHeightLabel === best) };
+  return {label: best, allZones: points.every(p => p.maxHeightLabel === best)};
 }
 
 // 📝 既定の予想高さを凡例で示す文面（高さは電文表記のまま出す）
@@ -254,7 +268,7 @@ export function tsunamiPointLabel(
     maxHeightLabel: string | null;
     arrivalLabel: string | null;
   },
-  opts: { defaultHeightLabel?: string | null } = {},
+  opts: {defaultHeightLabel?: string | null} = {},
 ): string | null {
   const parts: string[] = [];
   if (
@@ -267,22 +281,25 @@ export function tsunamiPointLabel(
   if (ARRIVAL_LABEL_GRADES.has(p.grade) && p.arrivalLabel) {
     parts.push(`第1波 ${p.arrivalLabel}`);
   }
-  return parts.length > 0 ? parts.join(" ") : null;
+  return parts.length > 0 ? parts.join(' ') : null;
 }
 
 // 📝 マーカー内に描く文字（予想高さラベルが短ければそれ、無ければ
 // 区分の1文字）
-export function tsunamiMarkerLabel(p: { grade: string; maxHeightLabel: string | null }): string {
+export function tsunamiMarkerLabel(p: {
+  grade: string;
+  maxHeightLabel: string | null;
+}): string {
   const h = p.maxHeightLabel;
   if (h && h.length <= 4) return h;
   switch (p.grade) {
-    case "MajorWarning":
-      return "大";
-    case "Warning":
-      return "警";
-    case "Watch":
-      return "注";
+    case 'MajorWarning':
+      return '大';
+    case 'Warning':
+      return '警';
+    case 'Watch':
+      return '注';
     default:
-      return "予";
+      return '予';
   }
 }

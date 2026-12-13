@@ -11,15 +11,15 @@
 // null（Embed のみ）。北海道のように区域名が都道府県より細か
 // い場合は区域名からの解決も試す。
 // 📌 解除は淡色で塗る（警報の解除と同じ扱い）。
-import { isoToJstLabel } from "../../domain/presentation/common.js";
-import { heatTargetLine } from "../../domain/presentation/heat.js";
-import type { HeatEvent } from "../../domain/types.js";
+import {isoToJstLabel} from '../../domain/presentation/common.js';
+import {heatTargetLine} from '../../domain/presentation/heat.js';
+import type {HeatEvent} from '../../domain/types.js';
 import {
   fillSpecForRegions,
   prefRegionNames,
   regionAnchors,
   resolveAreaRegions,
-} from "./area-fill.js";
+} from './area-fill.js';
 import {
   assembleReportMap,
   dateValues,
@@ -27,14 +27,13 @@ import {
   isValidCoord,
   OVERVIEW_Y,
   fittedPanelBottom,
-  panelLayout,
   panelYsFor,
   type MapPoint,
   type PanelGaugeSpec,
   type ReportPanelItem,
-} from "./core.js";
-import type { MunicipalityPolygonsMaster } from "./municipality-polygons.js";
-import { pointInPolygon, type RegionPolygons } from "./region-fill.js";
+} from './core.js';
+import type {MunicipalityPolygonsMaster} from './municipality-polygons.js';
+import {pointInPolygon, type RegionPolygons} from './region-fill.js';
 
 // 📦 ATLAS /v1/master/amedas の形式（気象庁 amedastable.json 原表。
 // 座標は [度, 分] の組）
@@ -48,15 +47,17 @@ export interface AmedasMaster {
 
 // 🎨 レベルごとの塗り色（Embed の heatColor と同じ段階）
 export const HEAT_LEVEL_COLORS: Record<number, string> = {
-  3: "#8e24aa",
-  2: "#d32f2f",
-  1: "#ef6c00",
+  3: '#8e24aa',
+  2: '#d32f2f',
+  1: '#ef6c00',
 };
 // 🎨 解除時の淡色
-export const HEAT_RELEASED_COLOR = "#90a4ae";
+export const HEAT_RELEASED_COLOR = '#90a4ae';
 
 // 📍 [度, 分] の組を十進度へ
-export function amedasDecimal(pair: [number, number] | undefined): number | null {
+export function amedasDecimal(
+  pair: [number, number] | undefined,
+): number | null {
   if (!Array.isArray(pair) || pair.length !== 2) return null;
   const [deg, min] = pair;
   if (!Number.isFinite(deg) || !Number.isFinite(min)) return null;
@@ -73,18 +74,19 @@ export function resolveAmedasStation(
   stationName: string | null,
   regions: RegionPolygons | null,
   regionNames: string[],
-): { name: string; lat: number; lon: number } | null {
+): {name: string; lat: number; lon: number} | null {
   if (!amedas || !stationName) return null;
-  const candidates: { name: string; lat: number; lon: number }[] = [];
+  const candidates: {name: string; lat: number; lon: number}[] = [];
   for (const entry of Object.values(amedas)) {
     if (!entry || entry.kjName !== stationName) continue;
     const lat = amedasDecimal(entry.lat);
     const lon = amedasDecimal(entry.lon);
     if (lat === null || lon === null || !isValidCoord(lat, lon)) continue;
-    candidates.push({ name: stationName, lat, lon });
+    candidates.push({name: stationName, lat, lon});
   }
   if (candidates.length === 0) return null;
-  if (candidates.length === 1 || !regions || regionNames.length === 0) return candidates[0];
+  if (candidates.length === 1 || !regions || regionNames.length === 0)
+    return candidates[0];
   // 📌 対象区域内にある観測所を優先する
   for (const c of candidates) {
     for (const name of regionNames) {
@@ -115,11 +117,11 @@ export function resolveAmedasStation(
 // 31以上=危険 / 28–31=厳重警戒 / 25–28=警戒 / 21–25=注意 /
 // 21未満=ほぼ安全）
 export function wbgtBandColor(wbgt: number): string {
-  if (wbgt >= 31) return "#d32f2f";
-  if (wbgt >= 28) return "#ef6c00";
-  if (wbgt >= 25) return "#fdd835";
-  if (wbgt >= 21) return "#42a5f5";
-  return "#90a4ae";
+  if (wbgt >= 31) return '#d32f2f';
+  if (wbgt >= 28) return '#ef6c00';
+  if (wbgt >= 25) return '#fdd835';
+  if (wbgt >= 21) return '#42a5f5';
+  return '#90a4ae';
 }
 
 // 📝 ドット内に出す WBGT 値の表記。ドット径に収まる3文字まで
@@ -127,7 +129,7 @@ export function wbgtBandColor(wbgt: number): string {
 // （ドット自体は帯色で打ち、値は地点名ラベルとパネルが担う）
 export function wbgtMarkerLabel(wbgt: number): string {
   const s = Number.isInteger(wbgt) ? String(wbgt) : wbgt.toFixed(1);
-  return s.length <= 3 ? s : "";
+  return s.length <= 3 ? s : '';
 }
 
 // 📍 座標解決できた地点1件
@@ -153,10 +155,21 @@ export function resolveHeatStations(
   if (!amedas || !Array.isArray(e.stations)) return [];
   const out: HeatStationPoint[] = [];
   for (const s of e.stations) {
-    if (!s || typeof s.name !== "string" || typeof s.wbgt !== "number" || !Number.isFinite(s.wbgt)) continue;
+    if (
+      !s ||
+      typeof s.name !== 'string' ||
+      typeof s.wbgt !== 'number' ||
+      !Number.isFinite(s.wbgt)
+    )
+      continue;
     const resolved = resolveAmedasStation(amedas, s.name, regions, regionNames);
     if (!resolved) continue;
-    out.push({ name: s.name, lat: resolved.lat, lon: resolved.lon, wbgt: s.wbgt });
+    out.push({
+      name: s.name,
+      lat: resolved.lat,
+      lon: resolved.lon,
+      wbgt: s.wbgt,
+    });
   }
   return out;
 }
@@ -176,7 +189,7 @@ export function heatStationPoints(stations: HeatStationPoint[]): MapPoint[] {
       radius: i === 0 ? 12 : 10,
       color,
       markerLabel: wbgtMarkerLabel(s.wbgt),
-      darkLabel: color === "#fdd835",
+      darkLabel: color === '#fdd835',
     };
   });
 }
@@ -185,10 +198,10 @@ export function heatStationPoints(stations: HeatStationPoint[]): MapPoint[] {
 // 警戒 25 / 厳重警戒 28 / 危険 31）。color はその境界より上
 // の帯の色で、地点ドットの帯色（wbgtBandColor）と同じ段階
 const WBGT_BANDS = [
-  { value: 21, label: "注意 21", aboveColor: "#42a5f5" },
-  { value: 25, label: "警戒 25", aboveColor: "#fdd835" },
-  { value: 28, label: "厳重警戒 28", aboveColor: "#ef6c00" },
-  { value: 31, label: "危険 31", aboveColor: "#d32f2f" },
+  {value: 21, label: '注意 21', aboveColor: '#42a5f5'},
+  {value: 25, label: '警戒 25', aboveColor: '#fdd835'},
+  {value: 28, label: '厳重警戒 28', aboveColor: '#ef6c00'},
+  {value: 31, label: '危険 31', aboveColor: '#d32f2f'},
 ] as const;
 
 /**
@@ -198,7 +211,9 @@ const WBGT_BANDS = [
  * （通常表示に戻す）。スケールは境界の幅（21–31）の両端に
  * 25% の余白を取る（河川ゲージと同じ作法）
  */
-export function heatWbgtGaugeSpec(e: Pick<HeatEvent, "maxWbgt" | "released">): PanelGaugeSpec | null {
+export function heatWbgtGaugeSpec(
+  e: Pick<HeatEvent, 'maxWbgt' | 'released'>,
+): PanelGaugeSpec | null {
   if (e.released) return null;
   const v = e.maxWbgt;
   if (v === null || v === undefined || !Number.isFinite(v)) return null;
@@ -208,8 +223,12 @@ export function heatWbgtGaugeSpec(e: Pick<HeatEvent, "maxWbgt" | "released">): P
   return {
     min: lo - pad,
     max: hi + pad,
-    baseColor: "#90a4ae",
-    boundaries: WBGT_BANDS.map((b) => ({ value: b.value, label: b.label, color: b.aboveColor })),
+    baseColor: '#90a4ae',
+    boundaries: WBGT_BANDS.map(b => ({
+      value: b.value,
+      label: b.label,
+      color: b.aboveColor,
+    })),
     current: v,
     currentLabel: `現在 ${v}`,
   };
@@ -221,55 +240,58 @@ export function heatWbgtGaugeSpec(e: Pick<HeatEvent, "maxWbgt" | "released">): P
 // ていない場合は、その旨を注記に残す（無言で落とさない）
 export function heatPanelItems(
   e: HeatEvent,
-  opts: { unresolvedStationCount?: number; maxStationUndrawn?: boolean } = {},
+  opts: {unresolvedStationCount?: number; maxStationUndrawn?: boolean} = {},
 ): ReportPanelItem[] {
-  const color = e.released || e.level <= 0 ? HEAT_RELEASED_COLOR : (HEAT_LEVEL_COLORS[e.level] ?? "#757575");
+  const color =
+    e.released || e.level <= 0
+      ? HEAT_RELEASED_COLOR
+      : (HEAT_LEVEL_COLORS[e.level] ?? '#757575');
   const items: ReportPanelItem[] = [];
   if (e.maxWbgt !== null && e.maxWbgt !== undefined) {
     items.push({
-      label: "日最高WBGT",
-      sub: "Max WBGT",
+      label: '日最高WBGT',
+      sub: 'Max WBGT',
       values: [`${e.maxWbgt}`],
-      kind: "big",
+      kind: 'big',
       color,
     });
   } else {
     items.push({
-      label: "熱中症警戒",
-      sub: "Heat Alert",
-      values: [e.levelName || "熱中症警戒アラート"],
-      kind: "grade",
+      label: '熱中症警戒',
+      sub: 'Heat Alert',
+      values: [e.levelName || '熱中症警戒アラート'],
+      kind: 'grade',
       color,
     });
   }
   items.push({
-    label: "発表日時",
-    sub: "Date",
+    label: '発表日時',
+    sub: 'Date',
     values: dateValues(isoToJstLabel(e.reportDatetime)),
-    kind: "date",
+    kind: 'date',
   });
   items.push({
-    label: "地域",
-    sub: "Area",
+    label: '地域',
+    sub: 'Area',
     values: [e.areaName],
-    kind: "epicenter",
+    kind: 'epicenter',
     note: e.prefName && e.prefName !== e.areaName ? e.prefName : undefined,
   });
   const targets = heatTargetLine(e);
   if (targets) {
     items.push({
-      label: "対象日",
-      sub: "Target Days",
+      label: '対象日',
+      sub: 'Target Days',
       values: [targets],
-      kind: "epicenter",
+      kind: 'epicenter',
     });
   }
   if (e.maxWbgtStation) {
     items.push({
-      label: "最高地点",
-      sub: "Max Station",
+      label: '最高地点',
+      sub: 'Max Station',
       values: [e.maxWbgtStation],
-      kind: "value",
+      kind: 'value',
     });
   }
   // 📌 未解決地点の注記は最高地点の項目へ、無ければヒーローへ
@@ -280,10 +302,10 @@ export function heatPanelItems(
   if (unresolvedStationCount > 0) {
     stationNote = `${unresolvedStationCount}地点は位置を特定できず表示していません`;
   } else if (opts.maxStationUndrawn) {
-    stationNote = "最高地点は位置を特定できず表示していません";
+    stationNote = '最高地点は位置を特定できず表示していません';
   }
   if (stationNote) {
-    const target = items.find((i) => i.label === "最高地点") ?? items[0];
+    const target = items.find(i => i.label === '最高地点') ?? items[0];
     if (target) target.note = stationNote;
   }
   // 📏 WBGT ゲージはヒーロー（日最高 WBGT の数値）の直下に
@@ -292,18 +314,18 @@ export function heatPanelItems(
   const spec = heatWbgtGaugeSpec(e);
   if (spec) {
     items.splice(1, 0, {
-      label: "暑さ指数",
-      sub: "WBGT",
+      label: '暑さ指数',
+      sub: 'WBGT',
       values: [],
-      kind: "gauge",
+      kind: 'gauge',
       gauge: spec,
     });
   }
-  const fitted = dropPanelItemsToFit(items, (i) => i.label === "対象日");
+  const fitted = dropPanelItemsToFit(items, i => i.label === '対象日');
   if (spec && fittedPanelBottom(fitted) > OVERVIEW_Y) {
     return dropPanelItemsToFit(
-      fitted.filter((i) => i.kind !== "gauge"),
-      (i) => i.label === "対象日",
+      fitted.filter(i => i.kind !== 'gauge'),
+      i => i.label === '対象日',
     );
   }
   return fitted;
@@ -317,8 +339,8 @@ export async function buildHeatMapPng(
   e: HeatEvent,
   regions: RegionPolygons | null,
   amedas: AmedasMaster | null,
-  opts: { now?: Date } = {},
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null = null,
+  opts: {now?: Date} = {},
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null = null,
 ): Promise<Buffer | null> {
   if (!regions) return null;
   // 📌 塗る区域: 都道府県の全区域 → 引けなければ区域名から解決
@@ -328,20 +350,32 @@ export async function buildHeatMapPng(
   // 無ければ日最高地点1点だけを置く
   const resolvedStations = resolveHeatStations(amedas, e, regions, matched);
   const stationPoints = heatStationPoints(resolvedStations);
-  const station = stationPoints.length === 0 ? resolveAmedasStation(amedas, e.maxWbgtStation, regions, matched) : null;
+  const station =
+    stationPoints.length === 0
+      ? resolveAmedasStation(amedas, e.maxWbgtStation, regions, matched)
+      : null;
   // 📌 パネル注記用: 解決できなかった地点数（解決側と同じ条件
   // で有効な地点行を数える）と、最高地点がドットに無いか
-  const validStationCount = (Array.isArray(e.stations) ? e.stations : []).filter(
-    (s) => s && typeof s.name === "string" && typeof s.wbgt === "number" && Number.isFinite(s.wbgt),
+  const validStationCount = (
+    Array.isArray(e.stations) ? e.stations : []
+  ).filter(
+    s =>
+      s &&
+      typeof s.name === 'string' &&
+      typeof s.wbgt === 'number' &&
+      Number.isFinite(s.wbgt),
   ).length;
   const unresolvedStationCount = validStationCount - resolvedStations.length;
   const maxStationDrawn =
     !e.maxWbgtStation ||
-    stationPoints.some((p) => p.name === e.maxWbgtStation) ||
+    stationPoints.some(p => p.name === e.maxWbgtStation) ||
     station?.name === e.maxWbgtStation;
-  if (matched.length === 0 && stationPoints.length === 0 && !station) return null;
+  if (matched.length === 0 && stationPoints.length === 0 && !station)
+    return null;
   const color =
-    e.released || e.level <= 0 ? HEAT_RELEASED_COLOR : (HEAT_LEVEL_COLORS[e.level] ?? "#757575");
+    e.released || e.level <= 0
+      ? HEAT_RELEASED_COLOR
+      : (HEAT_LEVEL_COLORS[e.level] ?? '#757575');
   const points: MapPoint[] =
     stationPoints.length > 0
       ? stationPoints
@@ -353,8 +387,8 @@ export async function buildHeatMapPng(
               lon: station.lon,
               rank: 100,
               radius: 11,
-              color: "#b71c1c",
-              markerLabel: "",
+              color: '#b71c1c',
+              markerLabel: '',
               darkLabel: false,
             },
           ]
@@ -364,8 +398,8 @@ export async function buildHeatMapPng(
     maxStationUndrawn: !maxStationDrawn,
   });
   return assembleReportMap({
-    titleMain: e.levelName || "熱中症警戒アラート",
-    titleSub: "Heat Stroke Alert",
+    titleMain: e.levelName || '熱中症警戒アラート',
+    titleSub: 'Heat Stroke Alert',
     issueTime: isoToJstLabel(e.reportDatetime),
     points,
     hypo: null,
@@ -373,8 +407,8 @@ export async function buildHeatMapPng(
     panelItems: items,
     panelYs: panelYsFor(items),
     credit:
-      "地図: 国土地理院 / 熱中症: 環境省熱中症予防情報サイトからの提供情報を利用｜ATLAS 編集電文",
-    labelMode: "plan",
+      '地図: 国土地理院 / 熱中症: 環境省熱中症予防情報サイトからの提供情報を利用｜ATLAS 編集電文',
+    labelMode: 'plan',
     regionFill: fillSpecForRegions(regions, matched, color),
     municipalityBoundaries: polygons,
     now: opts.now,

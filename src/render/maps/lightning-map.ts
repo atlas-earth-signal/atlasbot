@@ -10,9 +10,15 @@
 // 価値になるため、直前の内訳（解除イベントが保持する市区町村）
 // を灰色で塗る（警報・停電の解除と同じ扱い）。市区町村が1件も
 // 解決できなければ null（Embed のみ）。
-import { isoToJstLabel } from "../../domain/presentation/common.js";
-import { LIGHTNING_FOOTER, lightningColorHex } from "../../domain/presentation/lightning.js";
-import type { LightningEvent, LightningMunicipality } from "../../domain/types.js";
+import {isoToJstLabel} from '../../domain/presentation/common.js';
+import {
+  LIGHTNING_FOOTER,
+  lightningColorHex,
+} from '../../domain/presentation/lightning.js';
+import type {
+  LightningEvent,
+  LightningMunicipality,
+} from '../../domain/types.js';
 import {
   assembleReportMap,
   dateValues,
@@ -21,22 +27,22 @@ import {
   type MapPoint,
   type ReportPanelItem,
   type RegionFillSpec,
-} from "./core.js";
+} from './core.js';
 import {
   MUNICIPALITY_POLYGON_CREDIT_SUFFIX,
   resolveMunicipalityFill,
   type MunicipalityPolygonsMaster,
-} from "./municipality-polygons.js";
+} from './municipality-polygons.js';
 import {
   prefectureAnchors,
   resolveMunicipality,
   type MunicipalitiesMaster,
   type MunicipalityEntry,
-} from "./municipalities.js";
-import type { RegionPolygons } from "./region-fill.js";
+} from './municipalities.js';
+import type {RegionPolygons} from './region-fill.js';
 
 // 🎨 解除時の淡色（活動のあった範囲を示す）
-export const LIGHTNING_RELEASED_COLOR = "#90a4ae";
+export const LIGHTNING_RELEASED_COLOR = '#90a4ae';
 
 // 📍 解決済み市区町村（マスターのエントリ＋イベント側の値）
 export interface LightningResolved {
@@ -52,12 +58,12 @@ export interface LightningResolved {
  */
 export function resolveLightningMunicipalities(
   e: LightningEvent,
-  master: MunicipalitiesMaster["municipalities"] | null,
+  master: MunicipalitiesMaster['municipalities'] | null,
 ): LightningResolved[] {
   if (!master) return [];
   const out: LightningResolved[] = [];
   for (const muni of e.municipalities ?? []) {
-    if (!muni || typeof muni.name !== "string" || muni.name === "") continue;
+    if (!muni || typeof muni.name !== 'string' || muni.name === '') continue;
     const entry = resolveMunicipality(master, {
       cityCode: muni.code,
       prefCode: e.prefCode || null,
@@ -68,7 +74,9 @@ export function resolveLightningMunicipalities(
     out.push({
       entry,
       muni,
-      color: e.released ? LIGHTNING_RELEASED_COLOR : lightningColorHex(muni.maxLevel),
+      color: e.released
+        ? LIGHTNING_RELEASED_COLOR
+        : lightningColorHex(muni.maxLevel),
     });
   }
   return out;
@@ -82,17 +90,21 @@ export function lightningPanelItems(
 ): ReportPanelItem[] {
   const items: ReportPanelItem[] = [];
   items.push({
-    label: "最大活動度",
-    sub: "Activity",
-    values: [e.released ? "活動なし" : `${e.maxLevelName}（活動度${e.maxLevel}）`],
-    kind: "grade",
-    color: e.released ? LIGHTNING_RELEASED_COLOR : lightningColorHex(e.maxLevel),
+    label: '最大活動度',
+    sub: 'Activity',
+    values: [
+      e.released ? '活動なし' : `${e.maxLevelName}（活動度${e.maxLevel}）`,
+    ],
+    kind: 'grade',
+    color: e.released
+      ? LIGHTNING_RELEASED_COLOR
+      : lightningColorHex(e.maxLevel),
   });
   items.push({
-    label: "都道府県",
-    sub: "Prefecture",
+    label: '都道府県',
+    sub: 'Prefecture',
     values: [e.prefName],
-    kind: "epicenter",
+    kind: 'epicenter',
     note:
       unresolvedCount > 0
         ? `市区町村${unresolvedCount}件は特定できず表示していません`
@@ -101,25 +113,25 @@ export function lightningPanelItems(
   if (resolved.length > 0) {
     const top = resolved
       .slice(0, 3)
-      .map((r) => `${r.muni.name} 活動度${r.muni.maxLevel}`);
+      .map(r => `${r.muni.name} 活動度${r.muni.maxLevel}`);
     items.push({
-      label: e.released ? "活動のあった市区町村" : "活動のある市区町村",
-      sub: "Municipalities",
+      label: e.released ? '活動のあった市区町村' : '活動のある市区町村',
+      sub: 'Municipalities',
       values: [`${resolved.length}市区町村`],
-      kind: "value",
-      note: top.join("、"),
+      kind: 'value',
+      note: top.join('、'),
     });
   }
   items.push({
-    label: "対象時刻",
-    sub: "Valid",
+    label: '対象時刻',
+    sub: 'Valid',
     values: dateValues(isoToJstLabel(e.validTime)),
-    kind: "date",
+    kind: 'date',
   });
   // 📐 あふれる場合は市区町村の内訳から落とす
   return dropPanelItemsToFit(
     items,
-    (i) => i.label === "活動のある市区町村" || i.label === "活動のあった市区町村",
+    i => i.label === '活動のある市区町村' || i.label === '活動のあった市区町村',
   );
 }
 
@@ -131,9 +143,9 @@ export function lightningPanelItems(
  */
 export async function buildLightningMapPng(
   e: LightningEvent,
-  master: MunicipalitiesMaster["municipalities"] | null,
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null = null,
-  opts: { now?: Date } = {},
+  master: MunicipalitiesMaster['municipalities'] | null,
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null = null,
+  opts: {now?: Date} = {},
 ): Promise<Buffer | null> {
   const resolved = resolveLightningMunicipalities(e, master);
   if (resolved.length === 0) return null;
@@ -143,7 +155,7 @@ export async function buildLightningMapPng(
   const fillRegions: Record<string, RegionPolygons[string]> = {};
   const scaleByName = new Map<string, number>();
   const colorByName = new Map<string, string>();
-  const fillAnchors: { lat: number; lon: number }[] = [];
+  const fillAnchors: {lat: number; lon: number}[] = [];
   const points: MapPoint[] = [];
   for (const r of resolved) {
     const fill = resolveMunicipalityFill(polygons, r.entry);
@@ -161,8 +173,8 @@ export async function buildLightningMapPng(
         rank: 100 + r.muni.maxLevel * 100,
         radius: r.muni.maxLevel >= 3 ? 12 : 10,
         color: r.color,
-        markerLabel: "",
-        darkLabel: r.color === "#faf500" || r.color === "#ffaa00",
+        markerLabel: '',
+        darkLabel: r.color === '#faf500' || r.color === '#ffaa00',
       });
     }
   }
@@ -180,12 +192,12 @@ export async function buildLightningMapPng(
     fillAnchors.length > 0
       ? fillAnchors
       : points.length > 0
-        ? points.map((p) => ({ lat: p.lat, lon: p.lon }))
+        ? points.map(p => ({lat: p.lat, lon: p.lon}))
         : prefectureAnchors(master, e.prefCode);
   const items = lightningPanelItems(e, resolved, unresolvedCount);
   return assembleReportMap({
-    titleMain: e.released ? "雷活動度（解除）" : "雷活動度",
-    titleSub: "Lightning Activity",
+    titleMain: e.released ? '雷活動度（解除）' : '雷活動度',
+    titleSub: 'Lightning Activity',
     issueTime: isoToJstLabel(e.validTime),
     points,
     hypo: null,
@@ -193,7 +205,7 @@ export async function buildLightningMapPng(
     panelItems: items,
     panelYs: panelYsFor(items),
     credit: `地図: 国土地理院 / ${LIGHTNING_FOOTER}`,
-    labelMode: "plan",
+    labelMode: 'plan',
     regionFill,
     // 🏙️ 表示範囲内の全市区町村の境界線を塗りの下に敷く
     municipalityBoundaries: polygons,

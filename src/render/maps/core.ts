@@ -19,8 +19,8 @@
 // 座標データそのものは一切変更しない（座標の改変は誤情報になる）。
 // 📌 実装は責務ごとに core/ 配下に分け、本ファイルは
 // バレルとして再 export だけを行う。
-export * from "./core/constants.js";
-export * from "./core/view.js";
-export * from "./core/labels.js";
-export * from "./core/panel.js";
-export * from "./core/assemble.js";
+export * from './core/constants.js';
+export * from './core/view.js';
+export * from './core/labels.js';
+export * from './core/panel.js';
+export * from './core/assemble.js';

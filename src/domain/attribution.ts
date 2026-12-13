@@ -14,19 +14,19 @@
 // - 国外機関が1つも無い国外イベント（P2P の遠地地震情報のみ等）
 //   は、発表主体である気象庁の表記にする
 
-import type { QuakeEvent } from "./types.js";
+import type {QuakeEvent} from './types.js';
 
 // 🌍 国外の提供機関の表示名。EMSC は CC BY 4.0 のクレジット形式
 // （EMSC-CSEM）で表示する
 export const QUAKE_AGENCY_LABELS: Record<string, string> = {
-  cwa: "台湾中央気象署（CWA）",
-  usgs: "アメリカ地質調査所（USGS）",
-  emsc: "EMSC-CSEM",
-  bmkg: "インドネシア気象気候地球物理庁（BMKG）",
+  cwa: '台湾中央気象署（CWA）',
+  usgs: 'アメリカ地質調査所（USGS）',
+  emsc: 'EMSC-CSEM',
+  bmkg: 'インドネシア気象気候地球物理庁（BMKG）',
 };
 
 // 📝 国内の既定表記（確立済み）
-export const DOMESTIC_AGENCY_TEXT = "気象庁・P2P地震情報";
+export const DOMESTIC_AGENCY_TEXT = '気象庁・P2P地震情報';
 
 /**
  * 📝 イベントの出典表記（機関名の列挙）を返す。
@@ -37,17 +37,17 @@ export function quakeAgencyText(e: QuakeEvent): string {
   if (!e.foreign) return DOMESTIC_AGENCY_TEXT;
   const ids = e.sources && e.sources.length > 0 ? e.sources : [e.source];
   // 📌 国外機関が1つも無ければ、発表主体は気象庁（既定表記）
-  if (!ids.some((id) => QUAKE_AGENCY_LABELS[id])) return DOMESTIC_AGENCY_TEXT;
+  if (!ids.some(id => QUAKE_AGENCY_LABELS[id])) return DOMESTIC_AGENCY_TEXT;
   const parts: string[] = [];
   for (const id of ids) {
     const agency = QUAKE_AGENCY_LABELS[id];
     if (agency) {
       if (!parts.includes(agency)) parts.push(agency);
-    } else if (id === "p2p" || id === "dmdss") {
-      if (!parts.includes("気象庁")) parts.push("気象庁");
+    } else if (id === 'p2p' || id === 'dmdss') {
+      if (!parts.includes('気象庁')) parts.push('気象庁');
     }
   }
-  return parts.join("・");
+  return parts.join('・');
 }
 
 // 📝 Embed フッターの出典表記
@@ -59,8 +59,8 @@ export function quakeFooterText(e: QuakeEvent): string {
 // 確立表記（括弧つき）にする
 export function quakeDataCredit(e: QuakeEvent): string {
   const ids = e.sources && e.sources.length > 0 ? e.sources : [e.source];
-  const hasForeignAgency = e.foreign && ids.some((id) => QUAKE_AGENCY_LABELS[id]);
-  return hasForeignAgency ? quakeAgencyText(e) : "気象庁（P2P地震情報）";
+  const hasForeignAgency = e.foreign && ids.some(id => QUAKE_AGENCY_LABELS[id]);
+  return hasForeignAgency ? quakeAgencyText(e) : '気象庁（P2P地震情報）';
 }
 
 // 🗾 地震レポート図のクレジット全体（「地図: 国土地理院」の部分は

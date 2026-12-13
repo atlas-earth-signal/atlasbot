@@ -1,3 +1,4 @@
+# ------- CI（lint・型検査・境界/公開検査・ビルド・テスト） -----------
 name: CI
 
 on:
@@ -10,33 +11,40 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      # ------- Node.js 22（package.jsonのenginesと統一） -----------
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
-      # Layout/wrap tests measure Japanese text with canvas. Without a
-      # CJK font the runner falls back to tofu metrics and wrapping
-      # differs from the bundled BIZ UDPGothic/Noto Sans JP metrics,
-      # so install Noto Sans CJK to match a Japanese-font environment.
-      - name: Install CJK font for text measurement
+      # ------------------------------------------------------------------
+      # 配置・折り返しテストはcanvasで日本語を計測する。CJKフォントが
+      # 無いとランナーは豆腐の計測値へ倒れて同梱フォント
+      # （BIZ UDPGothic / Noto Sans JP）の計測とずれるため、
+      # 日本語フォント環境に合わせてNoto Sans CJKを入れる。
+      # ------------------------------------------------------------------
+      - name: 文字計測用のCJKフォントを導入
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-noto-cjk
       - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:boundaries
       - run: npm run check:public
       - run: node scripts/check-public.mjs --history
       - run: npm run build
-      # Map-asset-dependent tests skip with a reason when
-      # assets/fonts, assets/osmstyle, assets/world are absent
-      # (see docs/assets.md); everything else must pass.
-      # Surface failing test names as annotations so failures are
-      # diagnosable from the run summary without downloading logs.
-      - name: Tests
+      # ------------------------------------------------------------------
+      # 地図素材依存のテストはassets/fonts・assets/osmstyle・
+      # assets/worldが無い環境では理由付きでskipされる
+      # （docs/assets.md参照）。それ以外は全件通過が必須。
+      # 失敗テスト名を注釈として出し、ログを落とさずに実行要約から
+      # 原因を追えるようにする。
+      # ------------------------------------------------------------------
+      - name: テスト
         shell: bash
         run: |
           set -o pipefail

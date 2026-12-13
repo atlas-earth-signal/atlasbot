@@ -13,9 +13,9 @@
 import {
   trafficAnomalyColor,
   trafficAnomalyDirectionLabel,
-} from "../../domain/presentation/traffic-anomaly.js";
-import { isoToJstLabel } from "../../domain/presentation/common.js";
-import type { TrafficAnomalyEvent } from "../../domain/types.js";
+} from '../../domain/presentation/traffic-anomaly.js';
+import {isoToJstLabel} from '../../domain/presentation/common.js';
+import type {TrafficAnomalyEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
   dateValues,
@@ -25,15 +25,17 @@ import {
   type MapPoint,
   type PanelGaugeSpec,
   type ReportPanelItem,
-} from "./core.js";
+} from './core.js';
 import {
   municipalityNameAt,
   type MunicipalityPolygonsMaster,
-} from "./municipality-polygons.js";
-import { colorHex } from "./river-map.js";
+} from './municipality-polygons.js';
+import {colorHex} from './river-map.js';
 
 // 🎨 状態の色（Embed の trafficAnomalyColor と同じ段階）
-export function trafficAnomalyStateColor(e: Pick<TrafficAnomalyEvent, "released">): string {
+export function trafficAnomalyStateColor(
+  e: Pick<TrafficAnomalyEvent, 'released'>,
+): string {
   return colorHex(trafficAnomalyColor(e));
 }
 
@@ -54,7 +56,7 @@ function gaugeVolumeLabel(v: number): string {
  * クランプと三角の印は描画側が担う（値を偽らない）。
  */
 export function trafficAnomalyGaugeSpec(
-  e: Pick<TrafficAnomalyEvent, "observedVolume" | "typicalVolume">,
+  e: Pick<TrafficAnomalyEvent, 'observedVolume' | 'typicalVolume'>,
 ): PanelGaugeSpec | null {
   if (!Number.isFinite(e.observedVolume)) return null;
   if (!Number.isFinite(e.typicalVolume) || e.typicalVolume <= 0) return null;
@@ -62,9 +64,13 @@ export function trafficAnomalyGaugeSpec(
   return {
     min: 0,
     max,
-    baseColor: "#ef6c00",
+    baseColor: '#ef6c00',
     boundaries: [
-      { value: e.typicalVolume, label: `平常 ${gaugeVolumeLabel(e.typicalVolume)}`, color: "#43a047" },
+      {
+        value: e.typicalVolume,
+        label: `平常 ${gaugeVolumeLabel(e.typicalVolume)}`,
+        color: '#43a047',
+      },
     ],
     current: e.observedVolume,
     currentLabel: `現在 ${gaugeVolumeLabel(e.observedVolume)}`,
@@ -85,17 +91,21 @@ export function trafficAnomalyPanelItems(
     {
       // 📌 状態の値は区分バンド（固定幅）に入る長さに留める。
       // 完全な文言（交通量の異常な落ち込み）は Embed 側に出す
-      label: "状態",
-      sub: "State",
-      values: [e.released ? "解消" : "異常な落ち込み"],
-      kind: "grade",
+      label: '状態',
+      sub: 'State',
+      values: [e.released ? '解消' : '異常な落ち込み'],
+      kind: 'grade',
       color: trafficAnomalyStateColor(e),
     },
     {
-      label: "観測点",
-      sub: "Point",
-      values: [e.roadName ? `${e.roadName} 観測点 ${e.pointId}` : `観測点 ${e.pointId}`],
-      kind: "epicenter",
+      label: '観測点',
+      sub: 'Point',
+      values: [
+        e.roadName
+          ? `${e.roadName} 観測点 ${e.pointId}`
+          : `観測点 ${e.pointId}`,
+      ],
+      kind: 'epicenter',
       note: municipality ?? `${trafficAnomalyDirectionLabel(e.direction)}方向`,
     },
   ];
@@ -104,32 +114,34 @@ export function trafficAnomalyPanelItems(
   // 場合は文字で示す
   if (spec) {
     items.push({
-      label: "交通量",
-      sub: "Volume",
+      label: '交通量',
+      sub: 'Volume',
       values: [],
-      kind: "gauge",
+      kind: 'gauge',
       gauge: spec,
     });
   } else {
     items.push({
-      label: "観測交通量",
-      sub: "Volume",
-      values: [`${gaugeVolumeLabel(e.observedVolume)} / 平常 ${gaugeVolumeLabel(e.typicalVolume)}`],
-      kind: "value",
+      label: '観測交通量',
+      sub: 'Volume',
+      values: [
+        `${gaugeVolumeLabel(e.observedVolume)} / 平常 ${gaugeVolumeLabel(e.typicalVolume)}`,
+      ],
+      kind: 'value',
     });
   }
   items.push(
     {
-      label: "継続",
-      sub: "Duration",
+      label: '継続',
+      sub: 'Duration',
       values: [`${e.streakSlots * 5}分`],
-      kind: "value",
+      kind: 'value',
     },
     {
-      label: "観測時刻",
-      sub: "Observed",
+      label: '観測時刻',
+      sub: 'Observed',
       values: dateValues(isoToJstLabel(e.observedAt)),
-      kind: "date",
+      kind: 'date',
     },
   );
   return dropPanelItemsToFit(items, () => false);
@@ -147,8 +159,8 @@ export function trafficAnomalyPanelItems(
  */
 export async function buildTrafficAnomalyMapPng(
   e: TrafficAnomalyEvent,
-  opts: { now?: Date } = {},
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null = null,
+  opts: {now?: Date} = {},
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null = null,
 ): Promise<Buffer | null> {
   if (!isValidCoord(e.lat, e.lon) || (e.lat === 0 && e.lon === 0)) return null;
   const color = trafficAnomalyStateColor(e);
@@ -166,21 +178,22 @@ export async function buildTrafficAnomalyMapPng(
       rank: 100,
       radius: 11,
       color,
-      markerLabel: "",
+      markerLabel: '',
       darkLabel: false,
     },
   ];
   const items = trafficAnomalyPanelItems(e, municipality);
   return assembleReportMap({
-    titleMain: "交通量異常",
-    titleSub: "Traffic Anomaly",
+    titleMain: '交通量異常',
+    titleSub: 'Traffic Anomaly',
     issueTime: isoToJstLabel(e.observedAt),
     points,
     hypo: null,
     panelItems: items,
     panelYs: panelYsFor(items),
-    credit: "地図: 国土地理院 / 国土交通省API機能による交通量（参考値）を加工して作成｜ATLAS 編集電文",
-    labelMode: "plan",
+    credit:
+      '地図: 国土地理院 / 国土交通省API機能による交通量（参考値）を加工して作成｜ATLAS 編集電文',
+    labelMode: 'plan',
     now: opts.now,
   });
 }

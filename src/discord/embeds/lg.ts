@@ -11,7 +11,10 @@ export function lgClassLabel(lgInt: number): string {
 }
 
 // 📳 予想の範囲表示（例: 階級2〜3、単一値なら階級3）
-export function lgRangeLabel(from: number, to: number | null | undefined): string {
+export function lgRangeLabel(
+  from: number,
+  to: number | null | undefined,
+): string {
   if (to === null || to === undefined || to === from) return lgClassLabel(from);
   const lo = from >= 3 ? `**${from}**` : `${from}`;
   const hi = to >= 3 ? `**${to}**` : `${to}`;

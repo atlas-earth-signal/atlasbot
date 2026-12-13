@@ -13,16 +13,16 @@
 // 水準（約100mm）に 100 を置き、その下の段として 50・80 を
 // 引く。帯色は下から青（平常の雨）→深紫（記録的短時間大雨
 // 情報の Embed 色 0x5e35b1）→橙赤→赤と深刻度で進める。
-import type { PanelGaugeSpec } from "./core.js";
+import type {PanelGaugeSpec} from './core.js';
 
 // 📏 目安線（mm、昇順）
 export const RAINFALL_GUIDE_MM = [50, 80, 100] as const;
 
 // 🎨 目安線より上の帯の色（目安線の昇順に対応）
-const RAINFALL_BAND_COLORS = ["#5e35b1", "#e64a19", "#d32f2f"] as const;
+const RAINFALL_BAND_COLORS = ['#5e35b1', '#e64a19', '#d32f2f'] as const;
 
 // 🎨 最下の目安線より下の帯の色
-export const RAINFALL_BASE_COLOR = "#42a5f5";
+export const RAINFALL_BASE_COLOR = '#42a5f5';
 
 /**
  * 🌧️ 雨量ゲージの指定を作る（純粋関数）。雨量が数値で無い
@@ -31,8 +31,11 @@ export const RAINFALL_BASE_COLOR = "#42a5f5";
  * 超える場合は雨量の 1.2 倍を 20mm 単位で切り上げた上限に
  * する（現在値が必ずスケール内に入る）。
  */
-export function rainfallGaugeSpec(mm: number | null | undefined): PanelGaugeSpec | null {
-  if (mm === null || mm === undefined || !Number.isFinite(mm) || mm < 0) return null;
+export function rainfallGaugeSpec(
+  mm: number | null | undefined,
+): PanelGaugeSpec | null {
+  if (mm === null || mm === undefined || !Number.isFinite(mm) || mm < 0)
+    return null;
   const max = mm <= 100 ? 120 : Math.ceil((mm * 1.2) / 20) * 20;
   return {
     min: 0,

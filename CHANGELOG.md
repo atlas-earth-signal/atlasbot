@@ -2,6 +2,12 @@
 
 ## 未リリース
 
+### 変更
+
+- google/gts（ESLint + Prettier）を導入し、全体を整形。`npm run lint` / `npm run fix` を追加し、`npm run check` と CI に lint 工程を含めた。推移的依存 `tmp` は overrides で `^0.2.7` に固定
+- CI を actions/checkout v7・actions/setup-node v6・Node.js 22 に統一し、コメントを日本語化
+- 地図素材（フォント・下地データ・世界概況図）を同梱しない理由（容量・生成パイプライン不在）と代替の取得手順を docs/assets.md と README に明記
+
 ## v1.0.0
 
 ### 追加

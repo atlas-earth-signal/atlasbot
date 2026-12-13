@@ -13,7 +13,7 @@
 // 現象名（低気圧など）が混ざり、大半はこのマスターに無い。
 // その場合は塗れる海域だけを塗り、残りはパネルの注記で
 // 件数を示す（気象情報の地図と同じ作法）。
-import type { EewRegionEntry, RegionPolygons } from "./region-fill.js";
+import type {EewRegionEntry, RegionPolygons} from './region-fill.js';
 
 // 📌 ATLAS /v1/master/marine-areas の形式
 export interface MarineAreasMaster {
@@ -37,27 +37,33 @@ export interface MarineAreasMaster {
 // ここも短名だけにする。正式な帰属表示（気象庁「予報区等
 // GISデータ」を加工、公共データ利用規約（第1.0版））は
 // CREDITS.md が正
-export const MARINE_AREA_CREDIT_SUFFIX = "／区域：気象庁 予報区等GISデータ";
+export const MARINE_AREA_CREDIT_SUFFIX = '／区域：気象庁 予報区等GISデータ';
 
 /**
  * 🗺️ marine-areas マスターを海域名キーの区域表へ写す。
  * 形が不正な海域は落とし、使える海域が無ければ null。
  */
-export function marineAreaRegions(master: MarineAreasMaster | null): RegionPolygons | null {
+export function marineAreaRegions(
+  master: MarineAreasMaster | null,
+): RegionPolygons | null {
   const areas = master?.areas;
-  if (!areas || typeof areas !== "object") return null;
+  if (!areas || typeof areas !== 'object') return null;
   const regions: Record<string, EewRegionEntry> = {};
   for (const [code, entry] of Object.entries(areas)) {
     if (
       !entry ||
-      typeof entry.name !== "string" ||
-      entry.name === "" ||
+      typeof entry.name !== 'string' ||
+      entry.name === '' ||
       !Array.isArray(entry.polygons) ||
       entry.polygons.length === 0
     ) {
       continue;
     }
-    regions[entry.name] = { code: Number(code), pref: "", polygons: entry.polygons };
+    regions[entry.name] = {
+      code: Number(code),
+      pref: '',
+      polygons: entry.polygons,
+    };
   }
   return Object.keys(regions).length > 0 ? regions : null;
 }

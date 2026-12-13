@@ -13,13 +13,13 @@ const app = (name, script, envFile) => ({
   cwd: __dirname,
   node_args: `--env-file=${envFile}`,
   autorestart: true,
-  max_memory_restart: "1024M",
+  max_memory_restart: '1024M',
 });
 
 module.exports = {
   apps: [
-    app("atlasbot", "dist/src/index.js", ".env"),
-    app("atlas-global", "dist/src/index-global.js", ".env.global"),
-    app("atlas-dedicated", "dist/src/index-dedicated.js", ".env.dedicated"),
+    app('atlasbot', 'dist/src/index.js', '.env'),
+    app('atlas-global', 'dist/src/index-global.js', '.env.global'),
+    app('atlas-dedicated', 'dist/src/index-dedicated.js', '.env.dedicated'),
   ],
 };

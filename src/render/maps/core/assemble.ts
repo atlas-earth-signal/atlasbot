@@ -2,21 +2,58 @@
 // 🗾 レポート形式マップ描画エンジン: 地域ごとの描画とレポート図の組み立て
 // ==========================================
 // 📌 公開名は src/render/maps/core.ts のバレルが再 export する。
-import type { Canvas } from "@napi-rs/canvas";
-import type { MunicipalityPolygonsMaster } from "../municipality-polygons.js";
-import type { RegionPolygons } from "../region-fill.js";
-import type { SKRSContext2D } from "@napi-rs/canvas";
-import type { StreetProjector } from "../street-map.js";
-import { ACCURATE_UNIT_STROKE_MAX_SPAN } from "../street-map.js";
-import { type LabelRect, type PointLabelJob, planPointLabels, drawHypocenterMark, drawVolcanoMark, drawTyphoonMark } from "./labels.js";
-import { MUNICIPALITY_POLYGON_CREDIT_SUFFIX } from "../municipality-polygons.js";
-import { type MapPoint, type ReportPanelItem, drawLabelRect, drawPanel, fitPanelYs } from "./panel.js";
-import { W, H, MAP_W, MAP_H, INSET_H, INSET_MARGIN, OVERVIEW_X, OVERVIEW_Y, OVERVIEW_W, OVERVIEW_H, FONT, FALLBACK_BG, JAPAN_EXTENT, OVERVIEW_ZOOM } from "./constants.js";
-import { createCanvas } from "@napi-rs/canvas";
-import { drawRegionFill } from "../region-fill.js";
-import { drawStreetMap } from "../street-map.js";
-import { lonToWorldX, latToWorldY, worldXToLon, worldYToLat, type MapView, projectInView, type HypoMarkerKind, planReportRegions } from "./view.js";
-import { regionPolygonsBbox } from "../region-fill.js";
+import type {Canvas} from '@napi-rs/canvas';
+import type {MunicipalityPolygonsMaster} from '../municipality-polygons.js';
+import type {RegionPolygons} from '../region-fill.js';
+import type {SKRSContext2D} from '@napi-rs/canvas';
+import type {StreetProjector} from '../street-map.js';
+import {ACCURATE_UNIT_STROKE_MAX_SPAN} from '../street-map.js';
+import {
+  type LabelRect,
+  type PointLabelJob,
+  planPointLabels,
+  drawHypocenterMark,
+  drawVolcanoMark,
+  drawTyphoonMark,
+} from './labels.js';
+import {MUNICIPALITY_POLYGON_CREDIT_SUFFIX} from '../municipality-polygons.js';
+import {
+  type MapPoint,
+  type ReportPanelItem,
+  drawLabelRect,
+  drawPanel,
+  fitPanelYs,
+} from './panel.js';
+import {
+  W,
+  H,
+  MAP_W,
+  MAP_H,
+  INSET_H,
+  INSET_MARGIN,
+  OVERVIEW_X,
+  OVERVIEW_Y,
+  OVERVIEW_W,
+  OVERVIEW_H,
+  FONT,
+  FALLBACK_BG,
+  JAPAN_EXTENT,
+  OVERVIEW_ZOOM,
+} from './constants.js';
+import {createCanvas} from '@napi-rs/canvas';
+import {drawRegionFill} from '../region-fill.js';
+import {drawStreetMap} from '../street-map.js';
+import {
+  lonToWorldX,
+  latToWorldY,
+  worldXToLon,
+  worldYToLat,
+  type MapView,
+  projectInView,
+  type HypoMarkerKind,
+  planReportRegions,
+} from './view.js';
+import {regionPolygonsBbox} from '../region-fill.js';
 
 // ------------------------------------------
 // 🗾 下地（自前描画の簡易行政地図）
@@ -33,11 +70,13 @@ import { regionPolygonsBbox } from "../region-fill.js";
  * の部分を含んで渡され、ここで実描画に合わせて書き換える。
  */
 export function mapCreditForSources(credit: string, sources: string[]): string {
-  if (!credit.includes("地図: 国土地理院")) return credit;
+  if (!credit.includes('地図: 国土地理院')) return credit;
   if (sources.length === 0) {
-    return credit.replace("地図: 国土地理院 / ", "").replace("地図: 国土地理院", "");
+    return credit
+      .replace('地図: 国土地理院 / ', '')
+      .replace('地図: 国土地理院', '');
   }
-  return credit.replace("地図: 国土地理院", `地図: ${sources.join("・")}`);
+  return credit.replace('地図: 国土地理院', `地図: ${sources.join('・')}`);
 }
 
 // 🗾 地図の下地を自前描画の簡易行政地図で描く。core の Web
@@ -61,18 +100,18 @@ function drawBase(
   const projector: StreetProjector = {
     project: (lat, lon) => {
       const p = projectInView(view, lat, lon);
-      return { x: ox + p.x, y: oy + p.y };
+      return {x: ox + p.x, y: oy + p.y};
     },
     inverse: (x, y) => ({
       lat: worldYToLat(view.top + (y - oy), view.zoom),
       lon: worldXToLon(view.left + (x - ox), view.zoom),
     }),
-    bbox: { minLon, minLat, maxLon, maxLat },
+    bbox: {minLon, minLat, maxLon, maxLat},
     lonSpanDeg: maxLon - minLon,
   };
   return drawStreetMap(
     ctx,
-    { x: ox, y: oy, w, h },
+    {x: ox, y: oy, w, h},
     {
       centerLat: (minLat + maxLat) / 2,
       centerLon: (minLon + maxLon) / 2,
@@ -88,7 +127,6 @@ function drawBase(
   );
 }
 
-
 // ------------------------------------------
 // 🗾 地域ごとの描画
 // ------------------------------------------
@@ -100,7 +138,7 @@ export interface MapRegion {
   view: MapView;
   label?: string;
   points: MapPoint[];
-  hypo: { lat: number; lon: number } | null;
+  hypo: {lat: number; lon: number} | null;
   // 📍 震源マーカーの形（任意。既定は × 印）
   hypoMarker?: HypoMarkerKind;
   // 📝 震源マーカーのラベル（任意。既定は「震源」）
@@ -108,23 +146,26 @@ export interface MapRegion {
   // 📝 震源ラベルが震源マーカー自体に被らないようにする（任意）
   hypoLabelAvoidsMarker?: boolean;
   // 🚫 ラベルを置かない範囲（緯度経度の多角形列。任意）
-  labelAvoidPolygons?: { lat: number; lon: number }[][];
+  labelAvoidPolygons?: {lat: number; lon: number}[][];
 }
 
 export interface DrawRegionOptions {
-  labelMode: "plan" | "choose";
+  labelMode: 'plan' | 'choose';
   // 海底地形の陰影を下地に重ねるか（任意。海が主役の地図だけが
   // 有効化する。津波・地震のビルダーが assembleReportMap 経由で渡す）
   seafloor?: boolean;
   // 🌋 海溝線を下地に重ねるか（任意。海が主役の地図だけが
   // 有効化する。assembleReportMap 経由で渡す）
   trenches?: boolean;
-  underlay?: (ctx: SKRSContext2D, toPx: (lat: number, lon: number) => { x: number; y: number }) => void;
+  underlay?: (
+    ctx: SKRSContext2D,
+    toPx: (lat: number, lon: number) => {x: number; y: number},
+  ) => void;
   // 🗺️ 細分区域の塗り（任意。下地の上、マーカーの下に描く）
   regionFill?: RegionFillSpec | null;
   // 🏙️ 市区町村境界の下敷き（任意。市区町村ポリゴンを塗る地図
   // が、塗りの対象以外の市区町村の境界も薄く引くために渡す）
-  municipalityBoundaries?: MunicipalityPolygonsMaster["municipalities"] | null;
+  municipalityBoundaries?: MunicipalityPolygonsMaster['municipalities'] | null;
 }
 
 // 📝 区域ポリゴンの出典クレジット（EEW 細分区域ポリゴンの
@@ -134,7 +175,7 @@ export interface DrawRegionOptions {
 // 短名だけにする。正式な帰属表示（『気象庁防災情報発表区域
 // データセット』Geoshape リポジトリ、国立情報学研究所作成、
 // CC BY 4.0 等）は CREDITS.md が正
-export const EEW_REGION_CREDIT_SUFFIX = "／区域：NII Geoshape";
+export const EEW_REGION_CREDIT_SUFFIX = '／区域：NII Geoshape';
 
 // 🗺️ 細分区域の塗りの指定（区域ポリゴンと区域名→震度の対応）
 export interface RegionFillSpec {
@@ -157,13 +198,17 @@ export interface RegionFillSpec {
 }
 
 // 📍 マーカーの重なり回避（描画位置のみをずらす）
-function separateMarkers(items: { point: MapPoint; x: number; y: number }[]): { point: MapPoint; x: number; y: number }[] {
+function separateMarkers(
+  items: {point: MapPoint; x: number; y: number}[],
+): {point: MapPoint; x: number; y: number}[] {
   const sorted = [...items].sort((a, b) => b.point.rank - a.point.rank);
-  const placed: { point: MapPoint; x: number; y: number }[] = [];
+  const placed: {point: MapPoint; x: number; y: number}[] = [];
   const overlaps = (x: number, y: number, r: number): boolean =>
-    placed.some((p) => Math.hypot(p.x - x, p.y - y) < (p.point.radius + r) * 0.55);
+    placed.some(
+      p => Math.hypot(p.x - x, p.y - y) < (p.point.radius + r) * 0.55,
+    );
   for (const item of sorted) {
-    let { x, y } = item;
+    let {x, y} = item;
     if (overlaps(x, y, item.point.radius)) {
       let found = false;
       for (const d of [8, 12, 14]) {
@@ -180,7 +225,7 @@ function separateMarkers(items: { point: MapPoint; x: number; y: number }[]): { 
         if (found) break;
       }
     }
-    placed.push({ point: item.point, x, y });
+    placed.push({point: item.point, x, y});
   }
   return placed;
 }
@@ -189,7 +234,7 @@ function separateMarkers(items: { point: MapPoint; x: number; y: number }[]): { 
 // 相対座標)。白い下地は s*1.3 倍で描かれるため、その外形で取る:
 // 横 ±17px、縦は頂点 -0.9 倍〜底辺 +0.7 倍で -16〜+12px
 export function volcanoMarkRect(x: number, y: number): LabelRect {
-  return { x: x - 17, y: y - 16, w: 34, h: 28 };
+  return {x: x - 17, y: y - 16, w: 34, h: 28};
 }
 
 // 🚫 ラベル配置で火山マーカーを避けるための障害物矩形。実描画
@@ -197,14 +242,14 @@ export function volcanoMarkRect(x: number, y: number): LabelRect {
 // ラベルはマーカーに触れない候補だけから選ばれる
 export function volcanoMarkBlockRect(x: number, y: number): LabelRect {
   const r = volcanoMarkRect(x, y);
-  return { x: r.x - 6, y: r.y - 6, w: r.w + 12, h: r.h + 12 };
+  return {x: r.x - 6, y: r.y - 6, w: r.w + 12, h: r.h + 12};
 }
 
 // 🚫 緯度経度の多角形をビューへ投影した外接矩形 (地域内の相対
 // 座標)。頂点が1つも無ければ null
 export function polygonBlockRect(
   view: MapView,
-  polygon: { lat: number; lon: number }[],
+  polygon: {lat: number; lon: number}[],
 ): LabelRect | null {
   if (polygon.length === 0) return null;
   let minX = Number.POSITIVE_INFINITY;
@@ -212,18 +257,18 @@ export function polygonBlockRect(
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
   for (const p of polygon) {
-    const { x, y } = projectInView(view, p.lat, p.lon);
+    const {x, y} = projectInView(view, p.lat, p.lon);
     if (x < minX) minX = x;
     if (y < minY) minY = y;
     if (x > maxX) maxX = x;
     if (y > maxY) maxY = y;
   }
-  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  return {x: minX, y: minY, w: maxX - minX, h: maxY - minY};
 }
 
 // 🏙️ 市区町村境界の下敷きの線（下地の単位境界線と同じ色系で、
 // 塗りの下に敷いても主張しない控えめな値にする）
-export const MUNICIPALITY_BOUNDARY_STROKE = "rgba(133,122,110,0.5)";
+export const MUNICIPALITY_BOUNDARY_STROKE = 'rgba(133,122,110,0.5)';
 export const MUNICIPALITY_BOUNDARY_WIDTH = 1;
 
 /**
@@ -246,7 +291,7 @@ export function drawMunicipalityBoundaryUnderlay(
   oy: number,
   w: number,
   h: number,
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null,
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null,
 ): number {
   if (!polygons) return 0;
   const minLon = worldXToLon(view.left, view.zoom);
@@ -261,10 +306,17 @@ export function drawMunicipalityBoundaryUnderlay(
   ctx.beginPath();
   let drawn = 0;
   for (const entry of Object.values(polygons)) {
-    if (!entry || !Array.isArray(entry.polygons) || entry.polygons.length === 0) continue;
+    if (!entry || !Array.isArray(entry.polygons) || entry.polygons.length === 0)
+      continue;
     const bbox = regionPolygonsBbox(entry.polygons);
     if (!bbox) continue;
-    if (bbox.lonMax < minLon || bbox.lonMin > maxLon || bbox.latMax < minLat || bbox.latMin > maxLat) continue;
+    if (
+      bbox.lonMax < minLon ||
+      bbox.lonMin > maxLon ||
+      bbox.latMax < minLat ||
+      bbox.latMin > maxLat
+    )
+      continue;
     drawn++;
     for (const polygon of entry.polygons) {
       for (const ring of polygon) {
@@ -290,16 +342,25 @@ async function drawRegion(
   ctx: SKRSContext2D,
   region: MapRegion,
   opts: DrawRegionOptions,
-): Promise<{ filled: number; sources: string[]; boundaries: number }> {
+): Promise<{filled: number; sources: string[]; boundaries: number}> {
   ctx.save();
   ctx.beginPath();
   ctx.rect(region.x, region.y, region.w, region.h);
   ctx.clip();
-  const baseSources = drawBase(ctx, region.view, region.x, region.y, region.w, region.h, opts.seafloor ?? false, opts.trenches ?? false);
+  const baseSources = drawBase(
+    ctx,
+    region.view,
+    region.x,
+    region.y,
+    region.w,
+    region.h,
+    opts.seafloor ?? false,
+    opts.trenches ?? false,
+  );
   if (opts.underlay) {
     opts.underlay(ctx, (lat, lon) => {
       const p = projectInView(region.view, lat, lon);
-      return { x: region.x + p.x, y: region.y + p.y };
+      return {x: region.x + p.x, y: region.y + p.y};
     });
   }
   // 🏙️ 市区町村境界の下敷きは塗りより下に敷く
@@ -331,11 +392,15 @@ async function drawRegion(
     );
   }
   const inRegion = (x: number, y: number, margin: number): boolean =>
-    x >= -margin && y >= -margin && x <= region.w + margin && y <= region.h + margin;
-  const items: { point: MapPoint; x: number; y: number }[] = [];
+    x >= -margin &&
+    y >= -margin &&
+    x <= region.w + margin &&
+    y <= region.h + margin;
+  const items: {point: MapPoint; x: number; y: number}[] = [];
   for (const p of region.points) {
     const pos = projectInView(region.view, p.lat, p.lon);
-    if (inRegion(pos.x, pos.y, p.radius)) items.push({ point: p, x: pos.x, y: pos.y });
+    if (inRegion(pos.x, pos.y, p.radius))
+      items.push({point: p, x: pos.x, y: pos.y});
   }
   const placed = separateMarkers(items);
   for (const m of [...placed].sort((a, b) => a.point.rank - b.point.rank)) {
@@ -346,28 +411,28 @@ async function drawRegion(
     ctx.fillStyle = m.point.color;
     ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = '#ffffff';
     ctx.stroke();
     if (m.point.markerLabel) {
       ctx.font = `bold ${m.point.radius >= 15 ? 15 : 12}px ${FONT}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = m.point.darkLabel ? "#212121" : "#ffffff";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = m.point.darkLabel ? '#212121' : '#ffffff';
       ctx.fillText(m.point.markerLabel, cx, cy + 1);
-      ctx.textBaseline = "alphabetic";
-      ctx.textAlign = "left";
+      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'left';
     }
   }
   // 📍 震源位置のマーカー（既定は × 印。火山は三角形、台風は ◎ で描き分け、
   // ラベルも「震源」ではなく火山名にする）
-  let hypoPos: { x: number; y: number } | null = null;
+  let hypoPos: {x: number; y: number} | null = null;
   if (region.hypo) {
     const pos = projectInView(region.view, region.hypo.lat, region.hypo.lon);
     if (inRegion(pos.x, pos.y, 20)) {
       hypoPos = pos;
-      if (region.hypoMarker === "triangle") {
+      if (region.hypoMarker === 'triangle') {
         drawVolcanoMark(ctx, region.x + pos.x, region.y + pos.y, 13);
-      } else if (region.hypoMarker === "typhoon") {
+      } else if (region.hypoMarker === 'typhoon') {
         drawTyphoonMark(ctx, region.x + pos.x, region.y + pos.y, 13);
       } else {
         drawHypocenterMark(ctx, region.x + pos.x, region.y + pos.y, 13);
@@ -377,14 +442,23 @@ async function drawRegion(
   // 📝 ラベル（最上位の点と震源位置）
   const jobs: PointLabelJob[] = [];
   const top = [...placed].sort((a, b) => b.point.rank - a.point.rank)[0];
-  if (top) jobs.push({ x: top.x, y: top.y, r: top.point.radius, text: top.point.name });
+  if (top)
+    jobs.push({x: top.x, y: top.y, r: top.point.radius, text: top.point.name});
   if (hypoPos) {
-    jobs.push({ x: hypoPos.x, y: hypoPos.y, r: 10, text: region.hypoLabel ?? "震源", isHypo: true });
+    jobs.push({
+      x: hypoPos.x,
+      y: hypoPos.y,
+      r: 10,
+      text: region.hypoLabel ?? '震源',
+      isHypo: true,
+    });
   }
   // 📝 マーカー脇の詳細ラベル（labelText を持つ点。優先度の高い
   // 点から計画し、名前・震源ラベルと同じ配置規則で置く）
   const detailJobs = placed
-    .filter((m) => typeof m.point.labelText === "string" && m.point.labelText !== "")
+    .filter(
+      m => typeof m.point.labelText === 'string' && m.point.labelText !== '',
+    )
     .sort((a, b) => b.point.rank - a.point.rank);
   for (const m of detailJobs) {
     jobs.push({
@@ -396,7 +470,7 @@ async function drawRegion(
     });
   }
   if (jobs.length > 0) {
-    const hardRects: LabelRect[] = placed.map((m) => ({
+    const hardRects: LabelRect[] = placed.map(m => ({
       x: m.x - m.point.radius,
       y: m.y - m.point.radius,
       w: m.point.radius * 2,
@@ -413,31 +487,38 @@ async function drawRegion(
     // ため加えない
     for (const polygon of region.labelAvoidPolygons ?? []) {
       const block = polygonBlockRect(region.view, polygon);
-      if (block && block.w * block.h <= region.w * region.h * 0.5) hardRects.push(block);
+      if (block && block.w * block.h <= region.w * region.h * 0.5)
+        hardRects.push(block);
     }
-    const labels = planPointLabels(ctx, jobs, region.w, region.h, hardRects, opts.labelMode);
+    const labels = planPointLabels(
+      ctx,
+      jobs,
+      region.w,
+      region.h,
+      hardRects,
+      opts.labelMode,
+    );
     for (const label of labels) drawLabelRect(ctx, label, region.x, region.y);
   }
   ctx.restore();
   if (region.label) {
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     ctx.strokeRect(region.x, region.y, region.w, region.h);
     ctx.font = `14px ${FONT}`;
     const tw = Math.ceil(ctx.measureText(region.label).width) + 12;
-    ctx.fillStyle = "rgba(4,10,16,0.78)";
+    ctx.fillStyle = 'rgba(4,10,16,0.78)';
     ctx.fillRect(region.x, region.y, tw, 22);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = '#ffffff';
     ctx.fillText(region.label, region.x + 6, region.y + 16);
   }
-  return { filled: filledCount, sources: baseSources, boundaries: boundaryCount };
+  return {filled: filledCount, sources: baseSources, boundaries: boundaryCount};
 }
-
 
 // 📌 概観図の中でも対象が見えるようにするための線群の指定
 export interface OverviewLineSpec {
   // 🗺️ 線群（各線は緯度経度の列）
-  lines: { lat: number; lon: number }[][];
+  lines: {lat: number; lon: number}[][];
   // 🎨 線色（メイン図の下地と同じ色）
   color: string;
 }
@@ -449,7 +530,7 @@ export interface OverviewPlan {
   wide: boolean;
   // 📍 描くべき震源（経度は日付変更線を跨ぐ場合に日本の中心へ
   // 寄せて正規化済み）。無ければ null
-  hypo: { lat: number; lon: number } | null;
+  hypo: {lat: number; lon: number} | null;
 }
 
 // 📐 概観図の標準ビュー（日本全域、原点は自由）。
@@ -461,12 +542,20 @@ export interface OverviewPlan {
 function standardOverviewView(): MapView {
   const margin = 8;
   for (let z = OVERVIEW_ZOOM; z >= 0; z--) {
-    const w = lonToWorldX(JAPAN_EXTENT.lonMax, z) - lonToWorldX(JAPAN_EXTENT.lonMin, z);
-    const h = latToWorldY(JAPAN_EXTENT.latMin, z) - latToWorldY(JAPAN_EXTENT.latMax, z);
+    const w =
+      lonToWorldX(JAPAN_EXTENT.lonMax, z) - lonToWorldX(JAPAN_EXTENT.lonMin, z);
+    const h =
+      latToWorldY(JAPAN_EXTENT.latMin, z) - latToWorldY(JAPAN_EXTENT.latMax, z);
     if (w > OVERVIEW_W - margin * 2 || h > OVERVIEW_H - margin * 2) continue;
-    const cx = (lonToWorldX(JAPAN_EXTENT.lonMin, z) + lonToWorldX(JAPAN_EXTENT.lonMax, z)) / 2;
-    const cy = (latToWorldY(JAPAN_EXTENT.latMin, z) + latToWorldY(JAPAN_EXTENT.latMax, z)) / 2;
-    return { zoom: z, left: cx - OVERVIEW_W / 2, top: cy - OVERVIEW_H / 2 };
+    const cx =
+      (lonToWorldX(JAPAN_EXTENT.lonMin, z) +
+        lonToWorldX(JAPAN_EXTENT.lonMax, z)) /
+      2;
+    const cy =
+      (latToWorldY(JAPAN_EXTENT.latMin, z) +
+        latToWorldY(JAPAN_EXTENT.latMax, z)) /
+      2;
+    return {zoom: z, left: cx - OVERVIEW_W / 2, top: cy - OVERVIEW_H / 2};
   }
   const center = {
     lat: (JAPAN_EXTENT.latMin + JAPAN_EXTENT.latMax) / 2,
@@ -489,16 +578,18 @@ function standardOverviewView(): MapView {
  * 範囲が概観図に収まる最大ズームを選ぶ（: 概観図でも
  * 震源の位置が日本との関係で分かるようにする）。
  */
-export function overviewViewFor(hypo: { lat: number; lon: number } | null): OverviewPlan {
+export function overviewViewFor(
+  hypo: {lat: number; lon: number} | null,
+): OverviewPlan {
   const standard = standardOverviewView();
-  if (!hypo) return { view: standard, wide: false, hypo: null };
+  if (!hypo) return {view: standard, wide: false, hypo: null};
   if (
     hypo.lat >= JAPAN_EXTENT.latMin &&
     hypo.lat <= JAPAN_EXTENT.latMax &&
     hypo.lon >= JAPAN_EXTENT.lonMin &&
     hypo.lon <= JAPAN_EXTENT.lonMax
   ) {
-    return { view: standard, wide: false, hypo };
+    return {view: standard, wide: false, hypo};
   }
   const centerLon = (JAPAN_EXTENT.lonMin + JAPAN_EXTENT.lonMax) / 2;
   let lon = hypo.lon;
@@ -516,13 +607,13 @@ export function overviewViewFor(hypo: { lat: number; lon: number } | null): Over
     const cx = (lonToWorldX(lonMin, z) + lonToWorldX(lonMax, z)) / 2;
     const cy = (latToWorldY(latMin, z) + latToWorldY(latMax, z)) / 2;
     return {
-      view: { zoom: z, left: cx - OVERVIEW_W / 2, top: cy - OVERVIEW_H / 2 },
+      view: {zoom: z, left: cx - OVERVIEW_W / 2, top: cy - OVERVIEW_H / 2},
       wide: true,
-      hypo: { lat: hypo.lat, lon },
+      hypo: {lat: hypo.lat, lon},
     };
   }
   // 📌 ズーム0でも収まらない場合は最も広いビューで返す
-  return { view: standard, wide: true, hypo: { lat: hypo.lat, lon } };
+  return {view: standard, wide: true, hypo: {lat: hypo.lat, lon}};
 }
 
 // 🗾 全国概観図を描く。震源が枠内ならマーカーも描き、枠外なら
@@ -533,10 +624,10 @@ export function overviewViewFor(hypo: { lat: number; lon: number } | null): Over
 async function drawOverview(
   ctx: SKRSContext2D,
   points: MapPoint[],
-  hypo: { lat: number; lon: number } | null,
-  hypoMarker: HypoMarkerKind = "cross",
+  hypo: {lat: number; lon: number} | null,
+  hypoMarker: HypoMarkerKind = 'cross',
   overviewLines: OverviewLineSpec | null = null,
-  overviewDraw: AssembleReportMapOptions["overviewDraw"] = undefined,
+  overviewDraw: AssembleReportMapOptions['overviewDraw'] = undefined,
   seafloor = false,
   trenches = false,
 ): Promise<void> {
@@ -547,9 +638,13 @@ async function drawOverview(
     ctx.beginPath();
     ctx.rect(OVERVIEW_X, OVERVIEW_Y, OVERVIEW_W, OVERVIEW_H);
     ctx.clip();
-    overviewDraw(ctx, { x: OVERVIEW_X, y: OVERVIEW_Y, w: OVERVIEW_W, h: OVERVIEW_H }, hypo);
+    overviewDraw(
+      ctx,
+      {x: OVERVIEW_X, y: OVERVIEW_Y, w: OVERVIEW_W, h: OVERVIEW_H},
+      hypo,
+    );
     ctx.restore();
-    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
     ctx.lineWidth = 1;
     ctx.strokeRect(OVERVIEW_X, OVERVIEW_Y, OVERVIEW_W, OVERVIEW_H);
     return;
@@ -560,15 +655,24 @@ async function drawOverview(
   ctx.beginPath();
   ctx.rect(OVERVIEW_X, OVERVIEW_Y, OVERVIEW_W, OVERVIEW_H);
   ctx.clip();
-  const sources = drawBase(ctx, view, OVERVIEW_X, OVERVIEW_Y, OVERVIEW_W, OVERVIEW_H, seafloor, trenches);
+  const sources = drawBase(
+    ctx,
+    view,
+    OVERVIEW_X,
+    OVERVIEW_Y,
+    OVERVIEW_W,
+    OVERVIEW_H,
+    seafloor,
+    trenches,
+  );
   // 🗺️ 対象の線（河川線など）は点・マーカーより先に引く。
   // 枠外へ出る部分はクリップで切り落とされる
   if (overviewLines && overviewLines.lines.length > 0) {
     ctx.strokeStyle = overviewLines.color;
     ctx.globalAlpha = 0.9;
     ctx.lineWidth = 2;
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     ctx.beginPath();
     for (const line of overviewLines.lines) {
       line.forEach((c, i) => {
@@ -582,7 +686,8 @@ async function drawOverview(
   }
   for (const p of points) {
     const pos = projectInView(view, p.lat, p.lon);
-    if (pos.x < 0 || pos.y < 0 || pos.x > OVERVIEW_W || pos.y > OVERVIEW_H) continue;
+    if (pos.x < 0 || pos.y < 0 || pos.x > OVERVIEW_W || pos.y > OVERVIEW_H)
+      continue;
     ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.arc(OVERVIEW_X + pos.x, OVERVIEW_Y + pos.y, 3, 0, Math.PI * 2);
@@ -590,10 +695,15 @@ async function drawOverview(
   }
   if (plan.hypo) {
     const pos = projectInView(view, plan.hypo.lat, plan.hypo.lon);
-    if (pos.x >= 0 && pos.y >= 0 && pos.x <= OVERVIEW_W && pos.y <= OVERVIEW_H) {
-      if (hypoMarker === "triangle") {
+    if (
+      pos.x >= 0 &&
+      pos.y >= 0 &&
+      pos.x <= OVERVIEW_W &&
+      pos.y <= OVERVIEW_H
+    ) {
+      if (hypoMarker === 'triangle') {
         drawVolcanoMark(ctx, OVERVIEW_X + pos.x, OVERVIEW_Y + pos.y, 6);
-      } else if (hypoMarker === "typhoon") {
+      } else if (hypoMarker === 'typhoon') {
         drawTyphoonMark(ctx, OVERVIEW_X + pos.x, OVERVIEW_Y + pos.y, 6);
       } else {
         drawHypocenterMark(ctx, OVERVIEW_X + pos.x, OVERVIEW_Y + pos.y, 6);
@@ -601,7 +711,7 @@ async function drawOverview(
     }
   }
   ctx.restore();
-  ctx.strokeStyle = "rgba(255,255,255,0.5)";
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
   ctx.lineWidth = 1;
   ctx.strokeRect(OVERVIEW_X, OVERVIEW_Y, OVERVIEW_W, OVERVIEW_H);
   // 📝 クレジットは下地の上に直接描くと読みにくいため、
@@ -610,15 +720,15 @@ async function drawOverview(
   // 何も描かれていない
   // 場合（Natural Earth のみ）は出典行自体を出さない
   if (sources.length > 0) {
-    const overviewCredit = `出典：${sources.join("・")}`;
+    const overviewCredit = `出典：${sources.join('・')}`;
     ctx.font = `11px ${FONT}`;
     const creditTextW = ctx.measureText(overviewCredit).width;
     drawOverviewCreditPanel(ctx, creditTextW);
-    ctx.fillStyle = "#dfe9f5";
+    ctx.fillStyle = '#dfe9f5';
     // 📐 文字はパネルの左端＋内側余白から左寄せで描く。右寄せで
     // パネルの右端に揃えると余白が左側へ全て寄り、最後の文字が
     // パネルの右端（角丸）に重なってはみ出して見えるため
-    ctx.textAlign = "left";
+    ctx.textAlign = 'left';
     const creditPos = overviewCreditTextPos(
       creditTextW,
       OVERVIEW_X + OVERVIEW_W - 6,
@@ -643,13 +753,17 @@ const LEGEND_H = 26;
  */
 export function legendTopFor(insetCount: number, mapH: number = MAP_H): number {
   if (insetCount <= 0) return mapH - 40;
-  const topInsetY = mapH - INSET_MARGIN - insetCount * INSET_H - (insetCount - 1) * INSET_MARGIN;
+  const topInsetY =
+    mapH -
+    INSET_MARGIN -
+    insetCount * INSET_H -
+    (insetCount - 1) * INSET_MARGIN;
   return topInsetY - INSET_MARGIN - LEGEND_H;
 }
 
 // 🎨 ヘッダーバックパネルの色。左下の凡例（0.72）より少し薄いのは、
 // パネルの面積が大きく、下の地図を残すため（DESIGN.md §8）
-const HEADER_PANEL_BG = "rgba(4,10,16,0.62)";
+const HEADER_PANEL_BG = 'rgba(4,10,16,0.62)';
 // 📐 ヘッダーバックパネルの配置（ヘッダー文字は x=24 始まり）
 const HEADER_PANEL_X = 12;
 const HEADER_PANEL_Y = 10;
@@ -667,7 +781,7 @@ const HEADER_PANEL_PAD_X = 12;
 export function headerPanelRect(
   titleLineW: number,
   issueTimeW: number,
-): { x: number; y: number; w: number; h: number } {
+): {x: number; y: number; w: number; h: number} {
   const contentW = Math.max(titleLineW, issueTimeW);
   return {
     x: HEADER_PANEL_X,
@@ -695,7 +809,8 @@ const CREDIT_BASELINE_BOTTOM = 14;
 const CREDIT_BAND_PAD_TOP = 7;
 // 📐 クレジット帯の高さ（= creditBandRect の h）。地図下部に
 // 帯を置くビルダーが、メイン図を縮める量の算出に使う
-export const CREDIT_BAND_H = CREDIT_BASELINE_BOTTOM + CREDIT_FONT_PX + CREDIT_BAND_PAD_TOP;
+export const CREDIT_BAND_H =
+  CREDIT_BASELINE_BOTTOM + CREDIT_FONT_PX + CREDIT_BAND_PAD_TOP;
 
 /**
  * 📐 メインクレジット帯の矩形を返す（純粋関数）。
@@ -705,8 +820,8 @@ export const CREDIT_BAND_H = CREDIT_BASELINE_BOTTOM + CREDIT_FONT_PX + CREDIT_BA
 export function creditBandRect(
   canvasW: number,
   canvasH: number,
-): { x: number; y: number; w: number; h: number } {
-  return { x: 0, y: canvasH - CREDIT_BAND_H, w: canvasW, h: CREDIT_BAND_H };
+): {x: number; y: number; w: number; h: number} {
+  return {x: 0, y: canvasH - CREDIT_BAND_H, w: canvasW, h: CREDIT_BAND_H};
 }
 
 // 📐 概観図クレジットのフォントサイズと、ベースラインから
@@ -728,10 +843,13 @@ export function overviewCreditPanelRect(
   textW: number,
   right: number,
   bottom: number,
-): { x: number; y: number; w: number; h: number } {
-  const h = OVERVIEW_CREDIT_BASELINE_BOTTOM + OVERVIEW_CREDIT_FONT_PX + OVERVIEW_CREDIT_PAD_TOP;
+): {x: number; y: number; w: number; h: number} {
+  const h =
+    OVERVIEW_CREDIT_BASELINE_BOTTOM +
+    OVERVIEW_CREDIT_FONT_PX +
+    OVERVIEW_CREDIT_PAD_TOP;
   const w = Math.ceil(textW) + OVERVIEW_CREDIT_PAD_X * 2;
-  return { x: right - w, y: bottom - h, w, h };
+  return {x: right - w, y: bottom - h, w, h};
 }
 
 /**
@@ -744,7 +862,7 @@ export function overviewCreditTextPos(
   textW: number,
   right: number,
   bottom: number,
-): { x: number; baselineY: number } {
+): {x: number; baselineY: number} {
   const panel = overviewCreditPanelRect(textW, right, bottom);
   return {
     x: panel.x + OVERVIEW_CREDIT_PAD_X,
@@ -761,7 +879,11 @@ function drawCreditBand(ctx: SKRSContext2D): void {
 
 // 🎨 概観図クレジットのパネルを描く（クレジット文字の前に呼ぶ）
 function drawOverviewCreditPanel(ctx: SKRSContext2D, textW: number): void {
-  const panel = overviewCreditPanelRect(textW, OVERVIEW_X + OVERVIEW_W - 6, OVERVIEW_Y + OVERVIEW_H);
+  const panel = overviewCreditPanelRect(
+    textW,
+    OVERVIEW_X + OVERVIEW_W - 6,
+    OVERVIEW_Y + OVERVIEW_H,
+  );
   ctx.fillStyle = HEADER_PANEL_BG;
   ctx.beginPath();
   ctx.roundRect(panel.x, panel.y, panel.w, panel.h, 4);
@@ -778,23 +900,23 @@ export interface AssembleReportMapOptions {
   // 📍 描く点群
   points: MapPoint[];
   // 📍 震源（×印）。無ければ null
-  hypo: { lat: number; lon: number } | null;
+  hypo: {lat: number; lon: number} | null;
   // 📍 震源マーカーの形（任意。既定は × 印。火山は三角形、台風は ◎）
   hypoMarker?: HypoMarkerKind;
   // 📝 震源マーカーのラベル（任意。既定は「震源」）
   hypoLabel?: string;
   // 📍 ビュー決定だけに使う座標（任意。区域塗りのみの地図で
   // 塗り範囲へメイン図を寄せるために使う）
-  viewCoords?: { lat: number; lon: number }[];
+  viewCoords?: {lat: number; lon: number}[];
   // 📍 メインビューの原点をタイル境界に吸着させない（任意。台風用）
   freeOrigin?: boolean;
   // 📐 画角の最小スパン（任意。市区町村規模の地図用）
-  minSpan?: { lat: number; lon: number };
+  minSpan?: {lat: number; lon: number};
   // 📝 震源ラベルが震源マーカー自体に被らないようにする（任意。火山用）
   hypoLabelAvoidsMarker?: boolean;
   // 🚫 ラベルを置かない範囲（緯度経度の多角形列。任意。火山の
   // 噴煙ウェッジ用）
-  labelAvoidPolygons?: { lat: number; lon: number }[][];
+  labelAvoidPolygons?: {lat: number; lon: number}[][];
   // 📋 パネルの項目
   panelItems: ReportPanelItem[];
   // 📋 パネル項目の開始 Y 座標列
@@ -802,7 +924,7 @@ export interface AssembleReportMapOptions {
   // 📝 地図右下のクレジット表記
   credit: string;
   // 📝 ラベルの配置モード
-  labelMode: "plan" | "choose";
+  labelMode: 'plan' | 'choose';
   // 📝 地図左下の凡例（任意）
   legend?: string;
   // 📍 南西諸島インセットのラベル上書き（任意）
@@ -810,7 +932,10 @@ export interface AssembleReportMapOptions {
   // 📍 メイン図に収まらなかった点のインセットのラベル上書き（任意）
   overflowLabel?: string;
   // 🗾 下地の上に重ねる描画の工場（任意。地域ごとに呼ばれる）
-  underlayFor?: () => (ctx: SKRSContext2D, toPx: (lat: number, lon: number) => { x: number; y: number }) => void;
+  underlayFor?: () => (
+    ctx: SKRSContext2D,
+    toPx: (lat: number, lon: number) => {x: number; y: number},
+  ) => void;
   // 海底地形の陰影（ETOPO1 由来）を下地の海へ重ねるか（任意）。
   // 海が主役の地図（津波・地震）だけが有効化する。メイン図・
   // 差し込み図・概観図の全ての下地に効く
@@ -827,8 +952,8 @@ export interface AssembleReportMapOptions {
   // 描画側が担う）
   overviewDraw?: (
     ctx: SKRSContext2D,
-    rect: { x: number; y: number; w: number; h: number },
-    hypo: { lat: number; lon: number } | null,
+    rect: {x: number; y: number; w: number; h: number},
+    hypo: {lat: number; lon: number} | null,
   ) => void;
   // 🗺️ 細分区域の塗り（任意。実際に塗れた場合だけクレジットへ
   // 区域データの出典を追記する）
@@ -836,7 +961,7 @@ export interface AssembleReportMapOptions {
   // 🏙️ 市区町村境界の下敷き（任意。市区町村ポリゴンを塗る地図
   // が渡す。実際に描けた場合だけクレジットへ市区町村ポリゴンの
   // 出典を追記する）
-  municipalityBoundaries?: MunicipalityPolygonsMaster["municipalities"] | null;
+  municipalityBoundaries?: MunicipalityPolygonsMaster['municipalities'] | null;
   // 📊 地図下部の帯（任意。地震の震度別地点数ストリップ用）。
   // 指定がある場合、メイン図の高さは帯＋クレジット帯の分だけ
   // 縮み（地図の内容に帯が被ることはない）、帯はメイン図の
@@ -846,15 +971,20 @@ export interface AssembleReportMapOptions {
     // 📐 帯の高さ（px）
     height: number;
     // 🎨 帯の描画（矩形は x=0・幅 MAP_W・高さ height）
-    draw: (ctx: SKRSContext2D, rect: { x: number; y: number; w: number; h: number }) => void;
+    draw: (
+      ctx: SKRSContext2D,
+      rect: {x: number; y: number; w: number; h: number},
+    ) => void;
   } | null;
   // 🕐 現在時刻（任意。テスト用）
   now?: Date;
 }
 
-export async function assembleReportMap(opts: AssembleReportMapOptions): Promise<Buffer> {
+export async function assembleReportMap(
+  opts: AssembleReportMapOptions,
+): Promise<Buffer> {
   const canvas: Canvas = createCanvas(W, H);
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext('2d');
   ctx.fillStyle = FALLBACK_BG;
   ctx.fillRect(0, 0, W, H);
 
@@ -894,7 +1024,8 @@ export async function assembleReportMap(opts: AssembleReportMapOptions): Promise
     });
     filledRegions += drawn.filled;
     boundaryRegions += drawn.boundaries;
-    for (const s of drawn.sources) if (!baseSources.includes(s)) baseSources.push(s);
+    for (const s of drawn.sources)
+      if (!baseSources.includes(s)) baseSources.push(s);
   }
   // 📝 区域を実際に塗った場合だけ、クレジットへ区域データの出典
   // （表示義務）を追記する。出典は塗りの指定が持つ表記に従う。
@@ -930,20 +1061,20 @@ export async function assembleReportMap(opts: AssembleReportMapOptions): Promise
   ctx.fill();
   // 📝 パネルを敷いたのでヘッダー文字に影は付けない
   ctx.shadowBlur = 0;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = '#ffffff';
   ctx.font = `bold 28px ${FONT}`;
   ctx.fillText(opts.titleMain, 24, 42);
   ctx.font = `15px ${FONT}`;
-  ctx.fillStyle = "#cfe3f5";
+  ctx.fillStyle = '#cfe3f5';
   ctx.fillText(opts.titleSub, 24 + titleMainW + 12, 42);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = '#ffffff';
   ctx.font = `16px ${FONT}`;
   ctx.fillText(opts.issueTime, 24, 68);
 
   // 📊 地図下部の帯（メイン図の直下・クレジット帯の直上）。
   // クレジット帯より先に描く（帯同士は重ならない）
   if (opts.bottomStrip) {
-    opts.bottomStrip.draw(ctx, { x: 0, y: mapH, w: MAP_W, h: stripH });
+    opts.bottomStrip.draw(ctx, {x: 0, y: mapH, w: MAP_W, h: stripH});
   }
 
   // 📝 クレジットの帯（キャンバス下端・全幅）。クレジット文字と
@@ -967,25 +1098,34 @@ export async function assembleReportMap(opts: AssembleReportMapOptions): Promise
     if (16 + lw > MAP_W - 16 - creditW - 8) {
       legendTop -= LEGEND_H + 8;
     }
-    ctx.fillStyle = "rgba(4,10,16,0.72)";
+    ctx.fillStyle = 'rgba(4,10,16,0.72)';
     ctx.fillRect(16, legendTop, lw, LEGEND_H);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = '#ffffff';
     ctx.fillText(opts.legend, 24, legendTop + 18);
   }
-  ctx.fillStyle = "#dfe9f5";
+  ctx.fillStyle = '#dfe9f5';
   ctx.font = `13px ${FONT}`;
-  ctx.textAlign = "right";
-  ctx.shadowColor = "rgba(0,0,0,0.55)";
+  ctx.textAlign = 'right';
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
   ctx.shadowBlur = 3;
   ctx.fillText(credit, MAP_W - 16, MAP_H - 14);
   ctx.shadowBlur = 0;
-  ctx.textAlign = "left";
+  ctx.textAlign = 'left';
 
   // 📋 パネルと概観図
   // 📐 パネルの開始 Y は組み立て側で一律に fitPanelYs を通し、
   // 最終項目が概観図の下へ隠れないことを全種別で保証する
   drawPanel(ctx, opts.panelItems, fitPanelYs(opts.panelItems));
-  await drawOverview(ctx, opts.points, opts.hypo, opts.hypoMarker ?? "cross", opts.overviewLines ?? null, opts.overviewDraw, opts.seafloorRelief ?? false, opts.trenches ?? false);
+  await drawOverview(
+    ctx,
+    opts.points,
+    opts.hypo,
+    opts.hypoMarker ?? 'cross',
+    opts.overviewLines ?? null,
+    opts.overviewDraw,
+    opts.seafloorRelief ?? false,
+    opts.trenches ?? false,
+  );
 
-  return canvas.toBuffer("image/png");
+  return canvas.toBuffer('image/png');
 }

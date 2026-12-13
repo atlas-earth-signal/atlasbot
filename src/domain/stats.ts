@@ -1,8 +1,8 @@
 // ==========================================
 // 🔢 地震イベントの集計
 // ==========================================
-import type { QuakeEvent } from "./types.js";
-import { scaleLabel } from "./scale.js";
+import type {QuakeEvent} from './types.js';
+import {scaleLabel} from './scale.js';
 
 // 🕐 地震イベントの集計（/stats と日刊サマリーで共用）。
 // ATLAS の保持は最大72時間のため、集計はその範囲内に限られる。
@@ -11,33 +11,33 @@ import { scaleLabel } from "./scale.js";
 
 // 🕐 JST の "YYYY/MM/DD" を返す
 export function jstDateString(d: Date): string {
-  const parts = new Intl.DateTimeFormat("ja-JP", {
-    timeZone: "Asia/Tokyo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
+  const parts = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   }).formatToParts(d);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("year")}/${get("month")}/${get("day")}`;
+  const get = (t: string) => parts.find(p => p.type === t)?.value ?? '';
+  return `${get('year')}/${get('month')}/${get('day')}`;
 }
 
 // 🕐 JST で見た前日の "YYYY/MM/DD"
 export function yesterdayJstString(now: Date): string {
-  const [y, m, d] = jstDateString(now).split("/").map(Number);
+  const [y, m, d] = jstDateString(now).split('/').map(Number);
   const prev = new Date(Date.UTC(y, m - 1, d) - 24 * 60 * 60 * 1000);
-  const p = (n: number) => String(n).padStart(2, "0");
+  const p = (n: number) => String(n).padStart(2, '0');
   return `${prev.getUTCFullYear()}/${p(prev.getUTCMonth() + 1)}/${p(prev.getUTCDate())}`;
 }
 
 // 🕐 JST の当日 0:00 に対応する epoch ミリ秒（ATLAS の since= 用）
 export function jstMidnightEpochMs(dateStr: string): number {
-  const [y, m, d] = dateStr.split("/").map(Number);
+  const [y, m, d] = dateStr.split('/').map(Number);
   return Date.UTC(y, m - 1, d) - 9 * 60 * 60 * 1000;
 }
 
 // 🕐 地震イベントの日付キー（time の日付部分）
-export function quakeDayKey(e: Pick<QuakeEvent, "time">): string {
-  return (e.time ?? "").slice(0, 10);
+export function quakeDayKey(e: Pick<QuakeEvent, 'time'>): string {
+  return (e.time ?? '').slice(0, 10);
 }
 
 export interface QuakeStats {
@@ -71,7 +71,14 @@ export function aggregateQuakes(events: QuakeEvent[]): QuakeStats {
     if (!maxEvent || e.maxScale > maxEvent.maxScale) maxEvent = e;
     if (!latest || e.time > latest.time) latest = e;
   }
-  return { count: events.length, maxEvent, scaleCounts, strongCount, bigMagnitudeCount, latest };
+  return {
+    count: events.length,
+    maxEvent,
+    scaleCounts,
+    strongCount,
+    bigMagnitudeCount,
+    latest,
+  };
 }
 
 // ------------------------------------------
@@ -89,11 +96,11 @@ export function aggregateQuakes(events: QuakeEvent[]): QuakeStats {
 // マグニチュード基準のため CWA の震度が表示へ混ざることはなく、
 // 見出しの国内集計にも foreign=true の時点で入らない。
 // リアルタイムの台湾地震の通知・描画は対象外
-export type QuakeOrigin = "domestic" | "foreign";
+export type QuakeOrigin = 'domestic' | 'foreign';
 
 // 🌍 イベントの出自を返す
 export function quakeOrigin(e: QuakeEvent): QuakeOrigin {
-  return e.foreign ? "foreign" : "domestic";
+  return e.foreign ? 'foreign' : 'domestic';
 }
 
 export interface QuakeDaySummary {
@@ -118,7 +125,7 @@ export function aggregateQuakesByOrigin(events: QuakeEvent[]): QuakeDaySummary {
   let foreignBigMagnitudeCount = 0;
   let foreignLargest: QuakeEvent | null = null;
   for (const e of events) {
-    if (quakeOrigin(e) === "domestic") {
+    if (quakeOrigin(e) === 'domestic') {
       domesticEvents.push(e);
       continue;
     }
@@ -148,6 +155,8 @@ export function scaleCountsLine(stats: QuakeStats): string {
     if (b[0] < 0) return -1;
     return b[0] - a[0];
   });
-  if (entries.length === 0) return "なし";
-  return entries.map(([scale, n]) => `震度${scaleLabel(scale)}: ${n}件`).join(" / ");
+  if (entries.length === 0) return 'なし';
+  return entries
+    .map(([scale, n]) => `震度${scaleLabel(scale)}: ${n}件`)
+    .join(' / ');
 }

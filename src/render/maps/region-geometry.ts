@@ -21,12 +21,12 @@
 // 基準として使い続け、差し替えるのは描く形状だけ。市区町村
 // データで割り当てられない区域（国外・データ欠落）は、呼び
 // 出し側が区域ポリゴンで塗る。
-import { loadAccurateCountry } from "./street-map.js";
+import {loadAccurateCountry} from './street-map.js';
 import {
   pointInPolygon,
   regionPolygonsBbox,
   type RegionPolygons,
-} from "./region-fill.js";
+} from './region-fill.js';
 
 // 📦 区域名 → 塗り形状（[経度, 緯度] のリング列。even-odd で
 // 塗る。市区町村の外周・穴・島のリングを平坦に並べたもの）
@@ -36,7 +36,7 @@ export type RegionFillGeometry = ReadonlyMap<string, [number, number][][]>;
 // ほぼ 0 のリング（線状）は null
 function ringAreaCentroid(
   ring: [number, number][],
-): { area: number; lon: number; lat: number } | null {
+): {area: number; lon: number; lat: number} | null {
   let twiceArea = 0;
   let cx = 0;
   let cy = 0;
@@ -49,7 +49,11 @@ function ringAreaCentroid(
     cy += (yj + yi) * f;
   }
   if (Math.abs(twiceArea) < 1e-12) return null;
-  return { area: twiceArea / 2, lon: cx / (3 * twiceArea), lat: cy / (3 * twiceArea) };
+  return {
+    area: twiceArea / 2,
+    lon: cx / (3 * twiceArea),
+    lat: cy / (3 * twiceArea),
+  };
 }
 
 const geometryCache = new WeakMap<RegionPolygons, RegionFillGeometry>();
@@ -61,23 +65,25 @@ const geometryCache = new WeakMap<RegionPolygons, RegionFillGeometry>();
  * （実運用ではマスターはキャッシュ済みオブジェクトが使い回され、
  * 組み立ては初回だけ走る）。
  */
-export function regionFillGeometry(regions: RegionPolygons): RegionFillGeometry {
+export function regionFillGeometry(
+  regions: RegionPolygons,
+): RegionFillGeometry {
   const cached = geometryCache.get(regions);
   if (cached) return cached;
   const out = new Map<string, [number, number][][]>();
-  const jp = loadAccurateCountry("JPN");
+  const jp = loadAccurateCountry('JPN');
   if (jp) {
     const entries = Object.entries(regions ?? {}).flatMap(([name, entry]) => {
       if (!entry || !Array.isArray(entry.polygons)) return [];
       const bbox = regionPolygonsBbox(entry.polygons);
-      return bbox ? [{ name, polygons: entry.polygons, bbox }] : [];
+      return bbox ? [{name, polygons: entry.polygons, bbox}] : [];
     });
     for (const unit of jp.units) {
       const rings = unit.v.p;
       if (!Array.isArray(rings) || rings.length === 0) continue;
       // 📍 割り当て判定は最大リングの重心で行う（ラベル点は
       // 海上や隣接区域に出る場合があるため使わない）
-      let main: { area: number; lon: number; lat: number } | null = null;
+      let main: {area: number; lon: number; lat: number} | null = null;
       for (const ring of rings) {
         const ac = ringAreaCentroid(ring);
         if (ac && (!main || Math.abs(ac.area) > Math.abs(main.area))) main = ac;
@@ -85,7 +91,12 @@ export function regionFillGeometry(regions: RegionPolygons): RegionFillGeometry 
       if (!main) continue;
       for (const entry of entries) {
         const b = entry.bbox;
-        if (main.lon < b.lonMin || main.lon > b.lonMax || main.lat < b.latMin || main.lat > b.latMax) {
+        if (
+          main.lon < b.lonMin ||
+          main.lon > b.lonMax ||
+          main.lat < b.latMin ||
+          main.lat > b.latMax
+        ) {
           continue;
         }
         if (!pointInPolygon(main.lon, main.lat, entry.polygons)) continue;

@@ -1,29 +1,32 @@
-// Public-readiness scan: fail if personal infrastructure data or
-// secrets leak into the repository.
+// ==========================================
+// 公開可否スキャン（個人インフラ情報・秘密情報の混入検査）
+// ==========================================
+// 個人インフラ情報や秘密情報がリポジトリへ漏れていれば失敗させる。
 //
-// Checks (text files only; node_modules/dist/.git/data and the
-// binary golden images / public-data fixture excerpts excluded):
-//   1. Discord webhook URLs with a real-looking token part
-//   2. Discord bot token / GitHub token shapes, private keys
-//   3. Snowflake-like IDs (17-20 digits) outside the allowlist.
-//      Test fixtures must use obviously fake IDs (111...); public
-//      disaster-event fixtures under tests/golden/fixtures and
-//      tests/fixtures are public master/event excerpts (no personal
-//      data) and are excluded by directory, documented in
-//      DESIGN.md.
-//   4. Personal infrastructure names / non-loopback IPv4 literals
-//      in src/ (docs may mention loopback examples only).
-import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+// 検査項目（テキストファイルのみ。node_modules/dist/.git/data と
+// バイナリのゴールデン画像・公開データ fixture 抜粋は対象外）:
+//   1. 実トークンらしい部分を持つ Discord webhook URL
+//   2. Discord bot トークン / GitHub トークンの形状、秘密鍵
+//   3. 許可リスト外の Snowflake らしい ID（17〜20桁）。
+//      テスト fixture は明らかに偽の ID（111...）を使うこと。
+//      tests/golden/fixtures と tests/fixtures 配下の公開災害
+//      イベント fixture は公開マスター/イベントの抜粋（個人
+//      データなし）で、ディレクトリ単位で対象外とし DESIGN.md
+//      に明記する。
+//   4. 個人インフラ名 / src/ 内の非ループバック IPv4 リテラル
+//      （ドキュメントはループバック例のみ可）。
+import {execFileSync} from 'node:child_process';
+import {readdirSync, readFileSync, statSync} from 'node:fs';
+import {dirname, join, relative, resolve, sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SKIP_DIRS = new Set(["node_modules", "dist", ".git", "data"]);
-const SKIP_PREFIXES = ["tests/golden/fixtures/", "tests/fixtures/", "assets/"];
-const TEXT_EXT = /\.(ts|js|mjs|cjs|json|md|yml|yaml|sh|bat|example|service|txt)$/;
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'data']);
+const SKIP_PREFIXES = ['tests/golden/fixtures/', 'tests/fixtures/', 'assets/'];
+const TEXT_EXT =
+  /\.(ts|js|mjs|cjs|json|md|yml|yaml|sh|bat|example|service|txt)$/;
 
-// Snowflake-shaped strings that are known fake fixtures.
+// ------- 既知の偽 fixture である Snowflake 形状の文字列 -----------
 const SNOWFLAKE_ALLOWED = [
   /^1{17,20}$/, // 111... fake IDs
   /^10{15}\d{2}$/,
@@ -35,7 +38,12 @@ function* walk(dir) {
     if (SKIP_DIRS.has(entry)) continue;
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) yield* walk(path);
-    else if (TEXT_EXT.test(entry) || entry === ".env.example" || entry === ".gitignore") yield path;
+    else if (
+      TEXT_EXT.test(entry) ||
+      entry === '.env.example' ||
+      entry === '.gitignore'
+    )
+      yield path;
   }
 }
 
@@ -47,10 +55,17 @@ function scanLine(line, at, rel) {
   if (/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(line)) {
     problems.push(`${at}: private key material`);
   }
-  if (/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|github_pat_[A-Za-z0-9_]{20,}/.test(line)) {
+  if (
+    /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|github_pat_[A-Za-z0-9_]{20,}/.test(
+      line,
+    )
+  ) {
     problems.push(`${at}: GitHub token shape`);
   }
-  if (/\b[\w-]{24,}\.[\w-]{6}\.[\w-]{27,}\b/.test(line) && !line.includes("example")) {
+  if (
+    /\b[\w-]{24,}\.[\w-]{6}\.[\w-]{27,}\b/.test(line) &&
+    !line.includes('example')
+  ) {
     problems.push(`${at}: Discord bot token shape`);
   }
   if (/\btailscale\b|\bconoha\b|\.ts\.net\b/i.test(line)) {
@@ -60,13 +75,15 @@ function scanLine(line, at, rel) {
     problems.push(`${at}: personal host name`);
   }
   for (const match of line.matchAll(/\b\d{17,20}\b/g)) {
-    if (!SNOWFLAKE_ALLOWED.some((pattern) => pattern.test(match[0]))) {
-      problems.push(`${at}: snowflake-like ID ${match[0]} (parameterize or use a fake fixture ID)`);
+    if (!SNOWFLAKE_ALLOWED.some(pattern => pattern.test(match[0]))) {
+      problems.push(
+        `${at}: snowflake-like ID ${match[0]} (parameterize or use a fake fixture ID)`,
+      );
     }
   }
-  if (rel.startsWith("src/")) {
+  if (rel.startsWith('src/')) {
     for (const match of line.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)) {
-      if (!match[0].startsWith("127.") && match[0] !== "0.0.0.0") {
+      if (!match[0].startsWith('127.') && match[0] !== '0.0.0.0') {
         problems.push(`${at}: non-loopback IPv4 ${match[0]}`);
       }
     }
@@ -74,32 +91,43 @@ function scanLine(line, at, rel) {
 }
 
 for (const file of walk(root)) {
-  const rel = relative(root, file).split(sep).join("/");
-  if (rel === "package-lock.json" || rel === "scripts/check-public.mjs") continue;
-  if (SKIP_PREFIXES.some((p) => rel.startsWith(p))) continue;
-  if (rel === "tests/fixtures/command-definitions.json") continue;
-  const lines = readFileSync(file, "utf8").split("\n");
+  const rel = relative(root, file).split(sep).join('/');
+  if (rel === 'package-lock.json' || rel === 'scripts/check-public.mjs')
+    continue;
+  if (SKIP_PREFIXES.some(p => rel.startsWith(p))) continue;
+  if (rel === 'tests/fixtures/command-definitions.json') continue;
+  const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, index) => scanLine(line, `${rel}:${index + 1}`, rel));
 }
 
-// History mode (--history) additionally scans every added line in the
-// history reachable from HEAD, for material removed from the working
-// tree but still present in the current branch history. It deliberately
-// does not scan other refs: archive branches/tags outside the
-// current branch are not part of what CI publishes.
-if (process.argv.includes("--history")) {
+// ------- 履歴モード（--history） -----------
+// HEAD から到達できる履歴の追加行をすべて走査し、作業ツリーから
+// 消えても現ブランチ履歴に残る材料を捕捉する。他の ref は意図して
+// 走査しない: 現ブランチ外のアーカイブ用ブランチ/タグは CI が
+// 公開する範囲に含まれないため。
+if (process.argv.includes('--history')) {
   const patch = execFileSync(
-    "git",
-    ["log", "HEAD", "-p", "-U0", "--", ".", ":!package-lock.json", ":!tests/golden", ":!tests/fixtures"],
-    { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 },
+    'git',
+    [
+      'log',
+      'HEAD',
+      '-p',
+      '-U0',
+      '--',
+      '.',
+      ':!package-lock.json',
+      ':!tests/golden',
+      ':!tests/fixtures',
+    ],
+    {cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024},
   );
-  let commit = "?";
-  let file = "";
-  for (const line of patch.split("\n")) {
-    if (line.startsWith("commit ")) commit = line.slice(7, 14);
-    if (line.startsWith("+++ b/")) file = line.slice(6);
-    if (!line.startsWith("+") || line.startsWith("+++")) continue;
-    if (file === "scripts/check-public.mjs") continue;
+  let commit = '?';
+  let file = '';
+  for (const line of patch.split('\n')) {
+    if (line.startsWith('commit ')) commit = line.slice(7, 14);
+    if (line.startsWith('+++ b/')) file = line.slice(6);
+    if (!line.startsWith('+') || line.startsWith('+++')) continue;
+    if (file === 'scripts/check-public.mjs') continue;
     scanLine(line.slice(1), `history@${commit}:${file}`, file);
   }
 }
@@ -109,4 +137,4 @@ if (problems.length > 0) {
   for (const p of problems.slice(0, 100)) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log("Public-readiness scan OK");
+console.log('Public-readiness scan OK');

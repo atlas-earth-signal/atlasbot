@@ -8,13 +8,13 @@
 // - 震源は × 印（白の下地＋赤の本線）
 // - 遠方地域は左下へ差し込み図を分離（本土と混在する場合のみ）
 // 📍 マーカーの重なり回避で座標データは改変しない。
-import type { SKRSContext2D } from "@napi-rs/canvas";
-import { coordsLabel, scaleLabel, tsunamiKindTerm } from "../../domain/scale.js";
-import { quakeMapCredit } from "../../domain/attribution.js";
-import { displayHypocenter } from "../../domain/cwa-text.js";
-import { normalizeStationName } from "../../domain/master.js";
-import { regionLabel } from "../../domain/regions.js";
-import type { QuakeEvent } from "../../domain/types.js";
+import type {SKRSContext2D} from '@napi-rs/canvas';
+import {coordsLabel, scaleLabel, tsunamiKindTerm} from '../../domain/scale.js';
+import {quakeMapCredit} from '../../domain/attribution.js';
+import {displayHypocenter} from '../../domain/cwa-text.js';
+import {normalizeStationName} from '../../domain/master.js';
+import {regionLabel} from '../../domain/regions.js';
+import type {QuakeEvent} from '../../domain/types.js';
 import {
   assembleReportMap,
   FONT,
@@ -26,23 +26,32 @@ import {
   scaleRadius,
   type MapPoint,
   type ReportPanelItem,
-} from "./core.js";
-import type { MunicipalityPolygonsMaster } from "./municipality-polygons.js";
-import { dateValues } from "./core.js";
-import { pointInPolygon, regionPolygonsBbox, type RegionPolygons } from "./region-fill.js";
-import { regionFillGeometry } from "./region-geometry.js";
-import { drawWorldMap, useWorldOverview } from "./world-map.js";
-import { drawRegionMap, regionForHypo } from "./region-maps.js";
+} from './core.js';
+import type {MunicipalityPolygonsMaster} from './municipality-polygons.js';
+import {dateValues} from './core.js';
+import {
+  pointInPolygon,
+  regionPolygonsBbox,
+  type RegionPolygons,
+} from './region-fill.js';
+import {regionFillGeometry} from './region-geometry.js';
+import {drawWorldMap, useWorldOverview} from './world-map.js';
+import {drawRegionMap, regionForHypo} from './region-maps.js';
 
 // 📍 震度観測点の座標索引（addr → 座標）
-export type StationCoordIndex = ReadonlyMap<string, { lat: number; lon: number }>;
+export type StationCoordIndex = ReadonlyMap<string, {lat: number; lon: number}>;
 
 // 📌 震源座標の正規化（(0,0) は欠測として扱う）
-function quakeHypo(e: QuakeEvent): { lat: number; lon: number } | null {
-  const { lat, lon } = e;
-  if (typeof lat !== "number" || typeof lon !== "number" || !isValidCoord(lat, lon)) return null;
+function quakeHypo(e: QuakeEvent): {lat: number; lon: number} | null {
+  const {lat, lon} = e;
+  if (
+    typeof lat !== 'number' ||
+    typeof lon !== 'number' ||
+    !isValidCoord(lat, lon)
+  )
+    return null;
   if (lat === 0 && lon === 0) return null;
-  return { lat, lon };
+  return {lat, lon};
 }
 
 // 📍 観測点の座標解決。日本の観測点マスター（名前索引）が第一で、
@@ -55,9 +64,9 @@ function quakeHypo(e: QuakeEvent): { lat: number; lon: number } | null {
 // ＊を落とした名前、それでも引けなければ＊付き表記（マスター側に
 // ＊付きが入った場合）でも引く。表示名 p.name 自体は変えない
 function resolvePointCoord(
-  p: { name: string; lat?: number; lon?: number },
+  p: {name: string; lat?: number; lon?: number},
   index: StationCoordIndex,
-): { lat: number; lon: number } | null {
+): {lat: number; lon: number} | null {
   const normalized = normalizeStationName(p.name);
   const coord =
     index.get(p.name) ??
@@ -65,7 +74,8 @@ function resolvePointCoord(
     index.get(`${normalized}＊`) ??
     index.get(`${normalized}*`);
   if (coord) return coord;
-  if (isValidCoord(p.lat, p.lon)) return { lat: p.lat as number, lon: p.lon as number };
+  if (isValidCoord(p.lat, p.lon))
+    return {lat: p.lat as number, lon: p.lon as number};
   return null;
 }
 
@@ -73,7 +83,7 @@ export interface QuakeMapPoints {
   // 📍 描く点群
   points: MapPoint[];
   // 📍 震源（×印）。無ければ null
-  hypo: { lat: number; lon: number } | null;
+  hypo: {lat: number; lon: number} | null;
   // 🔍 座標を解決できなかった観測点数
   unresolved: number;
 }
@@ -84,10 +94,16 @@ export interface QuakeMapPoints {
  * - 都道府県の座標は、その都道府県の観測点のうち最大震度と
  *   一致する点（無ければ同県内の最大震度点）の座標を使う
  */
-export function quakeMapPoints(e: QuakeEvent, index: StationCoordIndex): QuakeMapPoints {
+export function quakeMapPoints(
+  e: QuakeEvent,
+  index: StationCoordIndex,
+): QuakeMapPoints {
   const points: MapPoint[] = [];
   let unresolved = 0;
-  const byPref = new Map<string, { name: string; lat: number; lon: number; scale: number }[]>();
+  const byPref = new Map<
+    string,
+    {name: string; lat: number; lon: number; scale: number}[]
+  >();
   for (const p of e.points ?? []) {
     if (!p || p.scale <= 0) continue;
     const coord = resolvePointCoord(p, index);
@@ -96,18 +112,21 @@ export function quakeMapPoints(e: QuakeEvent, index: StationCoordIndex): QuakeMa
       continue;
     }
     const list = byPref.get(p.pref) ?? [];
-    list.push({ name: p.name, lat: coord.lat, lon: coord.lon, scale: p.scale });
+    list.push({name: p.name, lat: coord.lat, lon: coord.lon, scale: p.scale});
     byPref.set(p.pref, list);
   }
   const prefScales = new Map<string, number>();
   for (const ps of e.prefScales ?? []) {
-    if (ps && typeof ps.pref === "string") prefScales.set(ps.pref, ps.scale);
+    if (ps && typeof ps.pref === 'string') prefScales.set(ps.pref, ps.scale);
   }
   for (const [pref, stations] of byPref) {
-    const maxScale = Math.max(...stations.map((s) => s.scale));
+    const maxScale = Math.max(...stations.map(s => s.scale));
     const prefMax = prefScales.get(pref);
-    const target = prefMax !== undefined && stations.some((s) => s.scale === prefMax) ? prefMax : maxScale;
-    const rep = stations.find((s) => s.scale === target) ?? stations[0];
+    const target =
+      prefMax !== undefined && stations.some(s => s.scale === prefMax)
+        ? prefMax
+        : maxScale;
+    const rep = stations.find(s => s.scale === target) ?? stations[0];
     points.push({
       name: pref,
       lat: rep.lat,
@@ -119,7 +138,7 @@ export function quakeMapPoints(e: QuakeEvent, index: StationCoordIndex): QuakeMa
       darkLabel: target === 40,
     });
   }
-  return { points, hypo: quakeHypo(e), unresolved };
+  return {points, hypo: quakeHypo(e), unresolved};
 }
 
 /**
@@ -137,7 +156,7 @@ export function quakeRegionScales(
   const entries = Object.entries(regions ?? {}).flatMap(([name, entry]) => {
     if (!entry || !Array.isArray(entry.polygons)) return [];
     const bbox = regionPolygonsBbox(entry.polygons);
-    return bbox ? [{ name, polygons: entry.polygons, bbox }] : [];
+    return bbox ? [{name, polygons: entry.polygons, bbox}] : [];
   });
   const result = new Map<string, number>();
   if (entries.length === 0) return result;
@@ -147,7 +166,12 @@ export function quakeRegionScales(
     if (!coord) continue;
     for (const entry of entries) {
       const b = entry.bbox;
-      if (coord.lon < b.lonMin || coord.lon > b.lonMax || coord.lat < b.latMin || coord.lat > b.latMax) {
+      if (
+        coord.lon < b.lonMin ||
+        coord.lon > b.lonMax ||
+        coord.lat < b.latMin ||
+        coord.lat > b.latMax
+      ) {
         continue;
       }
       if (!pointInPolygon(coord.lon, coord.lat, entry.polygons)) continue;
@@ -163,7 +187,10 @@ export function quakeRegionScales(
 // そのまま使う。Embed（tsunamiKindLabel）も同じ表の同じ行から
 // 文言を取るため、同じ値に違う語は出ない。
 // 📌 国外の "Unknown" は「情報なし」（Embed と同じ規則）
-export function reportTsunamiText(tsunamiKind: string | null | undefined, foreign = false): string | null {
+export function reportTsunamiText(
+  tsunamiKind: string | null | undefined,
+  foreign = false,
+): string | null {
   return tsunamiKindTerm(tsunamiKind, foreign);
 }
 
@@ -171,63 +198,77 @@ export function reportTsunamiText(tsunamiKind: string | null | undefined, foreig
 // 📌 unresolved は座標を解決できなかった観測点数。1県の観測点が
 // 全て解決不能だとその県の最大震度マーカー自体が描かれないため、
 // 件数を震源地の注記に残す（無言で落とさない）
-export function quakePanelItems(e: QuakeEvent, unresolved = 0): ReportPanelItem[] {
+export function quakePanelItems(
+  e: QuakeEvent,
+  unresolved = 0,
+): ReportPanelItem[] {
   // 📌 国外で震度観測が無いイベント（maxScale は -1 の番兵値）は、
   // ヒーローを最大震度「不明」ではなくマグニチュードにする
   // 。規模の項目は重複するため出さない
-  const magHero = e.maxScale <= 0 && e.magnitude !== null && e.magnitude !== undefined;
+  const magHero =
+    e.maxScale <= 0 && e.magnitude !== null && e.magnitude !== undefined;
   const items: ReportPanelItem[] = [];
   if (magHero) {
     items.push({
-      label: "規模",
-      sub: "Magnitude",
+      label: '規模',
+      sub: 'Magnitude',
       values: [`M${(e.magnitude as number).toFixed(1)}`],
-      kind: "big",
+      kind: 'big',
     });
   } else {
     items.push({
-      label: "最大震度",
-      sub: "Max Intensity",
-      values: [e.maxScale > 0 ? scaleLabel(e.maxScale) : "調査中"],
-      kind: "big",
+      label: '最大震度',
+      sub: 'Max Intensity',
+      values: [e.maxScale > 0 ? scaleLabel(e.maxScale) : '調査中'],
+      kind: 'big',
     });
     items.push({
-      label: "規模",
-      sub: "Magnitude",
-      values: [e.magnitude !== null && e.magnitude !== undefined ? `M${e.magnitude.toFixed(1)}` : "M―"],
-      kind: "value",
+      label: '規模',
+      sub: 'Magnitude',
+      values: [
+        e.magnitude !== null && e.magnitude !== undefined
+          ? `M${e.magnitude.toFixed(1)}`
+          : 'M―',
+      ],
+      kind: 'value',
     });
   }
   const hypoNoteParts: string[] = [];
   if (e.depthKm !== null && e.depthKm !== undefined) {
-    hypoNoteParts.push(`深さ ${e.depthKm === 0 ? "ごく浅い" : `約${e.depthKm}km`}`);
+    hypoNoteParts.push(
+      `深さ ${e.depthKm === 0 ? 'ごく浅い' : `約${e.depthKm}km`}`,
+    );
   }
   if (unresolved > 0) {
     hypoNoteParts.push(`${unresolved}地点は位置を特定できず表示していません`);
   }
   items.push(
     {
-      label: "発生時刻",
-      sub: "Date",
+      label: '発生時刻',
+      sub: 'Date',
       values: dateValues(e.foreign && e.originTime ? e.originTime : e.time),
-      kind: "date",
+      kind: 'date',
     },
     {
-      label: "震源地",
-      sub: "Epicenter",
-      values: [e.hypocenter && e.hypocenter !== "不明" ? displayHypocenter(e) : "調査中"],
-      kind: "epicenter",
-      note: hypoNoteParts.length > 0 ? hypoNoteParts.join(" / ") : undefined,
+      label: '震源地',
+      sub: 'Epicenter',
+      values: [
+        e.hypocenter && e.hypocenter !== '不明'
+          ? displayHypocenter(e)
+          : '調査中',
+      ],
+      kind: 'epicenter',
+      note: hypoNoteParts.length > 0 ? hypoNoteParts.join(' / ') : undefined,
     },
   );
   if (e.foreign) {
     // 📌 国外地震は地域の行を加える。震度観測が無い
     // イベントでは震源座標も併記する
     const regionItem: ReportPanelItem = {
-      label: "地域",
-      sub: "Region",
+      label: '地域',
+      sub: 'Region',
       values: [regionLabel(e.lat, e.lon)],
-      kind: "value",
+      kind: 'value',
     };
     if (e.maxScale < 0 && isValidCoord(e.lat, e.lon)) {
       regionItem.note = coordsLabel(e.lat as number, e.lon as number);
@@ -236,7 +277,12 @@ export function quakePanelItems(e: QuakeEvent, unresolved = 0): ReportPanelItem[
   }
   const tsunamiText = reportTsunamiText(e.tsunamiKind, e.foreign);
   if (tsunamiText !== null) {
-    items.push({ label: "津波", sub: "Tsunami", values: [tsunamiText], kind: "value" });
+    items.push({
+      label: '津波',
+      sub: 'Tsunami',
+      values: [tsunamiText],
+      kind: 'value',
+    });
   }
   return fitPanelItems(items);
 }
@@ -260,14 +306,26 @@ export function fitPanelItems(items: ReportPanelItem[]): ReportPanelItem[] {
     result = result.filter((_, i) => i !== idx);
     return true;
   };
-  if (dropWhere((i) => i.label === "津波" && i.values[0] === "情報なし") && !over()) return result;
-  const regionIdx = result.findIndex((i) => i.label === "地域" && i.note !== undefined);
+  if (
+    dropWhere(i => i.label === '津波' && i.values[0] === '情報なし') &&
+    !over()
+  )
+    return result;
+  const regionIdx = result.findIndex(
+    i => i.label === '地域' && i.note !== undefined,
+  );
   if (regionIdx >= 0) {
-    result = result.map((item, i) => (i === regionIdx ? { ...item, note: undefined } : item));
+    result = result.map((item, i) =>
+      i === regionIdx ? {...item, note: undefined} : item,
+    );
     if (!over()) return result;
   }
-  if (dropWhere((i) => i.label === "津波" && i.values[0] === "心配なし") && !over()) return result;
-  dropWhere((i) => i.label === "地域");
+  if (
+    dropWhere(i => i.label === '津波' && i.values[0] === '心配なし') &&
+    !over()
+  )
+    return result;
+  dropWhere(i => i.label === '地域');
   return result;
 }
 
@@ -276,10 +334,13 @@ export function fitPanelItems(items: ReportPanelItem[]): ReportPanelItem[] {
 // 無い場合など）は震度情報が図に存在しないため「震源情報」と
 // する（実例: カムチャツカ・千島列島 M5.0 では震度点ゼロで、
 // 「各地域の震度情報」と題すると実態と食い違う）
-export function quakeMapTitle(hasIntensityPoints: boolean): { titleMain: string; titleSub: string } {
+export function quakeMapTitle(hasIntensityPoints: boolean): {
+  titleMain: string;
+  titleSub: string;
+} {
   return hasIntensityPoints
-    ? { titleMain: "各地域の震度情報", titleSub: "Seismic Intensity Area Report" }
-    : { titleMain: "震源情報", titleSub: "Epicenter Report" };
+    ? {titleMain: '各地域の震度情報', titleSub: 'Seismic Intensity Area Report'}
+    : {titleMain: '震源情報', titleSub: 'Epicenter Report'};
 }
 
 // 📐 震源のみの図の画角アンカー（震源を中心とする枠の四隅）。
@@ -294,18 +355,20 @@ export const QUAKE_HYPO_FRAME_HALF_LON = 2.1;
 export const QUAKE_HYPO_FRAME_DOMESTIC_HALF_LAT = 0.65;
 export const QUAKE_HYPO_FRAME_DOMESTIC_HALF_LON = 0.8;
 export function quakeHypoFrameAnchors(
-  hypo: { lat: number; lon: number },
+  hypo: {lat: number; lon: number},
   domestic = false,
-): { lat: number; lon: number }[] {
+): {lat: number; lon: number}[] {
   const halfLat = domestic
-    ? QUAKE_HYPO_FRAME_DOMESTIC_HALF_LAT : QUAKE_HYPO_FRAME_HALF_LAT;
+    ? QUAKE_HYPO_FRAME_DOMESTIC_HALF_LAT
+    : QUAKE_HYPO_FRAME_HALF_LAT;
   const halfLon = domestic
-    ? QUAKE_HYPO_FRAME_DOMESTIC_HALF_LON : QUAKE_HYPO_FRAME_HALF_LON;
+    ? QUAKE_HYPO_FRAME_DOMESTIC_HALF_LON
+    : QUAKE_HYPO_FRAME_HALF_LON;
   return [
-    { lat: hypo.lat - halfLat, lon: hypo.lon - halfLon },
-    { lat: hypo.lat - halfLat, lon: hypo.lon + halfLon },
-    { lat: hypo.lat + halfLat, lon: hypo.lon - halfLon },
-    { lat: hypo.lat + halfLat, lon: hypo.lon + halfLon },
+    {lat: hypo.lat - halfLat, lon: hypo.lon - halfLon},
+    {lat: hypo.lat - halfLat, lon: hypo.lon + halfLon},
+    {lat: hypo.lat + halfLat, lon: hypo.lon - halfLon},
+    {lat: hypo.lat + halfLat, lon: hypo.lon + halfLon},
   ];
 }
 
@@ -322,7 +385,9 @@ export const QUAKE_MIN_VIEW_SPAN_LON = 1.6;
 
 // 📍 点群（＋震源）の外接矩形を最小画角まで広げた四隅を返す
 // （純粋関数）。座標が無ければ空配列
-export function quakeViewAnchors(coords: { lat: number; lon: number }[]): { lat: number; lon: number }[] {
+export function quakeViewAnchors(
+  coords: {lat: number; lon: number}[],
+): {lat: number; lon: number}[] {
   if (coords.length === 0) return [];
   let latMin = Infinity;
   let latMax = -Infinity;
@@ -339,10 +404,10 @@ export function quakeViewAnchors(coords: { lat: number; lon: number }[]): { lat:
   const halfLat = Math.max((latMax - latMin) / 2, QUAKE_MIN_VIEW_SPAN_LAT / 2);
   const halfLon = Math.max((lonMax - lonMin) / 2, QUAKE_MIN_VIEW_SPAN_LON / 2);
   return [
-    { lat: cLat - halfLat, lon: cLon - halfLon },
-    { lat: cLat - halfLat, lon: cLon + halfLon },
-    { lat: cLat + halfLat, lon: cLon - halfLon },
-    { lat: cLat + halfLat, lon: cLon + halfLon },
+    {lat: cLat - halfLat, lon: cLon - halfLon},
+    {lat: cLat - halfLat, lon: cLon + halfLon},
+    {lat: cLat + halfLat, lon: cLon - halfLon},
+    {lat: cLat + halfLat, lon: cLon + halfLon},
   ];
 }
 
@@ -361,26 +426,28 @@ export function quakeViewAnchors(coords: { lat: number; lon: number }[]): { lat:
 // 並べている）。最大より上の階級は出さない。
 
 // 📊 ストリップが扱う震度コード列（気象庁の震度階級の全段）
-export const INTENSITY_STRIP_SCALES: readonly number[] = [10, 20, 30, 40, 45, 50, 55, 60, 70];
+export const INTENSITY_STRIP_SCALES: readonly number[] = [
+  10, 20, 30, 40, 45, 50, 55, 60, 70,
+];
 
 // 📝 セルの階級ラベル（気象庁の震度階級の日本語表記）。
 // マーカー内の 5- / 5+ 表記（scaleLabel）とは別に、帯の見出し
 // では公式の「弱・強」で出す
 const INTENSITY_STRIP_LABELS: Record<number, string> = {
-  10: "1",
-  20: "2",
-  30: "3",
-  40: "4",
-  45: "5弱",
-  50: "5強",
-  55: "6弱",
-  60: "6強",
-  70: "7",
+  10: '1',
+  20: '2',
+  30: '3',
+  40: '4',
+  45: '5弱',
+  50: '5強',
+  55: '6弱',
+  60: '6強',
+  70: '7',
 };
 
 // 📝 ストリップのセルの階級ラベル。対象外のコードは空文字
 export function intensityStripLabel(scale: number): string {
-  return INTENSITY_STRIP_LABELS[scale] ?? "";
+  return INTENSITY_STRIP_LABELS[scale] ?? '';
 }
 
 // 🎨 セル文字を暗色にする階級（明るい公式色のセル用。マーカーの
@@ -390,7 +457,7 @@ const INTENSITY_STRIP_DARK_TEXT: ReadonlySet<number> = new Set([10, 40, 45]);
 
 // 📌 数えた点の単位。区域だけなら「区域数」、観測点だけなら
 // 「観測地点数」、混在する場合は両方を数えた旨を出す
-export type IntensityStripUnit = "stations" | "areas" | "mixed";
+export type IntensityStripUnit = 'stations' | 'areas' | 'mixed';
 
 // 📊 ストリップのセル（階級と件数）
 export interface IntensityStripCell {
@@ -427,25 +494,32 @@ export function quakeIntensityStrip(e: QuakeEvent): QuakeIntensityStrip | null {
     if (p.scale > max) max = p.scale;
   }
   if (areas + stations === 0) return null;
-  const cells = INTENSITY_STRIP_SCALES.filter((s) => s <= max).map((scale) => ({
+  const cells = INTENSITY_STRIP_SCALES.filter(s => s <= max).map(scale => ({
     scale,
     count: counts.get(scale) ?? 0,
   }));
-  const unit: IntensityStripUnit = areas > 0 && stations > 0 ? "mixed" : areas > 0 ? "areas" : "stations";
-  return { cells, unit };
+  const unit: IntensityStripUnit =
+    areas > 0 && stations > 0 ? 'mixed' : areas > 0 ? 'areas' : 'stations';
+  return {cells, unit};
 }
 
 // 📝 帯の標題（日本語＋英語サブ）。地図全体の作法（パネル項目の
 // label / sub）と同じく日英を併記し、ATLAS Global（英語プロファイル）
 // でも英語の標題が読めるようにする
-export function intensityStripTitle(unit: IntensityStripUnit): { main: string; sub: string } {
+export function intensityStripTitle(unit: IntensityStripUnit): {
+  main: string;
+  sub: string;
+} {
   switch (unit) {
-    case "areas":
-      return { main: "震度別 区域数", sub: "Areas by Intensity" };
-    case "mixed":
-      return { main: "震度別 観測地点・区域数", sub: "Stations & Areas by Intensity" };
+    case 'areas':
+      return {main: '震度別 区域数', sub: 'Areas by Intensity'};
+    case 'mixed':
+      return {
+        main: '震度別 観測地点・区域数',
+        sub: 'Stations & Areas by Intensity',
+      };
     default:
-      return { main: "震度別 観測地点数", sub: "Stations by Intensity" };
+      return {main: '震度別 観測地点数', sub: 'Stations by Intensity'};
   }
 }
 
@@ -496,7 +570,7 @@ export interface IntensityStripLayout {
 export function intensityStripLayout(
   rectW: number,
   cellCount: number,
-  title: { main: string; sub: string },
+  title: {main: string; sub: string},
   measure: (text: string, px: number, bold: boolean) => number,
 ): IntensityStripLayout {
   const widthAt = (scale: number): number =>
@@ -529,32 +603,47 @@ export function intensityStripLayout(
 // レイアウトが最小幅を保証する）
 export function drawIntensityStrip(
   ctx: SKRSContext2D,
-  rect: { x: number; y: number; w: number; h: number },
+  rect: {x: number; y: number; w: number; h: number},
   strip: QuakeIntensityStrip,
 ): void {
-  ctx.fillStyle = "#0b0f14";
+  ctx.fillStyle = '#0b0f14';
   ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
-  ctx.fillStyle = "rgba(255,255,255,0.25)";
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
   ctx.fillRect(rect.x, rect.y, rect.w, 1);
   // 📝 標題（パネルと同じ日英併記。2行に積む）。ブロック幅は
   // 標題の実測値から決める（intensityStripLayout）
   const title = intensityStripTitle(strip.unit);
-  const layout = intensityStripLayout(rect.w, strip.cells.length, title, (text, px, bold) => {
-    ctx.font = `${bold ? "bold " : ""}${px}px ${FONT}`;
-    return ctx.measureText(text).width;
-  });
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#ffffff";
+  const layout = intensityStripLayout(
+    rect.w,
+    strip.cells.length,
+    title,
+    (text, px, bold) => {
+      ctx.font = `${bold ? 'bold ' : ''}${px}px ${FONT}`;
+      return ctx.measureText(text).width;
+    },
+  );
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
   ctx.font = `bold ${layout.mainPx}px ${FONT}`;
-  ctx.fillText(title.main, rect.x + INTENSITY_STRIP_TITLE_PAD_L, rect.y + rect.h / 2 - 11);
-  ctx.fillStyle = "#9fb4c8";
+  ctx.fillText(
+    title.main,
+    rect.x + INTENSITY_STRIP_TITLE_PAD_L,
+    rect.y + rect.h / 2 - 11,
+  );
+  ctx.fillStyle = '#9fb4c8';
   ctx.font = `${layout.subPx}px ${FONT}`;
-  ctx.fillText(title.sub, rect.x + INTENSITY_STRIP_TITLE_PAD_L, rect.y + rect.h / 2 + 12);
+  ctx.fillText(
+    title.sub,
+    rect.x + INTENSITY_STRIP_TITLE_PAD_L,
+    rect.y + rect.h / 2 + 12,
+  );
   // 📊 セル列（標題ブロックの右から帯の右端までを均等割り）
   const cellsX = rect.x + layout.titleW;
   const cellsW = rect.x + rect.w - INTENSITY_STRIP_PAD_X - cellsX;
-  const cellW = (cellsW - INTENSITY_STRIP_CELL_GAP * (strip.cells.length - 1)) / strip.cells.length;
+  const cellW =
+    (cellsW - INTENSITY_STRIP_CELL_GAP * (strip.cells.length - 1)) /
+    strip.cells.length;
   const cellY = rect.y + 7;
   const cellH = rect.h - 14;
   strip.cells.forEach((cell, i) => {
@@ -564,15 +653,19 @@ export function drawIntensityStrip(
     ctx.roundRect(cx, cellY, cellW, cellH, 3);
     ctx.fill();
     const dark = INTENSITY_STRIP_DARK_TEXT.has(cell.scale);
-    ctx.fillStyle = dark ? "#0b0f14" : "#ffffff";
-    ctx.textAlign = "center";
+    ctx.fillStyle = dark ? '#0b0f14' : '#ffffff';
+    ctx.textAlign = 'center';
     ctx.font = `bold 12px ${FONT}`;
-    ctx.fillText(`震度${intensityStripLabel(cell.scale)}`, cx + cellW / 2, cellY + 11);
+    ctx.fillText(
+      `震度${intensityStripLabel(cell.scale)}`,
+      cx + cellW / 2,
+      cellY + 11,
+    );
     ctx.font = `bold 19px ${FONT}`;
     ctx.fillText(String(cell.count), cx + cellW / 2, cellY + 29);
   });
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
 }
 
 /**
@@ -582,11 +675,11 @@ export function drawIntensityStrip(
 export async function buildQuakeMapPng(
   e: QuakeEvent,
   index: StationCoordIndex,
-  opts: { now?: Date } = {},
+  opts: {now?: Date} = {},
   regions: RegionPolygons | null = null,
-  polygons: MunicipalityPolygonsMaster["municipalities"] | null = null,
+  polygons: MunicipalityPolygonsMaster['municipalities'] | null = null,
 ): Promise<Buffer | null> {
-  const { points, hypo, unresolved } = quakeMapPoints(e, index);
+  const {points, hypo, unresolved} = quakeMapPoints(e, index);
   if (points.length === 0 && !hypo) return null;
   // 🗺️ 区域ポリゴンが渡された場合だけ区域塗りを有効にする
   const scaleByName = regions ? quakeRegionScales(e, index, regions) : null;
@@ -599,7 +692,8 @@ export async function buildQuakeMapPng(
   // 世界地図で「世界のどこか」を示す。日本周辺の国外・国内は
   // 広域概観図のまま
   const farForeign = e.foreign && useWorldOverview(hypo);
-  const overviewRegion = farForeign && hypo ? regionForHypo(hypo.lat, hypo.lon) : null;
+  const overviewRegion =
+    farForeign && hypo ? regionForHypo(hypo.lat, hypo.lon) : null;
   return assembleReportMap({
     titleMain: title.titleMain,
     titleSub: title.titleSub,
@@ -618,8 +712,12 @@ export async function buildQuakeMapPng(
     freeOrigin: true,
     overviewDraw: farForeign
       ? overviewRegion
-        ? (ctx, rect, h) => drawRegionMap(ctx, rect, overviewRegion, h ?? hypo, { labels: false, trenches: true })
-        : (ctx, rect, h) => drawWorldMap(ctx, rect, h ?? hypo, { trenches: true })
+        ? (ctx, rect, h) =>
+            drawRegionMap(ctx, rect, overviewRegion, h ?? hypo, {
+              labels: false,
+              trenches: true,
+            })
+        : (ctx, rect, h) => drawWorldMap(ctx, rect, h ?? hypo, {trenches: true})
       : undefined,
     points,
     hypo,
@@ -632,12 +730,19 @@ export async function buildQuakeMapPng(
     seafloorRelief: true,
     // 🌋 海溝線（PB2002 由来）も同じ理由で有効化する
     trenches: true,
-    labelMode: "plan",
+    labelMode: 'plan',
     bottomStrip: strip
-      ? { height: INTENSITY_STRIP_H, draw: (ctx, rect) => drawIntensityStrip(ctx, rect, strip) }
+      ? {
+          height: INTENSITY_STRIP_H,
+          draw: (ctx, rect) => drawIntensityStrip(ctx, rect, strip),
+        }
       : undefined,
     regionFill: scaleByName
-      ? { regions: regions!, scaleByName, geometryByName: regionFillGeometry(regions!) }
+      ? {
+          regions: regions!,
+          scaleByName,
+          geometryByName: regionFillGeometry(regions!),
+        }
       : null,
     municipalityBoundaries: polygons,
     now: opts.now,
