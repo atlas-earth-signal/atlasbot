@@ -97,7 +97,9 @@ export async function runJaBot(config: Config): Promise<() => void> {
         content: message.content,
         embeds: [sanitizeEmbed(message.embed)],
         files: toFiles(message),
-        // ------- メンションは指定ロールだけに限定する。 -----------
+        // ------------------
+        // メンションは指定ロールだけに限定する。
+        // ------------------
         // 指定が無い投稿ではイベント本文のメンション表記も含め
         // 一切メンションしない（誤メンション防止）
         allowedMentions: message.mentionRoleId
@@ -120,7 +122,9 @@ export async function runJaBot(config: Config): Promise<() => void> {
       // 古い添付がそのまま残るため、添付が無い報では attachments: [] を
       // 明示して古い地図を消す
       await target.edit({
-        // ------- 編集では本文を変えず、再メンションもしない。 -----------
+        // ------------------
+        // 編集では本文を変えず、再メンションもしない。
+        // ------------------
         embeds: [sanitizeEmbed(message.embed)],
         files,
         attachments: files ? undefined : [],
@@ -196,7 +200,9 @@ export async function runJaBot(config: Config): Promise<() => void> {
     undefined,
     undefined,
     dedupeStatePath(config.subscriptionsFile),
-    // ------- 警報音つき動画は明示 opt-in の場合だけ生成器を渡す。 -----------
+    // ------------------
+    // 警報音つき動画は明示 opt-in の場合だけ生成器を渡す。
+    // ------------------
     config.alertVideoEnabled
       ? {
           alertVideo: createAlertVideoProvider({
@@ -334,7 +340,11 @@ export async function runJaBot(config: Config): Promise<() => void> {
     summary.stop();
     forecastDaily.stop();
     atlas.stop();
-    /* ------- 重複排除の未保存分を終了前に書き出す ----------- */
+    /*
+     * ------------------
+     * 重複排除の未保存分を終了前に書き出す
+     * ------------------
+     */
     notifier.dedupe.flush();
     void client.destroy();
     process.exit(0);

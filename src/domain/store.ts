@@ -55,11 +55,15 @@ export interface Subscription {
   // 解決する（イベント種別の「未設定は有効」とは逆。明示的な有効化
   // なしに定期投稿を始めないため）
   forecastDaily?: {location: string};
-  // ------- ロールメンション設定（任意）。 -----------
+  // ------------------
+  // ロールメンション設定（任意）。
+  // ------------------
   // 重大情報（EEW 警報・震度5弱以上・津波警報級）の新規投稿で
   // 指定ロールへメンションする。未設定は無効（既定 off）
   mention?: MentionSettings;
-  // ------- 警報音つき動画の追随投稿（任意）。 -----------
+  // ------------------
+  // 警報音つき動画の追随投稿（任意）。
+  // ------------------
   // 未設定は有効として解決するが、全体の有効化は環境変数
   // ATLASBOT_ALERT_VIDEO_ENABLED の opt-in が前提（config.ts）。
   // false のチャンネルへは動画を投稿しない
@@ -146,7 +150,9 @@ export function forecastDailyEnabled(sub: Subscription): boolean {
   return sub.forecastDaily !== undefined;
 }
 
-// ------- 警報音つき動画をこのチャンネルへ投稿してよいか。 -----------
+// ------------------
+// 警報音つき動画をこのチャンネルへ投稿してよいか。
+// ------------------
 // 未設定は有効。全体の有効化（環境変数の opt-in）は呼び出し側で見る
 export function alertVideoEnabled(sub: Subscription): boolean {
   return sub.alertVideo !== false;
@@ -275,7 +281,9 @@ function normalizeSubscription(v: unknown): Subscription | null {
         : undefined,
     region: validRegion(o.region),
     forecastDaily: validForecastDaily(o.forecastDaily),
-    // ------- メンション設定は検証を通ったものだけを保持する。 -----------
+    // ------------------
+    // メンション設定は検証を通ったものだけを保持する。
+    // ------------------
     mention: validMentionSettings(o.mention),
     alertVideo: typeof o.alertVideo === 'boolean' ? o.alertVideo : undefined,
     createdAt: typeof o.createdAt === 'string' ? o.createdAt : now,
@@ -380,10 +388,14 @@ export class SubscriptionStore {
     minMagnitude?: number;
     region?: string;
     forecastDaily?: {location: string} | null;
-    // ------- メンション設定。オブジェクトで設定、null で解除、 -----------
+    // ------------------
+    // メンション設定。オブジェクトで設定、null で解除、
+    // ------------------
     // 省略時は既存値を保つ（forecastDaily と同じ作法）
     mention?: MentionSettings | null;
-    // ------- 警報音つき動画の可否。省略時は既存値を保つ。 -----------
+    // ------------------
+    // 警報音つき動画の可否。省略時は既存値を保つ。
+    // ------------------
     alertVideo?: boolean;
   }): Subscription {
     const now = new Date().toISOString();
@@ -426,7 +438,11 @@ export class SubscriptionStore {
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
-    /* ------- 保存に失敗したらメモリ側も戻し、再起動で消える設定を残さない ----------- */
+    /*
+     * ------------------
+     * 保存に失敗したらメモリ側も戻し、再起動で消える設定を残さない
+     * ------------------
+     */
     this.subs.set(sub.channelId, sub);
     try {
       this.save();

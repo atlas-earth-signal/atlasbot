@@ -351,7 +351,11 @@ export function quakeMapTitle(hasIntensityPoints: boolean): {
 // 画角として確保する
 export const QUAKE_HYPO_FRAME_HALF_LAT = 1.7;
 export const QUAKE_HYPO_FRAME_HALF_LON = 2.1;
-/** ------- 国内震源のみの画角（県〜地方スケール）。 ----------- */
+/**
+ * ------------------
+ * 国内震源のみの画角（県〜地方スケール）。
+ * ------------------
+ */
 export const QUAKE_HYPO_FRAME_DOMESTIC_HALF_LAT = 0.65;
 export const QUAKE_HYPO_FRAME_DOMESTIC_HALF_LON = 0.8;
 export function quakeHypoFrameAnchors(
@@ -708,7 +712,9 @@ export async function buildQuakeMapPng(
     // （台風・火山の枠と同じ方式）。吸着ありだと枠の四隅が
     // マージン判定からこぼれて一段広いズームへ落ち、画角の
     // 指定が効かなくなる
-    // ------- 枠指定時は震源のみでも吸着なし（過度なズームアウト防止）。 -----------
+    // ------------------
+    // 枠指定時は震源のみでも吸着なし（過度なズームアウト防止）。
+    // ------------------
     freeOrigin: true,
     overviewDraw: farForeign
       ? overviewRegion

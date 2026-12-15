@@ -13,31 +13,71 @@ import type {MapProvider, OutgoingAttachment} from '../domain/ports.js';
 import {EVENT_KINDS, type NotifiableEvent} from '../domain/types.js';
 import {describeError} from '../platform/log.js';
 
-/** ------- ATLASカード取得の設定。接続先・トークンとテスト用の差し替え口。 ----------- */
+/**
+ * ------------------
+ * ATLASカード取得の設定。接続先・トークンとテスト用の差し替え口。
+ * ------------------
+ */
 export interface AtlasCardOptions {
-  /* ------- ATLAS互換APIのベースURL ----------- */
+  /*
+   * ------------------
+   * ATLAS互換APIのベースURL
+   * ------------------
+   */
   baseUrl: string;
-  /* ------- クライアント別トークン（Bearer） ----------- */
+  /*
+   * ------------------
+   * クライアント別トークン（Bearer）
+   * ------------------
+   */
   token: string;
-  /* ------- 取得失敗時のフォールバック（自前地図生成） ----------- */
+  /*
+   * ------------------
+   * 取得失敗時のフォールバック（自前地図生成）
+   * ------------------
+   */
   fallback: MapProvider;
-  /* ------- テスト用のfetch差し替え ----------- */
+  /*
+   * ------------------
+   * テスト用のfetch差し替え
+   * ------------------
+   */
   fetchFn?: typeof fetch;
-  /* ------- 取得タイムアウト（ミリ秒、既定5000） ----------- */
+  /*
+   * ------------------
+   * 取得タイムアウト（ミリ秒、既定5000）
+   * ------------------
+   */
   timeoutMs?: number;
-  /* ------- ログ出力先（省略時は無出力） ----------- */
+  /*
+   * ------------------
+   * ログ出力先（省略時は無出力）
+   * ------------------
+   */
   log?: (message: string) => void;
 }
 
-/* ------- PNG上限。カードは通常数百KBで、異常応答を添付しない。 ----------- */
+/*
+ * ------------------
+ * PNG上限。カードは通常数百KBで、異常応答を添付しない。
+ * ------------------
+ */
 const MAX_PNG_BYTES = 8 * 1024 * 1024;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-/* ------- PNG終端チャンク（長さ0のIEND＋CRC） ----------- */
+/*
+ * ------------------
+ * PNG終端チャンク（長さ0のIEND＋CRC）
+ * ------------------
+ */
 const PNG_IEND = [
   0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 ];
 
-/** ------- ATLAS速報カードを優先し、失敗時は自前地図へ倒す画像プロバイダ。 ----------- */
+/**
+ * ------------------
+ * ATLAS速報カードを優先し、失敗時は自前地図へ倒す画像プロバイダ。
+ * ------------------
+ */
 export class AtlasCardImageProvider implements MapProvider {
   private readonly baseUrl: string;
   private readonly token: string;
@@ -60,7 +100,11 @@ export class AtlasCardImageProvider implements MapProvider {
     this.log = opts.log ?? (() => {});
   }
 
-  /** ------- カード画像を取得する。失敗時はフォールバックの結果を返す。 ----------- */
+  /**
+   * ------------------
+   * カード画像を取得する。失敗時はフォールバックの結果を返す。
+   * ------------------
+   */
   async generate(event: NotifiableEvent): Promise<OutgoingAttachment | null> {
     const card = await this.fetchCard(event);
     if (card) return card;
@@ -84,7 +128,11 @@ export class AtlasCardImageProvider implements MapProvider {
       const res = await this.fetchFn(url, {
         headers: {Authorization: `Bearer ${this.token}`},
         signal: AbortSignal.timeout(this.timeoutMs),
-        /* ------- 認証付き取得をリダイレクト先へ追随させない ----------- */
+        /*
+         * ------------------
+         * 認証付き取得をリダイレクト先へ追随させない
+         * ------------------
+         */
         redirect: 'error',
       });
       if (!res.ok) {
@@ -153,7 +201,11 @@ async function readBodyCapped(
 function isCompletePng(data: Buffer): boolean {
   if (data.length < PNG_SIGNATURE.length + 8 + PNG_IEND.length) return false;
   if (!PNG_SIGNATURE.every((byte, i) => data[i] === byte)) return false;
-  /* ------- 先頭チャンク種別（長さ4バイトの次）がIHDRか ----------- */
+  /*
+   * ------------------
+   * 先頭チャンク種別（長さ4バイトの次）がIHDRか
+   * ------------------
+   */
   if (data.toString('ascii', 12, 16) !== 'IHDR') return false;
   const tail = data.subarray(data.length - PNG_IEND.length);
   return PNG_IEND.every((byte, i) => tail[i] === byte);

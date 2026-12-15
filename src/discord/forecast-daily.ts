@@ -57,7 +57,11 @@ export interface ForecastDailyDeps {
   now?: () => Date;
   // 🕐 投稿済み日付の永続化先（任意。未指定ならメモリのみで通常動作）
   stateFile?: string;
-  /* ------- 投稿済み日付を永続化するか（dry-runではfalse） ----------- */
+  /*
+   * ------------------
+   * 投稿済み日付を永続化するか（dry-runではfalse）
+   * ------------------
+   */
   recordPosted?: boolean;
 }
 
@@ -187,7 +191,11 @@ export class ForecastDailyScheduler {
     this.log(
       `天気日報を投稿しました（${posted}/${targets.length} チャンネル）`,
     );
-    /* ------- 宛先があるのに1件も送れなければ次回に再試行する ----------- */
+    /*
+     * ------------------
+     * 宛先があるのに1件も送れなければ次回に再試行する
+     * ------------------
+     */
     return sendAttempted === 0 || posted > 0;
   }
 }

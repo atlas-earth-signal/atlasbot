@@ -150,7 +150,11 @@ export class DedupeTracker {
       );
       renameSync(tmp, this.filePath);
     } catch (err) {
-      /* ------- 保存失敗時は未保存のまま残し、次回に再試行する ----------- */
+      /*
+       * ------------------
+       * 保存失敗時は未保存のまま残し、次回に再試行する
+       * ------------------
+       */
       this.dirty = true;
       this.log(`重複排除の状態保存に失敗しました: ${describeError(err)}`);
     }

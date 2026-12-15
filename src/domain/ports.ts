@@ -19,7 +19,9 @@ export interface MapProvider {
   generate(event: NotifiableEvent): Promise<OutgoingAttachment | null>;
 }
 
-// ------- 警報音つき動画の生成境界 -----------
+// ------------------
+// 警報音つき動画の生成境界
+// ------------------
 // カード画像（添付済みの画像。無ければ undefined）と自前合成の
 // 警報音から短い mp4 を作る。生成失敗・ffmpeg 不在は null を返し、
 // 呼び出し側は通常投稿だけにフォールバックする

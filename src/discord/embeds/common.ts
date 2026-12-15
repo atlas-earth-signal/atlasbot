@@ -88,7 +88,11 @@ export function setEventTimestamp(
 export function truncateText(text: string, max: number): string {
   if (text.length <= max) return text;
   let cut = text.slice(0, Math.max(0, max - 1));
-  /* ------- サロゲートペアの途中で切って壊れた文字を残さない ----------- */
+  /*
+   * ------------------
+   * サロゲートペアの途中で切って壊れた文字を残さない
+   * ------------------
+   */
   const last = cut.charCodeAt(cut.length - 1);
   if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
   return cut + '…';

@@ -117,7 +117,9 @@ export function buildQuakeEmbed(e: QuakeEvent): EmbedBuilder {
   }
   // 📌 国外で震度観測が無いイベント（maxScale は -1 の番兵値）は
   // 「最大震度 不明」を出さず、地域と規模で伝える
-  // ------- 最大震度が未確定の段階では「不明」を出さず項目を伏せる。 -----------
+  // ------------------
+  // 最大震度が未確定の段階では「不明」を出さず項目を伏せる。
+  // ------------------
   if (e.maxScale > 0) {
     embed.addFields({
       name: '最大震度',
@@ -147,7 +149,9 @@ export function buildQuakeEmbed(e: QuakeEvent): EmbedBuilder {
   });
   const line = prefScaleLine(e);
   if (line) embed.addFields({name: '各地の最大震度', value: line});
-  // ------- 最大震度を観測した地点の一覧。 -----------
+  // ------------------
+  // 最大震度を観測した地点の一覧。
+  // ------------------
   // 分布図（カード画像）と重複する追随投稿は作らず、本文に要約を
   // 載せる。地点数が多い場合は上位だけを示し残りを件数で要約する
   const topPoints = quakeTopPoints(e);

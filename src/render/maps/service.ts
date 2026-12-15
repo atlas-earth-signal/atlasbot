@@ -263,7 +263,11 @@ export class MapService implements MapProvider {
     });
   }
 
-  /* ------- 待ち行列を1件ずつ処理する ----------- */
+  /*
+   * ------------------
+   * 待ち行列を1件ずつ処理する
+   * ------------------
+   */
   private async pumpQueue(): Promise<void> {
     if (this.rendering) return;
     this.rendering = true;

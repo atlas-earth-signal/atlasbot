@@ -43,7 +43,9 @@ const violations = [];
 for (const file of walk(srcRoot)) {
   const layer = layerOf(file);
   const text = readFileSync(file, 'utf8');
-  // ------- 外部パッケージの境界 -----------
+  // ------------------
+  // 外部パッケージの境界
+  // ------------------
   if (
     layer !== null &&
     layer !== 'discord' &&

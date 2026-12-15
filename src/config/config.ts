@@ -48,12 +48,16 @@ export interface Config {
   logLevel: LogLevelName;
   // 🗂️ 地図素材（assets/）の配置先上書き（任意）
   assetsDir: string | null;
-  // ------- 警報音つき動画の追随投稿が有効か。 -----------
+  // ------------------
+  // 警報音つき動画の追随投稿が有効か。
+  // ------------------
   // 既定は無効で、ATLASBOT_ALERT_VIDEO_ENABLED=1 の明示 opt-in で
   // 有効になる。生成には ffmpeg が必要で、無い環境では通常投稿
   // だけにフォールバックする
   alertVideoEnabled: boolean;
-  // ------- ffmpeg の実行ファイルの上書き（任意）。 -----------
+  // ------------------
+  // ffmpeg の実行ファイルの上書き（任意）。
+  // ------------------
   ffmpegPath: string | null;
 }
 

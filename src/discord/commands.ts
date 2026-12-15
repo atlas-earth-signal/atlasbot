@@ -90,7 +90,9 @@ export interface CommandContext {
   buildForecastImage?: (fc: CapitalForecast) => Buffer | Promise<Buffer>;
   // 📝 ログ出力（任意）
   log?: (message: string) => void;
-  // ------- 警報音つき動画が全体で有効か（任意）。 -----------
+  // ------------------
+  // 警報音つき動画が全体で有効か（任意）。
+  // ------------------
   // /subscribe alert-video の応答で有効化の前提を伝えるために使う
   alertVideoEnabled?: boolean;
 }
@@ -263,7 +265,9 @@ function buildSubscribeCommand(): SlashCommandBuilder {
         'このチャンネルの購読状態（種別ごとの ON/OFF）を表示する',
       ),
   );
-  // ------- ロールメンションの設定（既定 off）。 -----------
+  // ------------------
+  // ロールメンションの設定（既定 off）。
+  // ------------------
   cmd.addSubcommand(sub =>
     sub
       .setName('mention')
@@ -296,7 +300,9 @@ function buildSubscribeCommand(): SlashCommandBuilder {
           .setDescription('津波警報・大津波警報でメンションするか'),
       ),
   );
-  // ------- 警報音つき動画の追随投稿の可否。 -----------
+  // ------------------
+  // 警報音つき動画の追随投稿の可否。
+  // ------------------
   cmd.addSubcommand(sub =>
     sub
       .setName('alert-video')
@@ -386,7 +392,9 @@ function subscriptionStateLine(sub: Subscription): string {
   return `${stateLine}\n地震の最小震度: ${scaleLabel(sub.minScale)}\n${daily}\n${mentionStateLine(sub)}\n警報音つき動画: ${alertVideoEnabled(sub) ? 'ON' : 'OFF'}`;
 }
 
-// ------- メンション設定の表示行。 -----------
+// ------------------
+// メンション設定の表示行。
+// ------------------
 export function mentionStateLine(sub: Subscription): string {
   if (!sub.mention) return 'ロールメンション: OFF';
   const conditions: string[] = [];
@@ -502,7 +510,9 @@ async function handleSubscribe(
   });
 }
 
-// ------- ロールメンションの設定。 -----------
+// ------------------
+// ロールメンションの設定。
+// ------------------
 // 既定 off。@everyone（ギルド ID と同じロール）は誤メンション防止の
 // ため受け付けない。条件を省略した場合は既存設定を引き継ぎ、
 // 既存も無ければ全条件 ON とする。全条件 OFF の設定は保存しない
@@ -532,7 +542,9 @@ async function handleSubscribeMention(
     );
     return;
   }
-  // ------- @everyone ロールは指定できない。 -----------
+  // ------------------
+  // @everyone ロールは指定できない。
+  // ------------------
   if (role && role.id === guildId) {
     await reply(
       '@everyone はメンション先に指定できません。専用のロールを指定してください。',
@@ -570,7 +582,9 @@ async function handleSubscribeMention(
     channelId: interaction.channelId,
     mention: settings,
   });
-  // ------- メンション不可ロールへの注意。 -----------
+  // ------------------
+  // メンション不可ロールへの注意。
+  // ------------------
   const mentionable =
     role !== null && 'mentionable' in role ? role.mentionable : undefined;
   const note =
@@ -582,7 +596,9 @@ async function handleSubscribeMention(
   );
 }
 
-// ------- 警報音つき動画の切り替え。 -----------
+// ------------------
+// 警報音つき動画の切り替え。
+// ------------------
 // チャンネル単位の可否だけを保存する。実際に投稿されるのは、
 // 運用側で全体が有効化（ATLASBOT_ALERT_VIDEO_ENABLED=1＋ffmpeg）
 // されている場合だけ
@@ -1042,7 +1058,11 @@ async function handleStats(
 ): Promise<void> {
   await interaction.deferReply();
   try {
-    /* ------- 1ページ分だけで集計して過少にならないよう全件辿る ----------- */
+    /*
+     * ------------------
+     * 1ページ分だけで集計して過少にならないよう全件辿る
+     * ------------------
+     */
     const events = (await ctx.atlas.getAllEvents({
       kind: 'quake',
       limit: 200,

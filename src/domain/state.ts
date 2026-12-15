@@ -322,7 +322,11 @@ export function riverDamPolicyFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): RiverDamPolicy {
   const num = (name: string, fallback: number): number => {
-    /* ------- 空文字は0ではなく未設定として既定へ倒す ----------- */
+    /*
+     * ------------------
+     * 空文字は0ではなく未設定として既定へ倒す
+     * ------------------
+     */
     const raw = env[name]?.trim();
     if (!raw) return fallback;
     const v = Number(raw);
@@ -386,7 +390,11 @@ export function infoPolicyFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): InfoPolicy {
   const num = (name: string, fallback: number): number => {
-    /* ------- 空文字は0ではなく未設定として既定へ倒す ----------- */
+    /*
+     * ------------------
+     * 空文字は0ではなく未設定として既定へ倒す
+     * ------------------
+     */
     const raw = env[name]?.trim();
     if (!raw) return fallback;
     const v = Number(raw);
@@ -730,7 +738,11 @@ export class EventStateTracker {
   // 基準。通知したものも、古くて記録だけにしたものも同じ基準で数える。
   // 同一性は安定 ID を正とする。types.ts の eventIdentity 参照）
   private quakes = new Map<string, number>();
-  /* ------- 停電の集約単位ごとの前回状態（transition欠落時の判定用） ----------- */
+  /*
+   * ------------------
+   * 停電の集約単位ごとの前回状態（transition欠落時の判定用）
+   * ------------------
+   */
   private powerOutages = new Map<
     string,
     {households: number | null; recovered: boolean}

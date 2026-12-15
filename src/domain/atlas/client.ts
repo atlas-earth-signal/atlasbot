@@ -37,7 +37,11 @@ export interface AtlasClientOptions {
   onConnectionChange?: (connected: boolean) => void;
   // 📝 ログ出力先（省略時は無出力）
   log?: (message: string) => void;
-  /* ------- REST取得のタイムアウト（ミリ秒、既定30000） ----------- */
+  /*
+   * ------------------
+   * REST取得のタイムアウト（ミリ秒、既定30000）
+   * ------------------
+   */
   requestTimeoutMs?: number;
 }
 
@@ -82,7 +86,11 @@ export class AtlasClient {
   private replayPending = true;
   // 📥 onEvent へ渡したイベントの累計（/status 等の診断用）
   private deliveredEvents = 0;
-  /* ------- 直近のSSE接続が確立した時刻（バックオフ復帰の判定用） ----------- */
+  /*
+   * ------------------
+   * 直近のSSE接続が確立した時刻（バックオフ復帰の判定用）
+   * ------------------
+   */
   private connectedAtMs = 0;
 
   constructor(opts: AtlasClientOptions) {
@@ -208,7 +216,11 @@ export class AtlasClient {
       const res = await this.getEventsPage({...params, cursor});
       all.push(...res.events);
       if (!res.nextCursor) return all;
-      /* ------- 同じカーソルが返り続ける応答で無限に辿らない ----------- */
+      /*
+       * ------------------
+       * 同じカーソルが返り続ける応答で無限に辿らない
+       * ------------------
+       */
       if (seenCursors.has(res.nextCursor)) {
         this.log('REST 回収のカーソルが繰り返されたため打ち切りました');
         return all;
@@ -394,7 +406,11 @@ export class AtlasClient {
         redirect: 'error',
       });
     } catch (err) {
-      /* ------- 接続前の失敗は「接続できていない」として投げ直す ----------- */
+      /*
+       * ------------------
+       * 接続前の失敗は「接続できていない」として投げ直す
+       * ------------------
+       */
       throw new ConnectFailedError(err);
     }
     if (!res.ok || !res.body) {
@@ -481,7 +497,11 @@ export function sortByUpdatedAt<T extends {updatedAt: string}>(
   );
 }
 
-/* ------- 接続確立前の失敗を、接続後の切断と区別するための印 ----------- */
+/*
+ * ------------------
+ * 接続確立前の失敗を、接続後の切断と区別するための印
+ * ------------------
+ */
 class ConnectFailedError extends Error {
   constructor(override readonly cause: unknown) {
     super('connect failed');
@@ -506,7 +526,11 @@ function isAtlasEventLike(value: unknown): value is AtlasEventBase {
   );
 }
 
-/* ------- 応答本文を上限まで読み、超えたら打ち切ってnullを返す ----------- */
+/*
+ * ------------------
+ * 応答本文を上限まで読み、超えたら打ち切ってnullを返す
+ * ------------------
+ */
 async function readBodyTextCapped(
   res: Response,
   maxBytes: number,

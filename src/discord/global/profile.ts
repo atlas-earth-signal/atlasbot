@@ -224,7 +224,11 @@ export class GlobalBot {
     const send: GlobalSendFn = async (channelId, embed) => {
       const channel = await client.channels.fetch(channelId);
       if (!channel || !channel.isTextBased() || !('send' in channel)) {
-        /* ------- 送れない宛先を成功扱いにしない ----------- */
+        /*
+         * ------------------
+         * 送れない宛先を成功扱いにしない
+         * ------------------
+         */
         throw new Error(`channel ${channelId} is not sendable`);
       }
       await channel.send({
@@ -300,7 +304,11 @@ export class GlobalBot {
   // 🛑 取り込みを止める（終了処理はエントリ側）
   stop(): void {
     this.atlas.stop();
-    /* ------- 重複排除の未保存分を終了前に書き出す ----------- */
+    /*
+     * ------------------
+     * 重複排除の未保存分を終了前に書き出す
+     * ------------------
+     */
     this.notifier.dedupe.flush();
   }
 

@@ -12,7 +12,11 @@ import type {QuakeEvent, TsunamiEvent} from '../../domain/types.js';
 import {ptwcInstructionText, tsunamiColor} from '../embeds/tsunami.js';
 import {quakeOriginMs} from '../../domain/global/types.js';
 
-/* ------- 座標が有限で範囲内か（表示と地図リンクの前提） ----------- */
+/*
+ * ------------------
+ * 座標が有限で範囲内か（表示と地図リンクの前提）
+ * ------------------
+ */
 function validLatLon(
   lat: number | null,
   lon: number | null,

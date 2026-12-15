@@ -209,7 +209,11 @@ export class DailySummaryScheduler {
     this.running = true;
     try {
       const posted = await this.post(now);
-      /* ------- 全宛先で失敗した日は投稿済みにせず次回に再試行する ----------- */
+      /*
+       * ------------------
+       * 全宛先で失敗した日は投稿済みにせず次回に再試行する
+       * ------------------
+       */
       if (!posted) return;
       this.lastPostedDate = today;
       if (this.deps.stateFile && this.deps.recordPosted !== false) {
@@ -237,7 +241,11 @@ export class DailySummaryScheduler {
       const p = (n: number) => String(n).padStart(2, '0');
       return `${prev.getUTCFullYear()}/${p(prev.getUTCMonth() + 1)}/${p(prev.getUTCDate())}`;
     })();
-    /* ------- 1ページ分だけで集計して過少にならないよう全件辿る ----------- */
+    /*
+     * ------------------
+     * 1ページ分だけで集計して過少にならないよう全件辿る
+     * ------------------
+     */
     const events = (await this.deps.atlas.getAllEvents({
       kind: 'quake',
       since: String(jstMidnightEpochMs(dayBefore)),

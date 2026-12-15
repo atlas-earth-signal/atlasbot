@@ -26,7 +26,9 @@ const SKIP_PREFIXES = ['tests/golden/fixtures/', 'tests/fixtures/', 'assets/'];
 const TEXT_EXT =
   /\.(ts|js|mjs|cjs|json|md|yml|yaml|sh|bat|example|service|txt)$/;
 
-// ------- 既知の偽 fixture である Snowflake 形状の文字列 -----------
+// ------------------
+// 既知の偽 fixture である Snowflake 形状の文字列
+// ------------------
 const SNOWFLAKE_ALLOWED = [
   /^1{17,20}$/, // 111... fake IDs
   /^10{15}\d{2}$/,
@@ -100,7 +102,9 @@ for (const file of walk(root)) {
   lines.forEach((line, index) => scanLine(line, `${rel}:${index + 1}`, rel));
 }
 
-// ------- 履歴モード（--history） -----------
+// ------------------
+// 履歴モード（--history）
+// ------------------
 // HEAD から到達できる履歴の追加行をすべて走査し、作業ツリーから
 // 消えても現ブランチ履歴に残る材料を捕捉する。他の ref は意図して
 // 走査しない: 現ブランチ外のアーカイブ用ブランチ/タグは CI が
