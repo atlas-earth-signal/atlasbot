@@ -1,6 +1,4 @@
-// ==========================================
-// 海溝線データ（assets/trenches.json）の生成スクリプト
-// ==========================================
+// 📌 海溝線データ（assets/trenches.json）の生成スクリプト
 // 目的: レポート地図の海溝オーバーレイに使う海溝・沈み込み帯の
 // ポリラインを、PB2002 プレート境界モデルから抽出して生成する。
 // 実行時にネットワーク取得は行わず、このスクリプトで事前に生成
@@ -45,7 +43,7 @@ import {fileURLToPath} from 'node:url';
 
 const SOURCE_URL =
   'https://raw.githubusercontent.com/fraxen/tectonicplates/master/GeoJSON/PB2002_boundaries.json';
-// 相模トラフとして例外的に加える境界名（上記ヘッダ参照）
+// 🚨 相模トラフとして例外的に加える境界名（上記ヘッダ参照）
 const EXTRA_TRENCH_NAMES = new Set(['OK-PS']);
 
 function loadSource() {

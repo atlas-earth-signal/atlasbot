@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 危険度分布（キキクル）のテスト
-// ==========================================
+// ⚠️ 🧪 危険度分布（キキクル）のテスト
 // 📌 危険度分布: 県単位の節目通知（新規発生・危険度4以上への
 // 上昇・全解除）と、既定 OFF（KIND_DEFAULTS）の効き方、地図の
 // 描画を検証する。基盤の宣言そのものは lightning.test.ts が
@@ -78,17 +76,15 @@ function hazardRisk(over: Partial<HazardRiskEvent> = {}): HazardRiskEvent {
   };
 }
 
-// ------------------------------------------
-// 🌧️ トラッカーの節目判定
-// ------------------------------------------
+// ✅ 🌧️ トラッカーの節目判定
 test('危険度分布トラッカー: 新規発生→2〜3の変動は抑止→4への上昇→5への上昇→低下は抑止→全解除', () => {
   const t = new EventStateTracker();
-  // 新規発生（危険度2でも通知する）
+  // ⚠️ 新規発生（危険度2でも通知する）
   assert.deepEqual(t.applyHazardRisk(hazardRisk(), false), {
     type: 'notify',
     change: 'publish',
   });
-  // 同程度の続報は送らない
+  // 💡 同程度の続報は送らない
   assert.deepEqual(
     t.applyHazardRisk(
       hazardRisk({updatedAt: '2026-12-09T00:10:00.000Z'}),
@@ -96,7 +92,7 @@ test('危険度分布トラッカー: 新規発生→2〜3の変動は抑止→4
     ),
     {type: 'skip'},
   );
-  // 2→3 の上昇は送らない（4未満の変動は抑える）
+  // 💡 2→3 の上昇は送らない（4未満の変動は抑える）
   assert.deepEqual(
     t.applyHazardRisk(
       hazardRisk({maxLevel: 3, updatedAt: '2026-12-09T00:20:00.000Z'}),
@@ -104,7 +100,7 @@ test('危険度分布トラッカー: 新規発生→2〜3の変動は抑止→4
     ),
     {type: 'skip'},
   );
-  // 3→4 の上昇は送る
+  // 💡 3→4 の上昇は送る
   assert.deepEqual(
     t.applyHazardRisk(
       hazardRisk({maxLevel: 4, updatedAt: '2026-12-09T00:30:00.000Z'}),
@@ -112,7 +108,7 @@ test('危険度分布トラッカー: 新規発生→2〜3の変動は抑止→4
     ),
     {type: 'notify', change: 'change'},
   );
-  // 4→5 も送る
+  // 💡 4→5 も送る
   assert.deepEqual(
     t.applyHazardRisk(
       hazardRisk({maxLevel: 5, updatedAt: '2026-12-09T00:40:00.000Z'}),
@@ -120,7 +116,7 @@ test('危険度分布トラッカー: 新規発生→2〜3の変動は抑止→4
     ),
     {type: 'notify', change: 'change'},
   );
-  // 低下は送らない（4へ戻っても、既に5で通知済みの県では節目にしない）
+  // 📡 低下は送らない（4へ戻っても、既に5で通知済みの県では節目にしない）
   assert.deepEqual(
     t.applyHazardRisk(
       hazardRisk({maxLevel: 4, updatedAt: '2026-12-09T00:50:00.000Z'}),
@@ -128,7 +124,7 @@ test('危険度分布トラッカー: 新規発生→2〜3の変動は抑止→4
     ),
     {type: 'skip'},
   );
-  // 解除（個別県）は送らず、全解除として1件だけ
+  // 💡 解除（個別県）は送らず、全解除として1件だけ
   assert.deepEqual(
     t.applyHazardRisk(
       hazardRisk({
@@ -140,7 +136,7 @@ test('危険度分布トラッカー: 新規発生→2〜3の変動は抑止→4
     ),
     {type: 'all-released'},
   );
-  // 既に空なら解除の再送もしない
+  // 💡 既に空なら解除の再送もしない
   assert.deepEqual(
     t.applyHazardRisk(
       hazardRisk({
@@ -172,7 +168,7 @@ test('危険度分布トラッカー: 複数県では最後の県の解除でだ
     change: 'publish',
   });
   assert.equal(t.activeCounts.hazardRisk, 2);
-  // 片方の県だけ解除されても全解除にはならない
+  // 💡 片方の県だけ解除されても全解除にはならない
   assert.deepEqual(
     t.applyHazardRisk(hazardRisk({released: true, maxLevel: 0}), false),
     {type: 'skip'},
@@ -190,7 +186,7 @@ test('危険度分布トラッカー: 再生分は状態だけを構築し通知
   assert.deepEqual(t.applyHazardRisk(hazardRisk({maxLevel: 3}), true), {
     type: 'skip',
   });
-  // 再生で構築した状態が基準になり、実況の同程度は送らない。
+  // 💡 再生で構築した状態が基準になり、実況の同程度は送らない。
   // 4への上昇は節目として送る
   assert.deepEqual(t.applyHazardRisk(hazardRisk({maxLevel: 3}), false), {
     type: 'skip',
@@ -199,7 +195,7 @@ test('危険度分布トラッカー: 再生分は状態だけを構築し通知
     type: 'notify',
     change: 'change',
   });
-  // 再生中の解除で全解除も送らない
+  // 💡 再生中の解除で全解除も送らない
   assert.deepEqual(
     t.applyHazardRisk(hazardRisk({released: true, maxLevel: 0}), true),
     {type: 'skip'},
@@ -207,9 +203,7 @@ test('危険度分布トラッカー: 再生分は状態だけを構築し通知
   assert.equal(t.activeCounts.hazardRisk, 0);
 });
 
-// ------------------------------------------
-// 🌧️ 購読の既定 OFF
-// ------------------------------------------
+// 📡 🌧️ 購読の既定 OFF
 test('危険度分布: 未設定の購読では無効、明示的に有効化すれば有効になる', () => {
   const sub: Subscription = {
     guildId: 'g',
@@ -230,9 +224,7 @@ test('危険度分布: 未設定の購読では無効、明示的に有効化す
   );
 });
 
-// ------------------------------------------
-// 🌧️ Notifier 経由の配送（既定 OFF の効き方）
-// ------------------------------------------
+// ⚙️ 🌧️ Notifier 経由の配送（既定 OFF の効き方）
 function makeNotifier(): {
   notifier: Notifier;
   sent: {channelId: string}[];
@@ -241,7 +233,7 @@ function makeNotifier(): {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-hazard-risk-'));
   const store = new SubscriptionStore(join(dir, 'subscriptions.json'));
   store.load();
-  // c1: 未設定（危険度分布は既定 OFF） / c2: 明示的に有効化
+  // ⚠️ c1: 未設定（危険度分布は既定 OFF） / c2: 明示的に有効化
   store.upsert({guildId: 'g', channelId: 'c1'});
   store.upsert({
     guildId: 'g',
@@ -269,24 +261,24 @@ test('Notifier: 危険度分布は既定 OFF のチャンネルに届かず、�
   const {notifier, sent, cleanup} = makeNotifier();
   try {
     const to = (ch: string) => sent.filter(s => s.channelId === ch).length;
-    // 新規発生: c2 にだけ届く
+    // 💡 新規発生: c2 にだけ届く
     await notifier.handleEvent(hazardRisk(), {replay: false});
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 1);
-    // 2→3 の上昇はどちらにも増えない
+    // 💡 2→3 の上昇はどちらにも増えない
     await notifier.handleEvent(
       hazardRisk({maxLevel: 3, updatedAt: '2026-12-09T00:10:00.000Z'}),
       {replay: false},
     );
     assert.equal(to('c2'), 1);
-    // 危険度4への上昇
+    // ⚠️ 危険度4への上昇
     await notifier.handleEvent(
       hazardRisk({maxLevel: 4, updatedAt: '2026-12-09T00:20:00.000Z'}),
       {replay: false},
     );
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 2);
-    // 全解除も c2 にだけ1件
+    // 💡 全解除も c2 にだけ1件
     await notifier.handleEvent(
       hazardRisk({
         released: true,
@@ -302,9 +294,7 @@ test('Notifier: 危険度分布は既定 OFF のチャンネルに届かず、�
   }
 });
 
-// ------------------------------------------
-// 🌧️ Embed
-// ------------------------------------------
+// 💬 🌧️ Embed
 test('危険度分布 Embed: 県・最大危険度・災害種別ごとの内訳と出典が出る', () => {
   const json = buildHazardRiskEmbed(
     hazardRisk({
@@ -366,9 +356,7 @@ test('危険度分布 Embed: 全解除は緑のまとめ通知になる', () => 
   assert.equal(json.color, 0x43a047);
 });
 
-// ------------------------------------------
-// 🌧️ 地図
-// ------------------------------------------
+// 🗺️ 🌧️ 地図
 const MUNICIPALITIES: MunicipalitiesMaster['municipalities'] = {
   '43208': {
     code: '43208',

@@ -1,6 +1,4 @@
-// ==========================================
-// 📝 日刊地震サマリー
-// ==========================================
+// 🌋 📝 日刊地震サマリー
 import {readFileSync, writeFileSync, renameSync, mkdirSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {EmbedBuilder} from 'discord.js';
@@ -40,9 +38,7 @@ export function filterYesterdayQuakes(
   return events.filter(e => quakeDayKey(e) === yesterday);
 }
 
-// ------------------------------------------
-// 📝 サマリー Embed の構築
-// ------------------------------------------
+// 💬 📝 サマリー Embed の構築
 export function buildDailySummaryEmbed(
   events: QuakeEvent[],
   yesterday: string,
@@ -149,17 +145,14 @@ export interface DailySummaryDeps {
   now?: () => Date;
   // 🕐 投稿済み日付の永続化先（任意。未指定ならメモリのみで通常動作）
   stateFile?: string;
-  /* ------------------
-     投稿済み日付を永続化するか（既定true）。dry-runでは
+  /* 📡 投稿済み日付を永続化するか（既定true）。dry-runでは
      falseにし、実配信へ切り替えた当日に投稿済み扱いで
      飛ばされないようにする。
-     ------------------ */
+   */
   recordPosted?: boolean;
 }
 
-// ------------------------------------------
-// 🕐 日刊サマリーのスケジューラ
-// ------------------------------------------
+// 💡 🕐 日刊サマリーのスケジューラ
 export class DailySummaryScheduler {
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastPostedDate: string | null = null;
@@ -210,9 +203,7 @@ export class DailySummaryScheduler {
     try {
       const posted = await this.post(now);
       /*
-       * ------------------
-       * 全宛先で失敗した日は投稿済みにせず次回に再試行する
-       * ------------------
+       * 🚨 全宛先で失敗した日は投稿済みにせず次回に再試行する
        */
       if (!posted) return;
       this.lastPostedDate = today;
@@ -242,9 +233,7 @@ export class DailySummaryScheduler {
       return `${prev.getUTCFullYear()}/${p(prev.getUTCMonth() + 1)}/${p(prev.getUTCDate())}`;
     })();
     /*
-     * ------------------
-     * 1ページ分だけで集計して過少にならないよう全件辿る
-     * ------------------
+     * 💡 1ページ分だけで集計して過少にならないよう全件辿る
      */
     const events = (await this.deps.atlas.getAllEvents({
       kind: 'quake',

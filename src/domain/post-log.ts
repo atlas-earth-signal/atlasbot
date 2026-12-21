@@ -1,6 +1,4 @@
-// ==========================================
-// 📬 通知の投稿記録（配信時間の実測用）
-// ==========================================
+// 📡 📬 通知の投稿記録（配信時間の実測用）
 // 📌 通知の新規投稿が成功したときに、イベントごとに1行のログを
 // 残すための整形ヘルパー。後日「公式発表時刻（announcedTime）→
 // Discord 投稿完了時刻」の配信時間を集計できるようにするのが目的。
@@ -61,7 +59,7 @@ export function computeLagMs(
   return announcedMs === null ? null : postedAtMs - announcedMs;
 }
 
-// ハブ初回取り込み（receivedAt）から投稿完了までの経過ミリ秒。
+// 🕐 ハブ初回取り込み（receivedAt）から投稿完了までの経過ミリ秒。
 // 時刻が無い・解釈できない場合は null
 export function computeReceivedLagMs(
   event: AtlasEventBase,
@@ -70,7 +68,7 @@ export function computeReceivedLagMs(
   return computeLagMs(event.receivedAt ?? null, postedAtMs);
 }
 
-// ハブ最終更新（updatedAt）から投稿完了までの経過ミリ秒。
+// 🕐 ハブ最終更新（updatedAt）から投稿完了までの経過ミリ秒。
 // 時刻が無い・解釈できない場合は null
 export function computeUpdatedLagMs(
   event: AtlasEventBase,
@@ -79,7 +77,7 @@ export function computeUpdatedLagMs(
   return computeLagMs(event.updatedAt ?? null, postedAtMs);
 }
 
-// 投稿記録の本文を組み立てる。値が無い項目は "-" で示す
+// 💡 投稿記録の本文を組み立てる。値が無い項目は "-" で示す
 // （後日の集計で欠損として扱えるようにする）
 export function formatPostLog(
   event: AtlasEventBase,

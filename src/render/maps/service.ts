@@ -1,6 +1,4 @@
-// ==========================================
-// 📡 地図生成サービス（MapProvider の実装）
-// ==========================================
+// 🗺️ 📡 地図生成サービス（MapProvider の実装）
 // 📌 通知の種類に応じてレポート形式マップを生成する。
 // 座標リソースは ATLAS のマスターデータから取る:
 // - 起動時に読み込んだ stations / station-prefs はメモリ上の
@@ -93,12 +91,11 @@ export class MapService implements MapProvider {
   private readonly log: LogFn;
   private coordIndex: StationCoordIndex | null = null;
   private prefIndex: PrefStationIndex | null = null;
-  /* ------------------
-     描画の直列化キュー。EEW・地震・津波を優先し、待ち行列に
+  /* 🌋 描画の直列化キュー。EEW・地震・津波を優先し、待ち行列に
      上限を置く。/testの全種別投稿や通知バーストの後ろで
      速報の地図が何分も待つ事態と、待ち行列の無制限な
      膨張を防ぐためである。
-     ------------------ */
+   */
   private renderQueue: {
     event: NotifiableEvent;
     priority: boolean;
@@ -264,9 +261,7 @@ export class MapService implements MapProvider {
   }
 
   /*
-   * ------------------
-   * 待ち行列を1件ずつ処理する
-   * ------------------
+   * 💡 待ち行列を1件ずつ処理する
    */
   private async pumpQueue(): Promise<void> {
     if (this.rendering) return;
@@ -286,11 +281,10 @@ export class MapService implements MapProvider {
     }
   }
 
-  /* ------------------
-     マスターの検証済み形を、元データが同じ間は再利用する。
+  /* 🖼️ マスターの検証済み形を、元データが同じ間は再利用する。
      市区町村ポリゴン等は大きく、描画のたびに全件を走査して
      作り直すと通知経路を圧迫するためである。
-     ------------------ */
+   */
   private validated<T>(name: string, source: unknown, build: () => T): T {
     const cached = this.validatedCache.get(name);
     if (cached && cached.source === source) return cached.value as T;

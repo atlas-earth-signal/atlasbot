@@ -1,9 +1,5 @@
-// ==========================================
-// 警報音つき動画（mp4）の生成
-// ==========================================
-// ------------------
-// カード画像＋自前合成の警報音を短い mp4 にする。
-// ------------------
+// 🌦️ 警報音つき動画（mp4）の生成
+// 🌦️ カード画像＋自前合成の警報音を短い mp4 にする。
 // 変換には ffmpeg（外部コマンド）を使う。ffmpeg が無い・失敗した
 // 場合は null を返し、通知は通常投稿だけになる（呼び出し側は
 // 文章とカードを先に届けた後でこれを呼ぶため、生成の遅れや失敗が
@@ -22,28 +18,20 @@ import type {AlertVideoProvider, OutgoingAttachment} from '../domain/ports.js';
 import type {NotifiableEvent} from '../domain/types.js';
 import {describeError, type LogFn} from '../platform/log.js';
 
-// ------------------
-// 生成の上限
-// ------------------
+// 💡 生成の上限
 // 重大情報の追随投稿であり、本体の通知を待たせないため短く切る
 const FFMPEG_TIMEOUT_MS = 10000;
 const MAX_VIDEO_BYTES = 8 * 1024 * 1024;
 
 export interface AlertVideoOptions {
-  // ------------------
-  // ffmpeg の実行ファイル（既定は PATH 上の ffmpeg）。
-  // ------------------
+  // ⚙️ ffmpeg の実行ファイル（既定は PATH 上の ffmpeg）。
   ffmpegPath?: string;
   log?: LogFn;
-  // ------------------
-  // テスト用の差し替え口（ffmpeg の実行そのもの）。
-  // ------------------
+  // 🧪 テスト用の差し替え口（ffmpeg の実行そのもの）。
   runFfmpeg?: (args: string[]) => Promise<void>;
 }
 
-// ------------------
-// ffmpeg を1回実行する
-// ------------------
+// 💡 ffmpeg を1回実行する
 // 失敗（不在・非ゼロ終了・時間切れ）は例外にする。呼び出し側が
 // 受けて null へ倒す
 function runFfmpegProcess(ffmpegPath: string, args: string[]): Promise<void> {
@@ -79,9 +67,7 @@ function runFfmpegProcess(ffmpegPath: string, args: string[]): Promise<void> {
   });
 }
 
-// ------------------
-// ffmpeg の引数を組み立てる
-// ------------------
+// 💡 ffmpeg の引数を組み立てる
 // 画像入力はカード画像（PNG 想定）。カードが無い場合は単色の
 // 背景を生成する。映像は H.264 を第一候補とし、使えない環境では
 // MPEG-4 へ倒す（Discord での再生は H.264 が確実なため）
@@ -123,9 +109,7 @@ export function alertVideoFfmpegArgs(input: {
   ];
 }
 
-// ------------------
-// 警報音つき動画の生成器を作る
-// ------------------
+// 🌦️ 警報音つき動画の生成器を作る
 // ffmpeg の不在は初回失敗で覚え、以降は生成を試みず即座に null を
 // 返す（重大情報のたびに失敗ログと待ち時間を繰り返さないため）
 export function createAlertVideoProvider(
@@ -162,9 +146,7 @@ export function createAlertVideoProvider(
             }),
           );
         } catch (err) {
-          // ------------------
-          // H.264 が使えない環境では MPEG-4 で再試行する。
-          // ------------------
+          // 💡 H.264 が使えない環境では MPEG-4 で再試行する。
           // ffmpeg 自体が無い場合は再試行も失敗し、外側で諦める
           log(
             `警報音つき動画の H.264 生成に失敗しました。MPEG-4 で再試行します: ${describeError(err)}`,
@@ -187,9 +169,7 @@ export function createAlertVideoProvider(
         }
         return {name: 'alert.mp4', data};
       } catch (err) {
-        // ------------------
-        // 生成失敗は通常投稿へのフォールバック。
-        // ------------------
+        // 🚨 生成失敗は通常投稿へのフォールバック。
         // ENOENT（ffmpeg 不在）は以降の試行も止める
         if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
           unavailable = true;

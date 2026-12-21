@@ -1,6 +1,4 @@
-// ==========================================
-// 🌊 津波情報の Embed
-// ==========================================
+// 🌊 🌊 津波情報の Embed
 // 🌊 津波情報の Embed。
 // 📝 出典表記は「｜」区切り・括弧なしの確立書式。
 
@@ -13,13 +11,13 @@ import {tsunamiGradeLabel} from '../../domain/presentation/tsunami.js';
 export const TSUNAMI_FOOTER =
   '出典: 気象庁・P2P地震情報（津波情報）｜ATLAS 編集電文';
 
-// PTWC 経路の出典表記。「気象庁・P2P地震情報」の固定文は
+// 🌋 PTWC 経路の出典表記。「気象庁・P2P地震情報」の固定文は
 // PTWC（太平洋津波警報センター）の速報には誤った帰属になるため、
 // 経路で出し分ける
 export const TSUNAMI_PTWC_FOOTER =
   '出典: PTWC（Pacific Tsunami Warning Center）｜ATLAS 編集電文';
 
-// PTWC 経路の津波イベントかどうか。CAP 原文（cap）を持つか、
+// 🌊 PTWC 経路の津波イベントかどうか。CAP 原文（cap）を持つか、
 // 取り込み経路に ptwc が含まれるかで判定する
 export function isPtwcTsunami(e: TsunamiEvent): boolean {
   if (e.cap) return true;
@@ -27,22 +25,22 @@ export function isPtwcTsunami(e: TsunamiEvent): boolean {
   return Array.isArray(e.sources) && e.sources.includes('ptwc');
 }
 
-// イベントの経路に応じた出典フッター。PTWC 以外は固定文
+// 📄 イベントの経路に応じた出典フッター。PTWC 以外は固定文
 export function tsunamiFooterText(e: TsunamiEvent): string {
   return isPtwcTsunami(e) ? TSUNAMI_PTWC_FOOTER : TSUNAMI_FOOTER;
 }
 
-// CAP の代表 info（先頭の1件）。cap が無ければ null
+// 💡 CAP の代表 info（先頭の1件）。cap が無ければ null
 export function ptwcPrimaryInfo(e: TsunamiEvent) {
   return e.cap?.infos?.[0] ?? null;
 }
 
-// Discord のフィールド値上限（1024文字）に収める
+// 💬 Discord のフィールド値上限（1024文字）に収める
 function truncateFieldValue(text: string): string {
   return text.length > 1024 ? text.slice(0, 1021) + '…' : text;
 }
 
-// PTWC の震源パラメータ行（規模・深さ・震源地名）。cap.quake が
+// 🌋 PTWC の震源パラメータ行（規模・深さ・震源地名）。cap.quake が
 // 無ければ null
 export function ptwcQuakeLine(e: TsunamiEvent): string | null {
   const q = e.cap?.quake;
@@ -59,7 +57,7 @@ export function ptwcQuakeLine(e: TsunamiEvent): string | null {
   return lines.length > 0 ? lines.join('\n') : null;
 }
 
-// PTWC の指示文。CAP-TSU の定型プレースホルダ "N/A" は指示では
+// 🧩 PTWC の指示文。CAP-TSU の定型プレースホルダ "N/A" は指示では
 // ないため表示しない（原文は cap に保持されたまま）
 export function ptwcInstructionText(e: TsunamiEvent): string | null {
   const text = ptwcPrimaryInfo(e)?.instruction;
@@ -104,9 +102,7 @@ export function tsunamiObservationLines(e: TsunamiEvent, limit = 15): string[] {
   });
 }
 
-// ------------------------------------------
-// 🌊 津波 Embed の構築
-// ------------------------------------------
+// 🌊 🌊 津波 Embed の構築
 export function buildTsunamiEmbed(e: TsunamiEvent): EmbedBuilder {
   const ptwc = isPtwcTsunami(e);
   const embed = new EmbedBuilder()
@@ -114,7 +110,7 @@ export function buildTsunamiEmbed(e: TsunamiEvent): EmbedBuilder {
     .setColor(tsunamiColor(e))
     .setFooter({text: tsunamiFooterText(e)})
     .addFields({name: '発表時刻', value: e.time, inline: true});
-  // PTWC 経路: CAP の見出しを説明文に、震源パラメータと本文・
+  // 🌋 PTWC 経路: CAP の見出しを説明文に、震源パラメータと本文・
   // 指示文を原文（英語）のまま載せる。機械翻訳はしない。
   // 見出しが無い速報では本文を説明文に回し、本文の項目は
   // 見出しと本文の両方がある場合だけ出す（重複させない）
@@ -153,7 +149,7 @@ export function buildTsunamiEmbed(e: TsunamiEvent): EmbedBuilder {
     const body = obs.join('\n') + (rest > 0 ? `\nほか${rest}地点` : '');
     embed.addFields({name: '観測値', value: truncateFieldValue(body)});
   }
-  // PTWC の取消報で見出しがある場合は見出しが説明文になるため、
+  // 💡 PTWC の取消報で見出しがある場合は見出しが説明文になるため、
   // 解除文は見出しが無い場合だけに使う
   if (e.cancelled && !(ptwc && info?.headline)) {
     embed.setDescription('津波警報・注意報は解除されました。');

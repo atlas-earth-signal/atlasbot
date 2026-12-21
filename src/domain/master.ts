@@ -1,6 +1,4 @@
-// ==========================================
-// 📦 マスターデータの読み込み
-// ==========================================
+// 📁 📦 マスターデータの読み込み
 import type {AtlasClient} from './atlas/client.js';
 import type {MasterDatasetInfo} from './types.js';
 import {describeError} from '../platform/log.js';
@@ -91,9 +89,7 @@ export function buildStationCoordIndex(
   return map;
 }
 
-// ------------------------------------------
-// 📦 マスターデータの遅延取得とキャッシュ
-// ------------------------------------------
+// ⚡ 📦 マスターデータの遅延取得とキャッシュ
 // 🔄 マスターデータの遅延取得＋メモリキャッシュ。
 // 地図描画で使うデータセット（coastline / tsunami-zones 等）は大きく、
 // 起動時に全て読み込む必要はないため、初回利用時に ATLAS から取得して
@@ -141,9 +137,7 @@ export class MasterCache {
   }
 }
 
-// ------------------------------------------
-// 📦 起動時のマスターデータ読み込み
-// ------------------------------------------
+// 📁 📦 起動時のマスターデータ読み込み
 export async function loadMasterData(
   client: AtlasClient,
   log: (message: string) => void = () => {},

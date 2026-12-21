@@ -1,6 +1,4 @@
-// ==========================================
-// 天気予報くらべの表画像（1280 × 可変高）
-// ==========================================
+// 🌦️ 天気予報くらべの表画像（1280 × 可変高）
 // /forecast の Embed と同じ比較データ（forecast.ts の
 // CapitalForecast）を、レポート形式の図と同じ作法で表の画像に
 // 描く。データ取得は Embed 側と共有で、ここでは二度引かない。
@@ -31,22 +29,20 @@ import {
 } from '../../domain/presentation/forecast.js';
 import {ACCENT, FONT, creditBandRect, wrapText} from './core.js';
 
-// ------------------------------------------
-// 寸法とレイアウト定数
-// ------------------------------------------
+// 🖥️ 寸法とレイアウト定数
 // 幅はレポート形式マップと同じ 1280。高さは節と行の積み上げ
 // から決まる（単一地点では 1000px 以下に収まる。DESIGN.md）
 export const FORECAST_TABLE_W = 1280;
 const MARGIN_X = 32;
 const CONTENT_W = FORECAST_TABLE_W - MARGIN_X * 2;
-// 情報源ラベルの列幅（「気象庁（公式）」が 20px で収まる幅）
+// 🌦️ 情報源ラベルの列幅（「気象庁（公式）」が 20px で収まる幅）
 const LABEL_COL_W = 176;
 const CELL_PAD_X = 14;
-// タイトル行の下端＝最初の節の開始位置
+// 💡 タイトル行の下端＝最初の節の開始位置
 const TABLE_TOP = 84;
 const SECTION_H = 46;
 const SECTION_FONT_PX = 23;
-// 節と節の間隔
+// 🕐 節と節の間隔
 const SECTION_GAP = 14;
 const ROW_PAD_Y = 11;
 const LABEL_FONT_PX = 20;
@@ -56,15 +52,13 @@ const WEATHER_LINE_H = 35;
 const STATS_FONT_PX = 20;
 const STATS_LINE_H = 27;
 const STATS_GAP = 5;
-// 表の下端とクレジット帯の間の余白
+// 💡 表の下端とクレジット帯の間の余白
 const FOOTER_GAP = 10;
 
-// 添付ファイル名（Embed の attachment:// 参照と対にする）
+// 💬 添付ファイル名（Embed の attachment:// 参照と対にする）
 export const FORECAST_TABLE_FILENAME = 'forecast-table.png';
 
-// ------------------------------------------
-// 色（レポート形式マップのパネルと共通の色味）
-// ------------------------------------------
+// 🔌 色（レポート形式マップのパネルと共通の色味）
 export const FORECAST_TABLE_BG = '#0d2138';
 const SECTION_BG = '#1b3a5c';
 const ROW_ALT_BG = 'rgba(255,255,255,0.04)';
@@ -72,45 +66,43 @@ const GRID_LINE = 'rgba(255,255,255,0.22)';
 const TEXT_COLOR = '#ffffff';
 const STATS_COLOR = '#dfe9f5';
 const SUB_COLOR = '#9fb4c8';
-// クレジット帯の下地（core.ts のヘッダー／クレジットパネルと
+// 💡 クレジット帯の下地（core.ts のヘッダー／クレジットパネルと
 // 同じ半透明の濃色）
 const BAND_BG = 'rgba(4,10,16,0.62)';
 
-// ------------------------------------------
-// レイアウト（純粋計算。ctx は文字の実測だけに使う）
-// ------------------------------------------
+// 🖥️ レイアウト（純粋計算。ctx は文字の実測だけに使う）
 export interface ForecastTableCell {
-  // 天気の表示行（セル幅で折り返し済み。取得失敗時は
+  // 🌦️ 天気の表示行（セル幅で折り返し済み。取得失敗時は
   // ["取得できませんでした"] の1行だけ）
   weatherLines: string[];
-  // 気温と降水確率の行（例: "14°/14° / 降水確率 60%"）。
+  // 🚨 気温と降水確率の行（例: "14°/14° / 降水確率 60%"）。
   // 取得失敗時は null
   stats: string | null;
-  // この情報源が取得できなかったか
+  // 📥 この情報源が取得できなかったか
   failed: boolean;
 }
 
 export interface ForecastTableRow {
-  // 情報源の表示名
+  // 🖥️ 情報源の表示名
   label: string;
-  // その日のセル（天気行＋統計行）
+  // 🌦️ その日のセル（天気行＋統計行）
   cell: ForecastTableCell;
-  // 行の上端 Y
+  // 💡 行の上端 Y
   y: number;
-  // 行の高さ
+  // 💡 行の高さ
   h: number;
 }
 
 export interface ForecastTableSection {
-  // 節の見出し（"今日 12/7（月）" など）
+  // 💡 節の見出し（"今日 12/7（月）" など）
   dayLabel: string;
-  // 節の上端 Y
+  // 💡 節の上端 Y
   y: number;
-  // 見出し帯の高さ
+  // 💡 見出し帯の高さ
   headerH: number;
-  // 情報源の行（4行）
+  // 📥 情報源の行（4行）
   rows: ForecastTableRow[];
-  // 節の下端 Y（最後の行の下端）
+  // 💡 節の下端 Y（最後の行の下端）
   bottom: number;
 }
 
@@ -126,7 +118,7 @@ function failedCell(): ForecastTableCell {
   return {weatherLines: ['取得できませんでした'], stats: null, failed: true};
 }
 
-// セル1つの中身の高さ（天気行＋統計行）
+// 🌦️ セル1つの中身の高さ（天気行＋統計行）
 function cellContentH(cell: ForecastTableCell): number {
   const weatherH = cell.weatherLines.length * WEATHER_LINE_H;
   return weatherH + (cell.stats !== null ? STATS_GAP + STATS_LINE_H : 0);
@@ -170,7 +162,7 @@ function modelCell(
 }
 
 /**
- * 表のレイアウトを計算する。タイトル・節見出し・全セルの文字列
+ * 🖥️ 表のレイアウトを計算する。タイトル・節見出し・全セルの文字列
  * と行の配置をここで確定させ、描画側はそれをなぞるだけにする
  * （テストはこの層でセル文字列と寸法を固定する）。
  */
@@ -209,7 +201,7 @@ export function forecastTableLayout(
     });
     y = rowY + SECTION_GAP;
   }
-  // クレジット帯の高さは core のメインクレジット帯と揃える
+  // 💡 クレジット帯の高さは core のメインクレジット帯と揃える
   const bandH = creditBandRect(FORECAST_TABLE_W, 0).h;
   const last = sections[sections.length - 1];
   return {
@@ -221,11 +213,9 @@ export function forecastTableLayout(
   };
 }
 
-// ------------------------------------------
-// 描画
-// ------------------------------------------
+// 🖼️ 描画
 /**
- * 比較予報を表の PNG に描く。失敗時は例外を投げる（呼び出し側の
+ * 🖼️ 比較予報を表の PNG に描く。失敗時は例外を投げる（呼び出し側の
  * コマンドハンドラが Embed のみでの応答へ落とす）。
  */
 export function buildForecastTablePng(fc: CapitalForecast): Buffer {
@@ -239,11 +229,11 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
 
   ctx.fillStyle = FORECAST_TABLE_BG;
   ctx.fillRect(0, 0, layout.width, layout.height);
-  // 左端のアクセント帯（右パネルと同じ作法）
+  // 💡 左端のアクセント帯（右パネルと同じ作法）
   ctx.fillStyle = ACCENT;
   ctx.fillRect(0, 0, 4, layout.height);
 
-  // タイトル
+  // 💡 タイトル
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = TEXT_COLOR;
@@ -251,7 +241,7 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
   ctx.fillText(layout.title, MARGIN_X, 54);
 
   for (const section of layout.sections) {
-    // 節の見出し帯
+    // 💡 節の見出し帯
     ctx.fillStyle = SECTION_BG;
     ctx.fillRect(tableX, section.y, tableW, section.headerH);
     ctx.fillStyle = TEXT_COLOR;
@@ -264,13 +254,13 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
     );
     ctx.textBaseline = 'alphabetic';
 
-    // データ行
+    // 💡 データ行
     section.rows.forEach((row, i) => {
       if (i % 2 === 1) {
         ctx.fillStyle = ROW_ALT_BG;
         ctx.fillRect(tableX, row.y, tableW, row.h);
       }
-      // 情報源ラベル
+      // 📥 情報源ラベル
       ctx.fillStyle = TEXT_COLOR;
       ctx.font = `bold ${LABEL_FONT_PX}px ${FONT}`;
       ctx.textBaseline = 'middle';
@@ -280,7 +270,7 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
         row.y + ROW_PAD_Y + LABEL_LINE_H / 2 + 1,
       );
       ctx.textBaseline = 'alphabetic';
-      // 天気と統計
+      // 🌦️ 天気と統計
       const contentTop = row.y + ROW_PAD_Y;
       ctx.font = `bold ${WEATHER_FONT_PX}px ${FONT}`;
       ctx.fillStyle = row.cell.failed ? SUB_COLOR : TEXT_COLOR;
@@ -305,7 +295,7 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
       }
     });
 
-    // 罫線（節の外周・見出し下・行境界・ラベル列境界）
+    // 💡 罫線（節の外周・見出し下・行境界・ラベル列境界）
     ctx.strokeStyle = GRID_LINE;
     ctx.lineWidth = 1;
     ctx.strokeRect(
@@ -327,7 +317,7 @@ export function buildForecastTablePng(fc: CapitalForecast): Buffer {
     ctx.stroke();
   }
 
-  // クレジット帯（出典と取得時刻。Embed のフッターと同一文面）
+  // 💬 クレジット帯（出典と取得時刻。Embed のフッターと同一文面）
   const band = creditBandRect(layout.width, layout.height);
   ctx.fillStyle = BAND_BG;
   ctx.fillRect(band.x, band.y, band.w, band.h);

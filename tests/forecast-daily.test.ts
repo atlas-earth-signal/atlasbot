@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 天気日報（/subscribe weather forecast-daily＋毎朝7時の定期投稿）のテスト
-// ==========================================
+// 🧪 🧪 天気日報（/subscribe weather forecast-daily＋毎朝7時の定期投稿）のテスト
 // 予報フィクスチャは tests/forecast.test.ts と同じ 2026-12-07 の
 // 実取得応答（tests/fixtures/forecast/）から組み立てる。作り話の
 // 値は使わない。
@@ -35,9 +33,7 @@ import {
 } from '../src/discord/forecast-daily.js';
 import type {ChannelSender, OutgoingMessage} from '../src/discord/notify.js';
 
-// ------------------------------------------
-// 📌 実フィクスチャから比較予報を組み立てる
-// ------------------------------------------
+// 🧪 📌 実フィクスチャから比較予報を組み立てる
 const FIXTURE_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
   '..',
@@ -92,9 +88,7 @@ function emptyForecast(capital: CapitalPoint): CapitalForecast {
   };
 }
 
-// ------------------------------------------
-// 📌 一時ディレクトリつきストア
-// ------------------------------------------
+// 📁 📌 一時ディレクトリつきストア
 function withStore(
   fn: (store: SubscriptionStore, file: string) => Promise<void> | void,
 ): () => Promise<void> {
@@ -111,9 +105,7 @@ function withStore(
   };
 }
 
-// ------------------------------------------
-// 🗄️ ストア: 後方互換と往復
-// ------------------------------------------
+// 💡 🗄️ ストア: 後方互換と往復
 test(
   'ストア: forecastDaily 項目を持たないファイルは天気日報が無効のまま読み込める',
   withStore(async (store, file) => {
@@ -212,9 +204,7 @@ test(
   }),
 );
 
-// ------------------------------------------
-// 📌 /subscribe ハンドラ
-// ------------------------------------------
+// 💡 📌 /subscribe ハンドラ
 interface FakeSpec {
   subcommand: string;
   enabled?: boolean | null;
@@ -417,12 +407,10 @@ test(
   }),
 );
 
-// ------------------------------------------
-// 🕐 スケジューラ
-// ------------------------------------------
+// 💡 🕐 スケジューラ
 // JST 2026/12/08 07:05（投稿時刻を過ぎている）
 const AFTER_SEVEN = new Date('2026-12-07T22:05:00.000Z');
-// JST 2026/12/08 06:59（投稿時刻前）
+// 🕐 JST 2026/12/08 06:59（投稿時刻前）
 const BEFORE_SEVEN = new Date('2026-12-07T21:59:00.000Z');
 
 interface SentRecord {

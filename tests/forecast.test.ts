@@ -1,6 +1,4 @@
-// ==========================================
-// 天気予報くらべ（/forecast）のテスト
-// ==========================================
+// 🧪 天気予報くらべ（/forecast）のテスト
 // フィクスチャは 2026-12-07 に実際に取得した応答そのもの
 // （tests/fixtures/forecast/。気象庁は東京 130000 の 11:00 発表、
 // Open-Meteo は東京の単一地点応答で、ECMWF はローカル IP が
@@ -71,9 +69,7 @@ const OM_GFS = fixture('openmeteo-gfs_seamless.json');
 const OM_JMA = fixture('openmeteo-jma_seamless.json');
 const OM_MULTI = fixture('openmeteo-multi.json');
 
-// ------------------------------------------
-// 気象庁パーサー（実フィクスチャ）
-// ------------------------------------------
+// 🧪 気象庁パーサー（実フィクスチャ）
 test('気象庁パーサー: 東京の今日・明日（天気/降水確率の日最大/気温）を取り出す', () => {
   const parsed = parseJmaForecast(JMA_TOKYO, '東京');
   assert.ok(parsed);
@@ -116,9 +112,7 @@ test('気象庁パーサー: 使えない入力は null', () => {
   assert.equal(parseJmaForecast('x', '東京'), null);
 });
 
-// ------------------------------------------
-// Open-Meteo パーサー（実フィクスチャ）
-// ------------------------------------------
+// 🧪 Open-Meteo パーサー（実フィクスチャ）
 test('Open-Meteo パーサー: ECMWF（単一モデル・接尾辞なしキー）', () => {
   const parsed = parseModelResponse(OM_ECMWF, 'ecmwf_ifs025');
   assert.ok(parsed);
@@ -201,9 +195,7 @@ test('モデル URL: 単一モデル・2日分・JST を指定する', () => {
   assert.ok(url.includes('timezone=Asia%2FTokyo'));
 });
 
-// ------------------------------------------
-// 地点表と検索
-// ------------------------------------------
+// 💡 地点表と検索
 test('地点表: 47件で、札幌の官署は石狩 016000', () => {
   assert.equal(FORECAST_CAPITALS.length, 47);
   assert.equal(findCapital('札幌')?.office, '016000');
@@ -226,9 +218,7 @@ test('地点検索: 空入力は先頭25件、部分一致は都市名と地方�
   assert.ok(searchCapitals('九州').every(c => c.region === '九州'));
 });
 
-// ------------------------------------------
-// 取得サービス（フェイク fetch で境界を差し替える）
-// ------------------------------------------
+// 📥 取得サービス（フェイク fetch で境界を差し替える）
 function routerFetch(fail: (url: string) => boolean = () => false): {
   fetchFn: ForecastFetchFn;
   calls: string[];
@@ -293,9 +283,7 @@ test('取得サービス: 全源失敗でも例外にならず全て null で返
   assert.deepEqual(fc.dates, [null, null]);
 });
 
-// ------------------------------------------
-// Embed 構築
-// ------------------------------------------
+// 💬 Embed 構築
 const FETCHED_AT = Date.UTC(2026, 11, 7, 4, 52, 0); // JST 2026/12/07 13:52
 
 function fixtureForecast(over: Partial<CapitalForecast> = {}): CapitalForecast {
@@ -375,9 +363,7 @@ test('Embed 部品: 気温と降水確率のラベル', () => {
   assert.equal(dayFieldName(1, null), '明日');
 });
 
-// ------------------------------------------
-// コマンド定義とハンドラ
-// ------------------------------------------
+// 💡 コマンド定義とハンドラ
 test('定義: /forecast は location（任意・オートコンプリート）を持ち、権限指定は無い', () => {
   const json = commandDefinitions.map(c => c.toJSON());
   const cmd = json.find(c => c.name === 'forecast') as
@@ -480,7 +466,7 @@ function forecastCtx(
   };
 }
 
-// 購読ストアの最小スタブ（get だけを持つ）。天気日報の設定地点を
+// 🧪 購読ストアの最小スタブ（get だけを持つ）。天気日報の設定地点を
 // 返したいテストで使う
 function storeStub(sub: {forecastDaily?: {location: string}} | undefined) {
   return {get: () => sub} as unknown as CommandContext['store'];
@@ -515,7 +501,7 @@ test('ハンドラ: 地点省略時は天気日報の設定地点を日報形式
   assert.equal(edits.length, 1);
   const json = edits[0].embeds?.[0].toJSON();
   assert.equal(json?.title, '天気日報（大阪）');
-  // 注記は付けない（説明文は1行のまま）
+  // 💡 注記は付けない（説明文は1行のまま）
   assert.equal(json?.description, FORECAST_EMBED_DESCRIPTION);
   assert.ok(osaka);
 });
@@ -590,9 +576,7 @@ test('ハンドラ: 全源が取れなければ Embed でなく失敗文を返�
   assert.ok(edits[0].content?.includes('予報を取得できませんでした'));
 });
 
-// ------------------------------------------
-// 表画像（レイアウトと PNG）
-// ------------------------------------------
+// 🖼️ 表画像（レイアウトと PNG）
 function layoutCtx() {
   return createCanvas(FORECAST_TABLE_W, 8).getContext('2d');
 }
@@ -641,7 +625,7 @@ test('表画像レイアウト: 今日・明日の節に4源が縦積みされ�
       {weather: ['雨'], stats: '11°/20° / 降水確率 ―', failed: false},
     ],
   ]);
-  // 節は見出し帯の下から行が重ならずに積まれ、節同士も重ならず、
+  // 💡 節は見出し帯の下から行が重ならずに積まれ、節同士も重ならず、
   // 全体の高さ（単一地点の上限 1000px）に収まる
   for (const section of layout.sections) {
     assert.equal(section.rows[0].y, section.y + section.headerH);
@@ -698,9 +682,7 @@ test('表画像 PNG: 署名と寸法がレイアウトと一致し、中身の�
   assert.equal(layout.height, 946);
 });
 
-// ------------------------------------------
-// ハンドラと表画像の接続（添付とフェイルソフト）
-// ------------------------------------------
+// 🖼️ ハンドラと表画像の接続（添付とフェイルソフト）
 test('ハンドラ: /forecast は表画像を添付し、Embed がそれを参照する', async () => {
   const {interaction, edits} = fakeForecastInteraction('東京');
   await handleInteraction(
@@ -738,9 +720,7 @@ test('ハンドラ: 表画像の生成が失敗しても Embed のみで応答�
   assert.ok(logs[0].includes('表画像の生成に失敗しました'));
 });
 
-// ------------------------------------------
-// ハブ（ATLAS forecast-compare）優先取得とフォールバック
-// ------------------------------------------
+// 📥 ハブ（ATLAS forecast-compare）優先取得とフォールバック
 // スナップショットのフィクスチャは、ハブの配信形（version 1）
 // を 2026-12-07 の実取得フィクスチャから組み立てる。東京の値は
 // 気象庁・Open-Meteo の実応答を既存パーサーで解釈したものだけ
@@ -841,7 +821,7 @@ test('ハブ解釈: 実形スナップショットを取り込み、東京が直
   assert.equal(forecastSnapshotAnyReady(snap), true);
   const fc = capitalForecastFromHubSnapshot(snap, TOKYO);
   assert.ok(fc);
-  // 直接取得の形（fixtureForecast）と完全に一致する。取得時刻も
+  // 🧪 直接取得の形（fixtureForecast）と完全に一致する。取得時刻も
   // ハブの fetchedAt（= FETCHED_AT）である
   assert.deepEqual(fc, fixtureForecast());
 });
@@ -914,7 +894,7 @@ test('取得サービス（ハブ優先）: ハブの値を使い、取得時刻
   assert.equal(calls.length, 0);
   assert.deepEqual(fc, fixtureForecast());
   assert.equal(fc.fetchedAt, FETCHED_AT);
-  // 別地点も同じスナップショットから引く（再取得しない）。
+  // 📥 別地点も同じスナップショットから引く（再取得しない）。
   // 未取得の地点は全源 null のまま返り、直接取得へは倒れない
   const osaka = findCapital('大阪') as CapitalPoint;
   const fcOsaka = await svc.getForecast(osaka);
@@ -985,7 +965,7 @@ test('取得サービス（ハブ優先）: 一部の源だけ用意できたス
   );
 });
 
-// フォールバック先（直接取得）が動くことの共通確認。
+// 💬 フォールバック先（直接取得）が動くことの共通確認。
 // now はハブの取得時刻とずらしてあり、直接取得の fetchedAt
 // （Bot の取得時刻）になることをあわせて固定する
 async function assertDirectFallback(
@@ -1009,7 +989,7 @@ test('フォールバック: ハブへ届かない場合は直接取得する', 
 });
 
 test('フォールバック: ハブが 503（master_unavailable）を返した場合は直接取得する', async () => {
-  // AtlasClient.getMaster は HTTP エラーを例外にする。その形を再現する
+  // 🔌 AtlasClient.getMaster は HTTP エラーを例外にする。その形を再現する
   await assertDirectFallback(async () => {
     throw new Error('ATLAS /v1/master/forecast-compare が 503 を返しました');
   });

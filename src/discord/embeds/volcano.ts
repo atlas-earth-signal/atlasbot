@@ -1,6 +1,4 @@
-// ==========================================
-// 🌋 火山系の Embed
-// ==========================================
+// 🌋 🌋 火山系の Embed
 // 🌋 火山系（噴火速報 / 噴火警報・予報 / 降灰予報 / 解説情報 / 観測報）
 // の Embed。payload に位置情報は無いため地図は付けない（DESIGN.md）。
 
@@ -92,9 +90,7 @@ export function reformatVolcanoText(text: string): string {
   return replaced ? out.join('\n') : text;
 }
 
-// ------------------------------------------
-// 🌋 火山 Embed の構築
-// ------------------------------------------
+// 🌋 🌋 火山 Embed の構築
 export function buildVolcanoEmbed(e: VolcanoEvent): EmbedBuilder {
   const volcano = knownDisplayName(e.volcanoName);
   const category = knownDisplayName(e.category) ?? '火山情報';

@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 AtlasClient（REST / SSE）のテスト
-// ==========================================
+// 🧪 🧪 AtlasClient（REST / SSE）のテスト
 // 📌 fetchFn 注入で HTTP 境界を差し替え、実ネットワークには出ない。
 import assert from 'node:assert/strict';
 import test from 'node:test';

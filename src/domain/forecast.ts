@@ -1,6 +1,4 @@
-// ==========================================
-// 天気予報くらべのデータ層
-// ==========================================
+// 🌦️ 天気予報くらべのデータ層
 // 気象庁の公式予報（府県天気予報）と、Open-Meteo 経由の数値予報
 // モデル3つ（ECMWF IFS / GFS / 気象庁 MSM・GSM）を突き合わせる
 // ための取得・解釈を担う。「天気予報くらべ」
@@ -29,9 +27,7 @@
 //   ため、解釈は接尾辞付きを優先し接尾辞なしへフォールバック
 //   する。気象庁モデルは降水確率を返さない（null のまま）。
 
-// ------------------------------------------
-// 地点表（47県庁所在地と気象庁の官署コード）
-// ------------------------------------------
+// 🌦️ 地点表（47県庁所在地と気象庁の官署コード）
 export interface CapitalPoint {
   region: string;
   city: string;
@@ -102,12 +98,12 @@ export const FORECAST_CAPITALS: CapitalPoint[] = [
   {region: '沖縄', city: '那覇', lat: 26.21, lon: 127.68, office: '471000'},
 ];
 
-// 地点名（県庁所在地名）から地点を引く。無ければ null
+// 💡 地点名（県庁所在地名）から地点を引く。無ければ null
 export function findCapital(city: string): CapitalPoint | null {
   return FORECAST_CAPITALS.find(c => c.city === city) ?? null;
 }
 
-// オートコンプリート用: 入力文字列を都市名か地方名に含む地点を
+// 💡 オートコンプリート用: 入力文字列を都市名か地方名に含む地点を
 // 先頭から最大 limit 件返す（空入力では先頭から返す）
 export function searchCapitals(query: string, limit = 25): CapitalPoint[] {
   const q = query.trim();
@@ -117,9 +113,7 @@ export function searchCapitals(query: string, limit = 25): CapitalPoint[] {
   return hits.slice(0, limit);
 }
 
-// ------------------------------------------
-// 情報源と結果の形（添字 0 = 今日、1 = 明日）
-// ------------------------------------------
+// 📥 情報源と結果の形（添字 0 = 今日、1 = 明日）
 export const FORECAST_MODEL_IDS = [
   'ecmwf_ifs025',
   'gfs_seamless',
@@ -148,19 +142,17 @@ export type DayPair<T> = [T, T];
 
 export interface CapitalForecast {
   capital: CapitalPoint;
-  // 対象日（"YYYY-MM-DD"）。気象庁を優先し、無ければモデル側の日付
+  // 🌦️ 対象日（"YYYY-MM-DD"）。気象庁を優先し、無ければモデル側の日付
   dates: [string | null, string | null];
-  // 取得完了時刻（epoch ミリ秒）
+  // 🕐 取得完了時刻（epoch ミリ秒）
   fetchedAt: number;
-  // 気象庁の発表時刻（ISO）。取得できなければ null
+  // 🌦️ 気象庁の発表時刻（ISO）。取得できなければ null
   jmaReportDatetime: string | null;
   jma: DayPair<JmaForecastDay> | null;
   models: Record<ForecastModelId, DayPair<ModelForecastDay> | null>;
 }
 
-// ------------------------------------------
-// ハブ（ATLAS）配信スナップショットの形と解釈
-// ------------------------------------------
+// 📡 ハブ（ATLAS）配信スナップショットの形と解釈
 // GET /v1/master/forecast-compare（version 1）。ハブが地点表の
 // 順に47地点を持ち、地点ごとに CapitalForecast と同じ形の値を
 // 運ぶ。消費側は形を厳密に検証し、少しでも契約から外れたら
@@ -212,7 +204,7 @@ function isStrOrNull(v: unknown): v is string | null {
   return v === null || typeof v === 'string';
 }
 
-// 日の値の検証。契約どおりなら複製を返し、外れたら undefined
+// ✅ 日の値の検証。契約どおりなら複製を返し、外れたら undefined
 function validJmaDay(v: unknown): JmaForecastDay | undefined {
   if (!isRecord(v)) return undefined;
   if (
@@ -238,7 +230,7 @@ function validModelDay(v: unknown): ModelForecastDay | undefined {
   return {code: v.code, tMin: v.tMin, tMax: v.tMax, popMax: v.popMax};
 }
 
-// DayPair の検証。null（源が未取得）はそのまま受け、形が
+// ✅ DayPair の検証。null（源が未取得）はそのまま受け、形が
 // 崩れたら undefined を返す
 function validDayPair<T>(
   v: unknown,
@@ -252,7 +244,7 @@ function validDayPair<T>(
   return [a, b];
 }
 
-// ハブのスナップショットを検証して取り込む。契約から外れた
+// ✅ ハブのスナップショットを検証して取り込む。契約から外れた
 // 入力は null（呼び出し側は直接取得へフォールバックする）
 export function parseForecastCompareSnapshot(
   json: unknown,
@@ -347,7 +339,7 @@ export function parseForecastCompareSnapshot(
   };
 }
 
-// どれか1源でもハブ側で取得済みか。全源が未用意のスナップ
+// ✅ どれか1源でもハブ側で取得済みか。全源が未用意のスナップ
 // ショットは使わず、直接取得へ倒す判定に使う
 export function forecastSnapshotAnyReady(
   snapshot: ForecastCompareSnapshot,
@@ -355,7 +347,7 @@ export function forecastSnapshotAnyReady(
   return FORECAST_HUB_SOURCE_IDS.some(id => snapshot.sources[id].ready);
 }
 
-// スナップショットの1地点を CapitalForecast へ写す。地点表の
+// 🗺️ スナップショットの1地点を CapitalForecast へ写す。地点表の
 // 項目（地域・座標・官署）が Bot 側の地点と一致しない場合は
 // null（契約ずれとして直接取得へ倒す）。取得時刻は地点の値の
 // うち最新のハブ取得時刻を使い、地点に無ければスナップ
@@ -398,7 +390,7 @@ export function capitalForecastFromHubSnapshot(
   };
 }
 
-// WMO 天気コードから日本語の短い天気名への対応（
+// 🌦️ WMO 天気コードから日本語の短い天気名への対応（
 // WMO_WEATHER と同一）。表に無いコードは呼び出し側で「―」にする
 export const WMO_WEATHER: Record<number, string> = {
   0: '快晴',
@@ -436,9 +428,7 @@ export const JMA_FORECAST_URL = (office: string): string =>
 
 export const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
 
-// ------------------------------------------
-// 気象庁公式予報の解釈
-// ------------------------------------------
+// 🌦️ 気象庁公式予報の解釈
 function numOrNull(v: unknown): number | null {
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
   if (typeof v === 'string' && v.trim() !== '') {
@@ -469,7 +459,7 @@ export interface ParsedJma {
   reportDatetime: string | null;
 }
 
-// 官署ファイル1件を県庁所在地の2日分へ解釈する。最上位は配列で
+// 📁 官署ファイル1件を県庁所在地の2日分へ解釈する。最上位は配列で
 // [0] が短期予報（[1] は週間予報）。素のオブジェクトも受ける。
 // 使える時系列が無ければ null
 export function parseJmaForecast(
@@ -491,7 +481,7 @@ export function parseJmaForecast(
     weatherDefines[1]?.slice(0, 10) ?? '',
   ];
 
-  // 降水確率は6時間スロット: 日単位の値はその日の最大
+  // 🕐 降水確率は6時間スロット: 日単位の値はその日の最大
   const popByDate = new Map<string, number>();
   const popSeries = series[1];
   const popDefines = strArray(popSeries?.timeDefines);
@@ -506,7 +496,7 @@ export function parseJmaForecast(
     });
   }
 
-  // 気温は時刻と対になる: 00:00 = その日の最低、09:00 = 最高。
+  // 🕐 気温は時刻と対になる: 00:00 = その日の最低、09:00 = 最高。
   // 県庁所在地名に一致する地点だけから取る
   const tempByDate = new Map<
     string,
@@ -548,9 +538,7 @@ export function parseJmaForecast(
   };
 }
 
-// ------------------------------------------
-// Open-Meteo の解釈
-// ------------------------------------------
+// 💡 Open-Meteo の解釈
 export function buildModelUrl(
   point: CapitalPoint,
   model: ForecastModelId,
@@ -572,7 +560,7 @@ export interface ParsedModel {
   dates: [string, string];
 }
 
-// 1モデル・1地点の応答を解釈する。応答は素のオブジェクト（単一
+// 💡 1モデル・1地点の応答を解釈する。応答は素のオブジェクト（単一
 // 地点）か1要素の配列。キーは接尾辞付きを優先し、無ければ接尾辞
 // なしを読む（単一モデル指定では接尾辞なしで返る）
 export function parseModelResponse(
@@ -611,20 +599,18 @@ export function parseModelResponse(
   };
 }
 
-// ------------------------------------------
-// 取得（情報源ごとに独立、失敗しても投げない）とキャッシュ
-// ------------------------------------------
+// 🚨 取得（情報源ごとに独立、失敗しても投げない）とキャッシュ
 export const FORECAST_CACHE_TTL_MS = 30 * 60_000;
 const FETCH_TIMEOUT_MS = 15_000;
 
 export type ForecastFetchFn = (url: string) => Promise<unknown>;
 
-// ハブのスナップショット取得（注入点）。実体は ATLAS クライ
+// 🔐 ハブのスナップショット取得（注入点）。実体は ATLAS クライ
 // アントの getMaster("forecast-compare") で、ベース URL・
 // トークン・HTTP エラーの扱いは既存のマスター取得と同じ
 export type ForecastHubFetchFn = () => Promise<unknown>;
 
-// 既定の取得: HTTP 200 以外は失敗として扱い、タイムアウトを付ける
+// 🔌 既定の取得: HTTP 200 以外は失敗として扱い、タイムアウトを付ける
 export const defaultForecastFetch: ForecastFetchFn = async url => {
   const res = await fetch(url, {signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)});
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
@@ -638,7 +624,7 @@ export class ForecastService {
   private readonly nowFn: () => number;
   private readonly cache = new Map<string, CapitalForecast>();
   private readonly inflight = new Map<string, Promise<CapitalForecast>>();
-  // ハブのスナップショットは全地点分を1回で運ぶため、地点
+  // 🕐 ハブのスナップショットは全地点分を1回で運ぶため、地点
   // ごとの取得とは別に、受け取った時刻基準で TTL を持つ
   private hubCache: {
     receivedAt: number;
@@ -660,14 +646,14 @@ export class ForecastService {
     this.nowFn = opts.now ?? (() => Date.now());
   }
 
-  // ハブ取得の注入（プロセス共有サービスへ起動時に配線する）
+  // 🚀 ハブ取得の注入（プロセス共有サービスへ起動時に配線する）
   setHubFetchFn(fn: ForecastHubFetchFn | null): void {
     this.hubFetchFn = fn;
     this.hubCache = null;
     this.hubInflight = null;
   }
 
-  // 地点の比較予報を返す。TTL 内はキャッシュを返し、同時実行は
+  // 🚨 地点の比較予報を返す。TTL 内はキャッシュを返し、同時実行は
   // 1回の取得へまとめる。個々の情報源の失敗は null として表し、
   // この関数自体は失敗しない
   async getForecast(capital: CapitalPoint): Promise<CapitalForecast> {
@@ -677,10 +663,9 @@ export class ForecastService {
     if (pending) return pending;
     const job = this.fetchAll(capital)
       .then(result => {
-        /* ------------------
-           全情報源が失敗した結果はキャッシュしない。一時的な
+        /* 🚨 全情報源が失敗した結果はキャッシュしない。一時的な
            障害で30分間「取得できません」へ固定されるためである。
-           ------------------ */
+         */
         const anySource =
           result.jma !== null ||
           Object.values(result.models).some(m => m !== null);
@@ -694,7 +679,7 @@ export class ForecastService {
     return job;
   }
 
-  // ハブ優先の取得。ハブのスナップショットが使えればそれを
+  // ⚠️ ハブ優先の取得。ハブのスナップショットが使えればそれを
   // 写して返し、届かない・壊れている・全源未用意・地点が
   // 契約と合わない場合は直接取得へそのまま倒す。
   // 一部の源だけ用意できたスナップショットは、欠けた源を
@@ -713,7 +698,7 @@ export class ForecastService {
     return capitalForecastFromHubSnapshot(snapshot, capital);
   }
 
-  // ハブのスナップショット取得。失敗・不正な形・全源未用意
+  // 🚨 ハブのスナップショット取得。失敗・不正な形・全源未用意
   // は null とし、失敗はキャッシュしない（次回に再試行する）
   private async getHubSnapshot(): Promise<ForecastCompareSnapshot | null> {
     if (!this.hubFetchFn) return null;
@@ -760,7 +745,7 @@ export class ForecastService {
             result.dates = [parsed.dates[0] || null, parsed.dates[1] || null];
           }
         } catch {
-          // この源は null のまま（呼び出し側が利用不可として表示する）
+          // 🖥️ この源は null のまま（呼び出し側が利用不可として表示する）
         }
       })(),
       ...FORECAST_MODEL_IDS.map(model => async () => {
@@ -776,7 +761,7 @@ export class ForecastService {
             }
           }
         } catch {
-          // この源は null のまま
+          // 💡 この源は null のまま
         }
       }).map(fn => fn()),
     ];
@@ -786,10 +771,10 @@ export class ForecastService {
   }
 }
 
-// プロセス共有の既定サービス（コマンドハンドラが使う）
+// ⚙️ プロセス共有の既定サービス（コマンドハンドラが使う）
 export const forecastService = new ForecastService();
 
-// プロセス共有サービスへハブ取得を配線する（起動時に ATLAS
+// 🚀 プロセス共有サービスへハブ取得を配線する（起動時に ATLAS
 // クライアントの getMaster を渡す。index.ts が担当）
 export function setForecastHubFetchFn(fn: ForecastHubFetchFn | null): void {
   forecastService.setHubFetchFn(fn);

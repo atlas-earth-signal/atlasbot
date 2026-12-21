@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 設定読み込み（プロファイル・配信ゲート・検証）のテスト
-// ==========================================
+// 🧪 🧪 設定読み込み（プロファイル・配信ゲート・検証）のテスト
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {loadConfig} from '../src/config/config.js';

@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 潮位観測情報のテスト
-// ==========================================
+// 🧪 🧪 潮位観測情報のテスト
 // 📌 潮位観測情報: 観測点ごとの最新値型（参照データ）で、
 // 基準潮位との位置づけ（standardState）の遷移だけを通す
 // トラッカー、状態を中心にした Embed、観測点マーカー＋
@@ -104,9 +102,7 @@ const NOTIFY_PUBLISH = {type: 'notify', change: 'publish'} as const;
 const NOTIFY_CHANGE = {type: 'notify', change: 'change'} as const;
 const SKIP = {type: 'skip'} as const;
 
-// ------------------------------------------
-// 🌊 基準段階
-// ------------------------------------------
+// 💡 🌊 基準段階
 test('tideStandardRank: 位置づけの順序は特別警報級 > 警報級 > 基準未満・基準なし', () => {
   assert.equal(tideStandardRank('above-level5'), 2);
   assert.equal(tideStandardRank('above-level4'), 1);
@@ -114,9 +110,7 @@ test('tideStandardRank: 位置づけの順序は特別警報級 > 警報級 > �
   assert.equal(tideStandardRank('unknown'), 0);
 });
 
-// ------------------------------------------
-// 🌊 トラッカー（standardState の遷移だけが節目）
-// ------------------------------------------
+// 💡 🌊 トラッカー（standardState の遷移だけが節目）
 test('トラッカー tide: 基準未満のままの更新（通常の満干潮）は通知しない', () => {
   const s = new EventStateTracker();
   assert.deepEqual(s.applyTide(tide(), false), SKIP);
@@ -190,9 +184,7 @@ test('トラッカー tide: 再生分は状態だけを構築し、継続中の�
   assert.equal(s.activeCounts.tide, 1);
 });
 
-// ------------------------------------------
-// 🌊 Embed
-// ------------------------------------------
+// 💬 🌊 Embed
 test('潮位 Embed: 警報級の超過は観測点・状態・潮位・偏差・基準潮位を出す', () => {
   const embed = buildTideEmbed(above4(), 'publish').toJSON();
   assert.equal(embed.title, '潮位観測情報 函館（警報級の基準を超過）');
@@ -264,9 +256,7 @@ test('潮位 Embed の部品: 状態名・色・符号つき偏差・基準行',
   );
 });
 
-// ------------------------------------------
-// 🌊 地図（観測点マーカー＋基準潮位ゲージ）
-// ------------------------------------------
+// 🗺️ 🌊 地図（観測点マーカー＋基準潮位ゲージ）
 test('潮位ゲージ: 基準潮位が階段になり、現在値がスケールへ入る', () => {
   const spec = tideGaugeSpec(above4());
   assert.ok(spec);
@@ -342,9 +332,7 @@ test('MapService: 潮位イベントに tide-map.png を付ける', async () => 
   assert.ok(att && att.data.length > 0);
 });
 
-// ------------------------------------------
-// 🌊 Notifier 経由の配送（既定 OFF）
-// ------------------------------------------
+// ⚙️ 🌊 Notifier 経由の配送（既定 OFF）
 function makeNotifier(): {
   notifier: Notifier;
   sent: {channelId: string}[];
@@ -353,7 +341,7 @@ function makeNotifier(): {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-tide-'));
   const store = new SubscriptionStore(join(dir, 'subscriptions.json'));
   store.load();
-  // c1: 未設定（潮位観測情報は既定 OFF） / c2: 潮位観測情報を有効化
+  // ⚙️ c1: 未設定（潮位観測情報は既定 OFF） / c2: 潮位観測情報を有効化
   store.upsert({guildId: 'g', channelId: 'c1'});
   store.upsert({guildId: 'g', channelId: 'c2', notifyKinds: {tide: true}});
   const sent: {channelId: string}[] = [];
@@ -382,24 +370,24 @@ test('Notifier: 潮位は既定 OFF に届かず、有効化したチャンネ�
       seq += 1;
       return {...e, updatedAt: `2026-12-02T00:0${seq}:00.000Z`};
     };
-    // 基準未満の日常更新は届かない
+    // 💡 基準未満の日常更新は届かない
     await notifier.handleEvent(next(tide()), {replay: false});
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 0);
-    // 警報級への超過が届く（既定 OFF の c1 には届かない）
+    // 🌦️ 警報級への超過が届く（既定 OFF の c1 には届かない）
     await notifier.handleEvent(next(above4()), {replay: false});
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 1);
-    // 同段階の更新は増えない
+    // 💡 同段階の更新は増えない
     await notifier.handleEvent(next(above4({levelCm: 160})), {replay: false});
     assert.equal(to('c2'), 1);
-    // 特別警報級への格上げが届く
+    // 🌦️ 特別警報級への格上げが届く
     await notifier.handleEvent(next(above5()), {replay: false});
     assert.equal(to('c2'), 2);
-    // 回復が届く
+    // 💡 回復が届く
     await notifier.handleEvent(next(tide()), {replay: false});
     assert.equal(to('c2'), 3);
-    // 再生分は届かない
+    // 💡 再生分は届かない
     await notifier.handleEvent(next(above4()), {replay: true});
     assert.equal(to('c2'), 3);
   } finally {

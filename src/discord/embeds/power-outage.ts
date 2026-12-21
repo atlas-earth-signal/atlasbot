@@ -1,6 +1,4 @@
-// ==========================================
-// 🔌 停電情報の Embed
-// ==========================================
+// 💬 🔌 停電情報の Embed
 // 🔌 一般送配電事業者の公開ページ由来の停電情報（事業者×都道府県
 // が1件）。通知要否は transition で調停側（notify.ts）が決め、
 // ここは表示だけを担う。出典は事業者の公開ページであり気象庁では
@@ -34,9 +32,7 @@ export function powerOutageMunicipalityLines(
     .map(m => (m.householdsLabel ? `${m.name}: ${m.householdsLabel}` : m.name));
 }
 
-// ------------------
-// 停電 Embed の構築
-// ------------------
+// 💬 停電 Embed の構築
 // diff は前回投稿との市区町村別差分（新たに / 増加 / 継続 / 復旧）。
 // 渡された場合だけバッジつきで表示し、渡されなければ従来表示になる
 export function buildPowerOutageEmbed(
@@ -56,9 +52,7 @@ export function buildPowerOutageEmbed(
   if (pref) embed.addFields({name: '都道府県', value: pref, inline: true});
   if (recovered) {
     embed.setDescription('県内の停電は復旧しました。');
-    // ------------------
-    // 復旧した市区町村もバッジで示す。
-    // ------------------
+    // 💡 復旧した市区町村もバッジで示す。
     if (diff && diff.length > 0) {
       const lines = powerOutageDiffLines(diff, POWER_OUTAGE_MUNICIPALITY_LIMIT);
       const rest = diff.length - lines.length;
@@ -80,9 +74,7 @@ export function buildPowerOutageEmbed(
       });
     }
     if (diff && diff.length > 0) {
-      // ------------------
-      // バッジつき一覧（復旧分も末尾に含む）。
-      // ------------------
+      // 📋 バッジつき一覧（復旧分も末尾に含む）。
       const lines = powerOutageDiffLines(diff, POWER_OUTAGE_MUNICIPALITY_LIMIT);
       const rest = diff.length - lines.length;
       const body = lines.join('\n') + (rest > 0 ? `\nほか${rest}市区町村` : '');

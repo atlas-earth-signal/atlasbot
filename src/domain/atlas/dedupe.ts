@@ -1,6 +1,4 @@
-// ==========================================
-// 📌 イベントの重複排除
-// ==========================================
+// 📌 📌 イベントの重複排除
 // 📌 ATLAS は SSE 再接続時に保持イベントを全て再生し、切断時は REST の
 // since= 補完でも同じイベントが届くため、同一内容の再配信を抑える
 // 必要がある。判定単位は (同一性, updatedAt): 同じイベントでも
@@ -60,12 +58,11 @@ export class DedupeTracker {
   mark(event: AtlasEventBase): void {
     const identity = eventIdentity(event);
     const prev = this.seen.get(identity);
-    /* ------------------
-       古い版の再生で記録を巻き戻さない（巻き戻すと中間の版が
+    /* 💡 古い版の再生で記録を巻き戻さない（巻き戻すと中間の版が
        未見に戻って再投稿される）。あわせて挿入順を新しくし、
        活発に更新される系列が古い記録として間引かれないように
        する。
-       ------------------ */
+     */
     const next =
       prev !== undefined && prev > event.updatedAt ? prev : event.updatedAt;
     this.seen.delete(identity);
@@ -114,7 +111,7 @@ export class DedupeTracker {
       }
       this.trim();
     } catch {
-      // 初回起動 (ファイル無し) や破損時は空から始める
+      // 📁 初回起動 (ファイル無し) や破損時は空から始める
     }
   }
 
@@ -151,9 +148,7 @@ export class DedupeTracker {
       renameSync(tmp, this.filePath);
     } catch (err) {
       /*
-       * ------------------
-       * 保存失敗時は未保存のまま残し、次回に再試行する
-       * ------------------
+       * 🚨 保存失敗時は未保存のまま残し、次回に再試行する
        */
       this.dirty = true;
       this.log(`重複排除の状態保存に失敗しました: ${describeError(err)}`);

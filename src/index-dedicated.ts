@@ -1,6 +1,4 @@
-// ==========================================
-// 🔒 ATLAS エントリポイント（dedicated プロファイル）
-// ==========================================
+// 📁 🔒 ATLAS エントリポイント（dedicated プロファイル）
 // 📌 専用ギルド固定の日本語プロファイル。ja と同一コードベース
 // （src/discord/ja-profile.ts）で、差分は env だけ:
 // ATLASBOT_PROFILE=dedicated と ATLASBOT_GUILD_ID（対象ギルド、必須）を

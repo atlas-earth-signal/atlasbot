@@ -1,6 +1,4 @@
-// ==========================================
-// 🗾 レポート形式マップ描画エンジン: Web メルカトル射影と画角計画
-// ==========================================
+// 🖼️ 🗾 レポート形式マップ描画エンジン: Web メルカトル射影と画角計画
 // 📌 公開名は src/render/maps/core.ts のバレルが再 export する。
 import {
   MAP_X,
@@ -23,9 +21,7 @@ import {
 import {type MapPoint} from './panel.js';
 import {type MapRegion} from './assemble.js';
 
-// ------------------------------------------
-// 🌐 Web メルカトルの射影
-// ------------------------------------------
+// 💡 🌐 Web メルカトルの射影
 export function lonToWorldX(lon: number, zoom: number): number {
   return ((lon + 180) / 360) * TILE_SIZE * 2 ** zoom;
 }
@@ -62,9 +58,7 @@ export function isValidCoord(lat: unknown, lon: unknown): boolean {
   );
 }
 
-// ------------------------------------------
-// 📍 表示範囲とズームの決定
-// ------------------------------------------
+// 🖥️ 📍 表示範囲とズームの決定
 export interface MapView {
   // 📌 ズームレベル
   zoom: number;
@@ -258,9 +252,7 @@ export function planMainView<T extends {lat: number; lon: number}>(
   }
 }
 
-// ------------------------------------------
-// 📍 遠方地域の振り分け
-// ------------------------------------------
+// 💡 📍 遠方地域の振り分け
 const SW_LAT_MAX = 31.5;
 const SW_LON_MAX = 132.0;
 const OG_LAT_MAX = 33.5;

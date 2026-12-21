@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 /subscribe の種別サブコマンド化のテスト
-// ==========================================
+// 🧪 🧪 /subscribe の種別サブコマンド化のテスト
 import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -21,9 +19,7 @@ import {
 import {kindEnabled, SubscriptionStore} from '../src/domain/store.js';
 import {NOTIFY_KINDS} from '../src/domain/store.js';
 
-// ------------------------------------------
-// 📌 定義構造のテスト
-// ------------------------------------------
+// 🧪 📌 定義構造のテスト
 interface OptionJson {
   name: string;
   type: number;
@@ -110,9 +106,7 @@ test('/subscribe 定義: 種別サブコマンドは enabled（boolean）を持�
   assert.deepEqual(list?.options ?? [], []);
 });
 
-// ------------------------------------------
-// 📌 ハンドラのテスト
-// ------------------------------------------
+// 🧪 📌 ハンドラのテスト
 interface FakeSpec {
   commandName?: string;
   group?: string | null;
@@ -387,9 +381,7 @@ test(
   }),
 );
 
-// ------------------------------------------
-// 📌 日本語化＋ephemeral 化のテスト（2026-12-03）
-// ------------------------------------------
+// 🧪 📌 日本語化＋ephemeral 化のテスト（2026-12-03）
 // 📝 日本語（ひらがな・カタカナ・漢字）の検出。設定コマンドの
 // 説明文・選択肢名・グループラベルは日本語であること、識別子
 // （コマンド名・グループ名・サブコマンド名・オプション名）だけが

@@ -1,6 +1,4 @@
-// ==========================================
-// 🗺️ 地域別オリジナル詳細地図
-// ==========================================
+// 🗺️ 🗺️ 地域別オリジナル詳細地図
 // 📌 世界地図（ドットマトリクス様式）の姉妹編。国外地震の震源
 // 周辺を「かなり詳細に」示すため、世界を12地域に分け、各地域を
 // 同じ様式のまま高精細に描く。
@@ -17,9 +15,7 @@ import {
 } from './world-map.js';
 import {drawTrenchLines} from './trenches.js';
 
-// ------------------------------------------
-// 🗂️ 地域定義
-// ------------------------------------------
+// 💡 🗂️ 地域定義
 export interface RegionDef {
   id: string;
   nameJa: string;
@@ -171,9 +167,7 @@ export function regionById(id: string): RegionDef | null {
   return WORLD_REGIONS.find(r => r.id === id) ?? null;
 }
 
-// ------------------------------------------
-// 🏷️ 国名ラベル（日本語）
-// ------------------------------------------
+// 💡 🏷️ 国名ラベル（日本語）
 const COUNTRY_NAME_JA: Record<string, string> = {
   Japan: '日本',
   China: '中国',
@@ -419,9 +413,7 @@ export function countryNameJa(name: string): string {
   return COUNTRY_NAME_JA[name] ?? name;
 }
 
-// ------------------------------------------
-// 📐 点包含テスト（ドット判定）
-// ------------------------------------------
+// 🧪 📐 点包含テスト（ドット判定）
 interface CountryIndex {
   country: WorldCountry;
   lonMin: number;
@@ -498,9 +490,7 @@ export function countryAt(lat: number, lon: number): WorldCountry | null {
   return null;
 }
 
-// ------------------------------------------
-// 🎨 地域地図の描画
-// ------------------------------------------
+// 🗺️ 🎨 地域地図の描画
 const SEA_TOP = '#0a1c29';
 const SEA_BOTTOM = '#10303f';
 const DOT_LAND = '#a9cbb2';

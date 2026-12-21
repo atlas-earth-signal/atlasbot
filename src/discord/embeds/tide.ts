@@ -1,6 +1,4 @@
-// ==========================================
-// 🌊 潮位観測情報の Embed
-// ==========================================
+// 💬 🌊 潮位観測情報の Embed
 // 🌊 気象庁「潮位観測情報」の観測点ごとの最新値。常時存在する
 // 参照型データで、Bot 側では基準潮位との位置づけ
 // （standardState）の遷移（警報級以上への上昇と、超過からの
@@ -51,9 +49,7 @@ function tideTitleState(e: TideEvent, change: 'publish' | 'change'): string {
   return tideStateLabel(e.standardState);
 }
 
-// ------------------------------------------
-// 🌊 潮位 Embed の構築
-// ------------------------------------------
+// 💬 🌊 潮位 Embed の構築
 export function buildTideEmbed(
   e: TideEvent,
   change: 'publish' | 'change' = 'publish',

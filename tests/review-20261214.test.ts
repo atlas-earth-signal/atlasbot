@@ -1,6 +1,4 @@
-/* ==============================
-   全コード見直し（2026-12-14）の回帰テスト
-   ============================== */
+/* 🧪 全コード見直し（2026-12-14）の回帰テスト */
 import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';

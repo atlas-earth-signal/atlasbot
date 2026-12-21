@@ -1,6 +1,4 @@
-// ==========================================
-// 📚 津波レポート形式マップ（1280×720）
-// ==========================================
+// 🌊 📚 津波レポート形式マップ（1280×720）
 // 📌 座標・海岸線の入力は ATLAS マスターデータ
 // （tsunami-zones / coastline）から引く。
 // - 予報区の代表座標に区分色の丸マーカー（予想高さラベル入り）
@@ -389,7 +387,7 @@ export async function buildTsunamiMapPng(
     panelYs: panelYsFor(items),
     legend: heightDefault ? tsunamiHeightLegend(heightDefault) : undefined,
     credit: '地図: 国土地理院 / 出典: 気象庁 津波情報｜ATLAS 編集電文',
-    // 海が主役の地図のため、海底地形の陰影（ETOPO1 由来）を有効化する
+    // 🗺️ 海が主役の地図のため、海底地形の陰影（ETOPO1 由来）を有効化する
     seafloorRelief: true,
     // 🌋 海溝線（PB2002 由来）も重ねる。警報区域の海岸線強調は
     // underlay 側（下地より後）で引くため、海溝線はその下に残る

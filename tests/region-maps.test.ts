@@ -1,6 +1,4 @@
-// ==========================================
-// 🗺️ 地域別オリジナル詳細地図のテスト
-// ==========================================
+// 🧪 🗺️ 地域別オリジナル詳細地図のテスト
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {skipWithoutWorld} from './helpers/assets.js';

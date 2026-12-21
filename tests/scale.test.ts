@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 震度表記（scale.ts）のテスト
-// ==========================================
+// 🧪 🧪 震度表記（scale.ts）のテスト
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {

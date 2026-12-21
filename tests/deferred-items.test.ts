@@ -1,6 +1,4 @@
-// ==========================================
-// 見送り項目（メンション・動画・地点・バッジ・警報集約）のテスト
-// ==========================================
+// 🧪 見送り項目（メンション・動画・地点・バッジ・警報集約）のテスト
 import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -42,9 +40,7 @@ const BASE = {
 };
 const ROLE_ID = '123456789012345678';
 
-// ------------------
-// 送信・編集を記録するフェイク。
-// ------------------
+// 📡 送信・編集を記録するフェイク。
 class FakeSender implements ChannelSender {
   readonly sends: {channelId: string; message: OutgoingMessage}[] = [];
   readonly edits: {
@@ -96,9 +92,7 @@ function makeNotifier(
     alertVideo: options.alertVideo,
   });
   const sender = new FakeSender();
-  // ------------------
-  // 地震の発生時刻（JST 表記）から60分以内の時刻に固定する。
-  // ------------------
+  // 🌋 地震の発生時刻（JST 表記）から60分以内の時刻に固定する。
   const nowMs = Date.parse('2026-11-28T15:05:00.000Z');
   const notifier = new Notifier(
     store,
@@ -260,9 +254,7 @@ function outage(over: Partial<PowerOutageEvent> = {}): PowerOutageEvent {
   } as PowerOutageEvent;
 }
 
-// ------------------
-// メンション条件の厳格さ。
-// ------------------
+// 💡 メンション条件の厳格さ。
 test('メンション条件: EEW警報・震度5弱以上・津波警報級だけに当たる', () => {
   assert.equal(mentionConditionFor(eew(1, {isWarn: true})), 'eew');
   assert.equal(mentionConditionFor(eew(1, {isWarn: false})), null);
@@ -277,9 +269,7 @@ test('メンション条件: EEW警報・震度5弱以上・津波警報級だ�
   );
   assert.equal(mentionConditionFor(tsunami({grade: 'Watch'})), null);
   assert.equal(mentionConditionFor(tsunami({cancelled: true})), null);
-  // ------------------
-  // 設定が無い・条件が無効ならメンションしない。
-  // ------------------
+  // ⚙️ 設定が無い・条件が無効ならメンションしない。
   assert.equal(mentionRoleFor(undefined, eew(1, {isWarn: true})), null);
   assert.equal(
     mentionRoleFor(
@@ -288,9 +278,7 @@ test('メンション条件: EEW警報・震度5弱以上・津波警報級だ�
     ),
     null,
   );
-  // ------------------
-  // ロール ID の検証（@everyone 等を通さない）。
-  // ------------------
+  // ✅ ロール ID の検証（@everyone 等を通さない）。
   assert.equal(validRoleId('@everyone'), undefined);
   assert.equal(validRoleId(`<@&${ROLE_ID}>`), undefined);
   assert.equal(validRoleId(ROLE_ID), ROLE_ID);
@@ -300,9 +288,7 @@ test('メンション条件: EEW警報・震度5弱以上・津波警報級だ�
   );
 });
 
-// ------------------
-// EEW のメンションと編集追従。
-// ------------------
+// 🌋 EEW のメンションと編集追従。
 test('EEW: 予報ではメンションせず、警報への格上げで新規投稿してメンション、続報の編集では再メンションしない', async () => {
   const {notifier, sender, cleanup} = makeNotifier({mention: true});
   try {
@@ -325,9 +311,7 @@ test('EEW: 予報ではメンションせず、警報への格上げで新規投
   }
 });
 
-// ------------------
-// 地震・津波のメンション重複防止。
-// ------------------
+// 🌋 地震・津波のメンション重複防止。
 test('地震: 震度5弱の速報でメンションし、詳細報の編集では再メンションしない', async () => {
   const {notifier, sender, cleanup} = makeNotifier({mention: true});
   try {
@@ -375,9 +359,7 @@ test('津波: 同じグレードの続報では再メンションせず、大津
   }
 });
 
-// ------------------
-// 最大震度地点の一覧。
-// ------------------
+// 🌋 最大震度地点の一覧。
 test('最大震度地点: 観測点を優先し、多い場合は上位を要約する', () => {
   const points = Array.from({length: 20}, (_, i) => ({
     pref: '群馬県',
@@ -390,16 +372,12 @@ test('最大震度地点: 観測点を優先し、多い場合は上位を要約
   assert.equal(top.total, 20);
   assert.match(top.fieldName, /最大震度5\+の観測地点（20地点）/);
   assert.match(top.value, /ほか8地点/);
-  // ------------------
-  // 地域代表値しか無い段階では地域名を出す。
-  // ------------------
+  // 💡 地域代表値しか無い段階では地域名を出す。
   const areaOnly = quakeTopPoints(quake());
   assert.ok(areaOnly);
   assert.match(areaOnly.fieldName, /地域/);
   assert.match(areaOnly.value, /群馬県南部/);
-  // ------------------
-  // Embed 本文にも載る。
-  // ------------------
+  // 💬 Embed 本文にも載る。
   const embed = buildQuakeEmbed(
     quake({
       maxScale: 50,
@@ -417,9 +395,7 @@ test('最大震度地点: 観測点を優先し、多い場合は上位を要約
   assert.ok(!field.value.includes('深谷市仲町'));
 });
 
-// ------------------
-// 停電バッジ。
-// ------------------
+// 💡 停電バッジ。
 test('停電バッジ: 新たに・増加・継続・復旧を判定する', () => {
   const prev = [
     {
@@ -524,9 +500,7 @@ test('停電: 前回投稿との差分バッジが Embed に出て、復旧時�
   }
 });
 
-// ------------------
-// 気象警報の都道府県単位集約。
-// ------------------
+// 🌦️ 気象警報の都道府県単位集約。
 test('気象警報: 同一都道府県の更新は既存メッセージを編集し、解除も編集で反映する', async () => {
   const {notifier, sender, cleanup} = makeNotifier();
   try {
@@ -534,9 +508,7 @@ test('気象警報: 同一都道府県の更新は既存メッセージを編集
     assert.equal(sender.sends.length, 1);
     assert.match(sender.sends[0].message.embed.toJSON().title ?? '', /群馬県/);
 
-    // ------------------
-    // 別区域の追加は新規投稿せず編集で集約する。
-    // ------------------
+    // 💡 別区域の追加は新規投稿せず編集で集約する。
     await notifier.handleEvent(
       warning({
         key: 'w2',
@@ -555,9 +527,7 @@ test('気象警報: 同一都道府県の更新は既存メッセージを編集
       /2区域/,
     );
 
-    // ------------------
-    // 1区域の解除は残りの区域で編集する。
-    // ------------------
+    // 💡 1区域の解除は残りの区域で編集する。
     await notifier.handleEvent(
       warning({
         released: true,
@@ -574,9 +544,7 @@ test('気象警報: 同一都道府県の更新は既存メッセージを編集
       /1区域/,
     );
 
-    // ------------------
-    // 全解除も編集で反映し、まとめの新規投稿をしない。
-    // ------------------
+    // 💡 全解除も編集で反映し、まとめの新規投稿をしない。
     await notifier.handleEvent(
       warning({
         key: 'w2',
@@ -598,9 +566,7 @@ test('気象警報: 同一都道府県の更新は既存メッセージを編集
   }
 });
 
-// ------------------
-// 警報音の合成と動画の対象・追随投稿。
-// ------------------
+// 🌦️ 警報音の合成と動画の対象・追随投稿。
 test('警報音: WAV を自前合成し、無音でなく振幅も抑えられている', () => {
   const wav = synthesizeAlertWav(1);
   assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
@@ -624,9 +590,7 @@ test('警報音つき動画: 本体の後に1回だけ追随投稿し、無効�
     assert.equal(sender.sends.length, 2, '本体＋動画');
     assert.equal(sender.sends[1].message.attachment?.name, 'alert.mp4');
     assert.equal(sender.sends[1].message.mentionRoleId, undefined);
-    // ------------------
-    // 詳細報の編集では動画を再投稿しない。
-    // ------------------
+    // 💡 詳細報の編集では動画を再投稿しない。
     await notifier.handleEvent(
       quake({
         issueType: 'DetailScale',
@@ -658,15 +622,11 @@ test('警報音つき動画: ffmpeg が無ければ null を返して通常投�
   const result = await provider.generate(quake(), undefined);
   assert.equal(result, null);
   assert.ok(logs.some(m => m.includes('ffmpeg')));
-  // ------------------
-  // 2回目は試行せず即座に null。
-  // ------------------
+  // 💡 2回目は試行せず即座に null。
   assert.equal(await provider.generate(quake(), undefined), null);
 });
 
-// ------------------
-// 購読ストアの保存・復元。
-// ------------------
+// 📡 購読ストアの保存・復元。
 test('購読ストア: メンション設定と動画可否を保存・復元し、不正値は落とす', () => {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-deferred-store-'));
   try {
@@ -683,9 +643,7 @@ test('購読ストア: メンション設定と動画可否を保存・復元し
     reloaded.load();
     assert.equal(reloaded.get('c1')?.mention?.roleId, ROLE_ID);
     assert.equal(reloaded.get('c1')?.alertVideo, false);
-    // ------------------
-    // 解除は null で行う。
-    // ------------------
+    // 💡 解除は null で行う。
     reloaded.upsert({guildId: 'g1', channelId: 'c1', mention: null});
     assert.equal(reloaded.get('c1')?.mention, undefined);
     assert.equal(reloaded.get('c1')?.alertVideo, false);
@@ -694,9 +652,7 @@ test('購読ストア: メンション設定と動画可否を保存・復元し
   }
 });
 
-// ------------------
-// /subscribe mention・alert-video のハンドラ。
-// ------------------
+// 💡 /subscribe mention・alert-video のハンドラ。
 import {
   ChannelType,
   PermissionFlagsBits,
@@ -782,9 +738,7 @@ test('/subscribe mention: ロールと条件を設定でき、@everyone は拒�
     assert.equal(store.get('c1')?.mention?.conditions.eew, true);
     assert.equal(store.get('c1')?.mention?.conditions.tsunamiWarning, false);
 
-    // ------------------
-    // @everyone（ギルド ID と同じロール）は保存しない。
-    // ------------------
+    // 📁 @everyone（ギルド ID と同じロール）は保存しない。
     const everyone = fakeSubscribeInteraction({
       subcommand: 'mention',
       roleId: 'g1',

@@ -1,6 +1,4 @@
-// ==========================================
-// 🗺️ シンプル地図（行政界＋地名、自前描画）
-// ==========================================
+// 🗺️ 🗺️ シンプル地図（行政界＋地名、自前描画）
 // 📌 行政界（都道府県・郡）と行政名・地名だけを淡く描く
 // シンプルな様式とする。
 // 道路・鉄道・河川などの線引きは一切描かない。残すのは
@@ -47,9 +45,7 @@ import {
   TRENCH_LABELS,
 } from './trenches.js';
 
-// ------------------------------------------
-// 🗂️ データ読み込み（index.json の分割ファイル群）
-// ------------------------------------------
+// 📁 🗂️ データ読み込み（index.json の分割ファイル群）
 export interface StreetPlace {
   n: string;
   lat: number;
@@ -207,9 +203,7 @@ export function streetDataCounts(): Record<string, number> {
   };
 }
 
-// ------------------------------------------
-// 🎯 高精度行政界（admin-accurate）の選択的読み込み
-// ------------------------------------------
+// 📁 🎯 高精度行政界（admin-accurate）の選択的読み込み
 // 📌 index.json の "admin-accurate" に国ごとのファイル一覧と
 // bbox が登録されている。表示範囲と重なる国だけを読み込むので、
 // 日本の表示で欧州のデータを読み込むような無駄は無い。
@@ -294,7 +288,7 @@ export function loadAccurateCountry(iso: string): AccurateCountry | null {
       const readAll = <T>(files: string[]): T[] => {
         const out: T[] = [];
         for (const f of files) {
-          // 高精度データのチャンクは gzip 圧縮 JSON（座標データは
+          // 🗺️ 高精度データのチャンクは gzip 圧縮 JSON（座標データは
           // 圧縮がよく効く。標高グリッドと同じ流儀）
           const raw = readFileSync(join(base, f));
           const text = f.endsWith('.gz')
@@ -423,7 +417,7 @@ export function loadAccurateAdmin(
     for (const u of units) out.units.push(u);
     for (const l of country.prefLines) out.prefLines.push(l);
     out.countries.add(iso);
-    // 出典の出し分けは「実際に表示範囲へ描かれるデータがある国」
+    // 📄 出典の出し分けは「実際に表示範囲へ描かれるデータがある国」
     // で判定する（ロシアやフランスのように bbox が地球規模の国を
     // 読み込んだだけで出典に出さない）。陸地クリップの対象
     // （coverBboxes）も同じ条件で決める: 読み込んだだけの国の
@@ -439,9 +433,7 @@ export function loadAccurateAdmin(
   return out;
 }
 
-// ------------------------------------------
-// ⛰️ 標高グリッド（0.05°、terrarium 由来）と陰影起伏
-// ------------------------------------------
+// 💡 ⛰️ 標高グリッド（0.05°、terrarium 由来）と陰影起伏
 interface ElevGrid {
   latMax: number;
   step: number;
@@ -506,9 +498,7 @@ export function elevationAt(lat: number, lon: number): number {
   );
 }
 
-// ------------------------------------------
-// 海底地形グリッド（0.05°、ETOPO1 由来）と海底の陰影
-// ------------------------------------------
+// 💡 海底地形グリッド（0.05°、ETOPO1 由来）と海底の陰影
 // 標高グリッドと同じ形式・幾何の水深グリッド。陸とグリッド範囲外は
 // 0、海は負値（水深 m）を格納する。生成は scripts/build-bathymetry.mjs
 // （出典: NOAA NCEI ETOPO1、パブリックドメイン）。
@@ -554,7 +544,7 @@ export function loadBathymetryGrid(): BathyGrid | null {
   return cachedBathy;
 }
 
-// 水深 (m)。陸・グリッド範囲外は 0、海は負値を返す。双線形補間
+// 💡 水深 (m)。陸・グリッド範囲外は 0、海は負値を返す。双線形補間
 export function bathymetryAt(lat: number, lon: number): number {
   const g = loadBathymetryGrid();
   if (!g) return 0;
@@ -576,13 +566,13 @@ export function bathymetryAt(lat: number, lon: number): number {
   );
 }
 
-// 海底陰影の深海側の色（海色 SEA へ深さの平方根で混ぜる）。
+// 💡 海底陰影の深海側の色（海色 SEA へ深さの平方根で混ぜる）。
 // 海溝・海嶺の陰影が読める範囲で抑え、重ねる区域塗り・マーカーの
 // 視認性を奪わないための控えめな値にする
 const SEAFLOOR_DEEP: [number, number, number] = [94, 148, 189];
 const SEAFLOOR_BASE: [number, number, number] = [170, 211, 223]; // SEA (#aad3df) と同じ
 
-// 海底地形の陰影を海の画素へ描く。呼び出し時点では rect 内は海色で
+// 💡 海底地形の陰影を海の画素へ描く。呼び出し時点では rect 内は海色で
 // 均一に塗られている前提で、半解像度で色を計算し全解像度へ書き戻す
 // （陸地の陰影起伏と同じ構成）。陸地ポリゴンはこの後に描かれるため、
 // 水深グリッドと海岸線の僅かなずれは陸の塗りで覆われる。
@@ -604,7 +594,7 @@ function drawSeafloorRelief(
   const sh = Math.max(2, Math.floor(rect.h / step));
   const rgb = new Uint8ClampedArray(sw * sh * 3);
   const sea = new Uint8Array(sw * sh);
-  // 勾配のサンプリング距離はグリッド解像度 (0.05°≒5km) に合わせる
+  // 💡 勾配のサンプリング距離はグリッド解像度 (0.05°≒5km) に合わせる
   const sampleKm = 5.0;
   const dLat = sampleKm / 110.57;
   const dLon = sampleKm / (111.32 * cosLat);
@@ -622,7 +612,7 @@ function drawSeafloorRelief(
       const dzdy =
         (bathymetryAt(latC + dLat, lonC) - bathymetryAt(latC - dLat, lonC)) /
         (2 * sampleKm * 1000);
-      // 海底の勾配は陸より緩いため、陰影の誇張は陸（3.2）より強める
+      // 💡 海底の勾配は陸より緩いため、陰影の誇張は陸（3.2）より強める
       const slope = Math.atan(Math.hypot(dzdx, dzdy) * 5.0);
       const aspect = Math.atan2(dzdy, -dzdx);
       let v =
@@ -657,9 +647,7 @@ function drawSeafloorRelief(
   ctx.putImageData(base, rect.x, rect.y);
 }
 
-// ------------------------------------------
-// 🎨 描画
-// ------------------------------------------
+// 🖼️ 🎨 描画
 // 🎯 外部投影の注入（レポート図の下地として使う場合）。
 // 呼び出し側（core.ts）の Web メルカトル投影に一致させ、下地の
 // 陸地・境界と呼び出し側の重畳（マーカー・区域塗り）の位置を
@@ -683,7 +671,7 @@ export interface StreetMapOptions {
   labels?: boolean;
   // ⛰️ 陰影起伏を重ねるか（既定 true、標高グリッドがある場合のみ）
   relief?: boolean;
-  // 海底地形の陰影を重ねるか（既定 false、水深グリッドがある場合
+  // 🌋 海底地形の陰影を重ねるか（既定 false、水深グリッドがある場合
   // のみ）。海が主役の地図（津波・地震）だけが有効化する
   seafloor?: boolean;
   // 🌋 海溝線（PB2002 由来）を重ねるか（既定 false）。海が主役の
@@ -771,7 +759,7 @@ export function drawStreetMap(
   ctx.fillStyle = SEA;
   ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
 
-  // 海底地形の陰影（ETOPO1 由来の水深グリッドから。深さの段階色＋
+  // 💡 海底地形の陰影（ETOPO1 由来の水深グリッドから。深さの段階色＋
   // 陰影起伏）。陸地はこの後に描かれるため、海底グリッドの海岸線
   // 付近のずれは陸の塗りで覆われる
   if (opts.seafloor) {

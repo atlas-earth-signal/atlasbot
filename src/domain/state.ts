@@ -1,6 +1,4 @@
-// ==========================================
-// 📌 有効集合・遷移の状態トラッカー
-// ==========================================
+// 📌 📌 有効集合・遷移の状態トラッカー
 import {classifyRegion} from './regions.js';
 import {isMarineWindWarning, marineWarningRank} from './marine.js';
 import {eventIdentity} from './types.js';
@@ -286,9 +284,7 @@ export function telecomOutageShouldNotify(
 // 「古いイベント」として扱う。ちょうど60分は古い側に倒す）
 export const STALE_QUAKE_MS = 60 * 60 * 1000;
 
-// ------------------------------------------
-// 🌊 河川・ダムの通知量抑制ポリシー
-// ------------------------------------------
+// 📡 🌊 河川・ダムの通知量抑制ポリシー
 // 🌊 河川は観測所数が1万を超え、雨のたびに観測所ごとの遷移投稿が
 // チャンネルを埋めるため、「悪化だけ・下限つき・クールダウンつき・
 // 水系単位の集約」で量を絞る。ダムも放流の開始だけに絞る。値は
@@ -323,9 +319,7 @@ export function riverDamPolicyFromEnv(
 ): RiverDamPolicy {
   const num = (name: string, fallback: number): number => {
     /*
-     * ------------------
-     * 空文字は0ではなく未設定として既定へ倒す
-     * ------------------
+     * ⚙️ 空文字は0ではなく未設定として既定へ倒す
      */
     const raw = env[name]?.trim();
     if (!raw) return fallback;
@@ -356,9 +350,7 @@ export function riverDamPolicyFromEnv(
   };
 }
 
-// ------------------------------------------
-// 🌦️ 洪水予報・気象情報の通知量抑制ポリシー
-// ------------------------------------------
+// 🌦️ 🌦️ 洪水予報・気象情報の通知量抑制ポリシー
 // 🌦️ 洪水予報と気象情報は、河川・ダムの抑制が入る前はトラッカーを
 // 通らず、続報のたびに全件投稿されていた。方針は河川・ダムと同じ
 // 「節目だけ・下限つき・クールダウンつき・最上位は即時」に揃える。
@@ -391,9 +383,7 @@ export function infoPolicyFromEnv(
 ): InfoPolicy {
   const num = (name: string, fallback: number): number => {
     /*
-     * ------------------
-     * 空文字は0ではなく未設定として既定へ倒す
-     * ------------------
+     * ⚙️ 空文字は0ではなく未設定として既定へ倒す
      */
     const raw = env[name]?.trim();
     if (!raw) return fallback;
@@ -433,9 +423,7 @@ export function weatherInfoSeriesKey(
   return `${e.office}\n${e.title}`;
 }
 
-// ------------------------------------------
-// 🌍 国外地震の投稿ゲート
-// ------------------------------------------
+// 🌋 🌍 国外地震の投稿ゲート
 // 🌍 影響の無い遠方の地震まで投稿されていたため、日本語プロファイル
 // の投稿だけを地域と規模で絞る。千島・カムチャツカと台湾は日本への
 // 影響が近いため全件投稿し、それ以外の地域は規模の下限
@@ -495,9 +483,7 @@ export function foreignQuakeShouldNotify(
   return TSUNAMI_POTENTIAL_KINDS.has(e.tsunamiKind);
 }
 
-// ------------------------------------------
-// 🛣️ 道路規制情報の通知量抑制ポリシー
-// ------------------------------------------
+// 📡 🛣️ 道路規制情報の通知量抑制ポリシー
 // 🛣️ 道路規制情報は全国で常時1,200件規模のスナップショットであり、
 // 降雪や冬期通行止めの一覧切替では同じポーリングで数十〜数百件の
 // 開始が同時に届く。節目の判定（開始・解除だけ）と古さガードは
@@ -515,9 +501,7 @@ export const DEFAULT_ROAD_CLOSURE_POLICY: RoadClosurePolicy = {
   batchWindowMs: 60 * 1000,
 };
 
-// ------------------------------------------
-// 🚗 交通量異常の通知量抑制ポリシー
-// ------------------------------------------
+// 📡 🚗 交通量異常の通知量抑制ポリシー
 // 🚗 交通量異常は観測点・方向ごとの有効集合型で、発火そのもの
 // が節目（平常比0.4以下が2スロット継続）であるため、節目の
 // 判定はトラッカーの有効集合だけで足りる。ただし降雪・大規模
@@ -619,9 +603,7 @@ function alertSetOf(e: WarningEvent): string {
     .join(',');
 }
 
-// ------------------------------------------
-// 🧩 集約タイルイベントの同一性
-// ------------------------------------------
+// 🗺️ 🧩 集約タイルイベントの同一性
 // 🧩 危険度分布・雷ナウキャストのタイルはメッシュ単位で取り込まれ、
 // 互換 API が県単位の集約 DTO 1件へ畳んで配信する。集約 DTO の
 // key は集約単位（都道府県等）を表して安定する一方、id は集約
@@ -649,12 +631,11 @@ interface SedimentState {
   maxLevel: number | null;
 }
 
-/* ------------------
-   状態表の保持上限。系列キーは外部データ由来で際限なく増え
+/* ⚡ 状態表の保持上限。系列キーは外部データ由来で際限なく増え
    うるため、上限を超えたら挿入順の古いものから間引く。
    間引かれた系列が再び現れた場合は初回として扱われるが、
    メモリを無制限に使うより安全側に倒す。
-   ------------------ */
+ */
 const STATE_MAX_ENTRIES = 5000;
 const RIVER_MAX_ENTRIES = 20000;
 
@@ -674,9 +655,7 @@ function trimSet<T>(set: Set<T>, max: number): void {
   }
 }
 
-// ------------------------------------------
-// 📌 状態トラッカー本体
-// ------------------------------------------
+// 💡 📌 状態トラッカー本体
 export class EventStateTracker {
   private warnings = new Map<string, WarningState>();
   private sediments = new Map<string, SedimentState>();
@@ -739,9 +718,7 @@ export class EventStateTracker {
   // 同一性は安定 ID を正とする。types.ts の eventIdentity 参照）
   private quakes = new Map<string, number>();
   /*
-   * ------------------
-   * 停電の集約単位ごとの前回状態（transition欠落時の判定用）
-   * ------------------
+   * ✅ 停電の集約単位ごとの前回状態（transition欠落時の判定用）
    */
   private powerOutages = new Map<
     string,
@@ -1371,13 +1348,12 @@ export class EventStateTracker {
     return {type: 'notify', change: 'publish'};
   }
 
-  /* ------------------
-     停電情報の通知判定。transition注釈がある場合はそれを正と
+  /* 📡 停電情報の通知判定。transition注釈がある場合はそれを正と
      し、無い場合だけ前回の戸数・状態と比較する。集約DTOは
      idが最新メンバーへ付け替わり更新時刻も進むため、注釈が
      無いまま毎回通知すると同じ停電が繰り返し投稿される。
      復旧の記録は墓標として残し、同じ集約の復旧再送を抑える。
-     ------------------ */
+   */
   applyPowerOutage(e: PowerOutageEvent, replay: boolean): TrackDecision {
     const id = eventIdentity(e);
     const prev = this.powerOutages.get(id);

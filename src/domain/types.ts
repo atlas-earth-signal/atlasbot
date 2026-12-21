@@ -1,15 +1,11 @@
-// ==========================================
-// 📦 ATLAS イベントの型定義
-// ==========================================
+// 🧩 📦 ATLAS イベントの型定義
 // 📌 ATLASから受け取るイベントの型定義。
 // ATLAS API.md §3 のイベント共通フォーマットに準拠し、基盤フェーズで
 // 扱う地震・EEW・津波の3種別について必要なフィールドを持つ。
 // 種別そのものは ATLAS の種別のうち Bot が扱う28種別を定義し、
 // ハブ専用種別の扱いを広げられるようにしておく。
 
-// ------------------------------------------
-// 📦 イベント種別（ATLAS の kind と同一）
-// ------------------------------------------
+// 💡 📦 イベント種別（ATLAS の kind と同一）
 export type EventKind =
   | 'quake'
   | 'eew'
@@ -71,13 +67,11 @@ export const EVENT_KINDS: readonly EventKind[] = [
   'traffic-anomaly',
 ];
 
-// ------------------------------------------
-// 📦 全イベント共通の封筒フィールド
-// ------------------------------------------
+// 💡 📦 全イベント共通の封筒フィールド
 export interface AtlasEventBase {
   // 📌 イベント種別（ATLAS の kind）
   kind: EventKind;
-  // 🆔 安定イベント ID。ハブが初回作成時に
+  // 📡 🆔 安定イベント ID。ハブが初回作成時に
   // 割り当て、統合・キーの付け替え・改訂では変えない。通知の同一性
   // 判定はこの ID を正とし、ID を持たないハブのイベントだけ key
   // へフォールバックする（eventIdentity 参照）。任意フィールドなのは
@@ -95,9 +89,7 @@ export interface AtlasEventBase {
   updatedAt: string;
 }
 
-// ------------------------------------------
-// 🌍 地震情報
-// ------------------------------------------
+// 🌋 🌍 地震情報
 export interface QuakeEvent extends AtlasEventBase {
   // 📌 イベント種別（ATLAS の kind）
   kind: 'quake';
@@ -170,9 +162,7 @@ export interface QuakeLgInfo {
   stations: {name: string; lgInt: number}[];
 }
 
-// ------------------------------------------
-// 🚨 緊急地震速報
-// ------------------------------------------
+// 🌋 🚨 緊急地震速報
 export interface EewEvent extends AtlasEventBase {
   // 📌 イベント種別（ATLAS の kind）
   kind: 'eew';
@@ -226,9 +216,7 @@ export interface EewEvent extends AtlasEventBase {
   lgForecast?: {from: number; to: number | null} | null;
 }
 
-// ------------------------------------------
-// 🌊 津波情報
-// ------------------------------------------
+// 🌊 🌊 津波情報
 // 🌊 津波の観測値1件（ハブの TsunamiObservation と同形）
 export interface TsunamiObservation {
   // 📍 観測地点名
@@ -243,81 +231,79 @@ export interface TsunamiObservation {
   offshore: boolean;
 }
 
-// ------------------------------------------
-// PTWC CAP 文書の保持形（ハブ側の保持形と同形）
-// ------------------------------------------
+// 💡 PTWC CAP 文書の保持形（ハブ側の保持形と同形）
 // CAP <area> の保持形
 export interface PtwcCapArea {
-  // 区域の説明文（原文）
+  // 💡 区域の説明文（原文）
   desc: string;
-  // geocode の組（UGC 等。無ければ空）
+  // 💡 geocode の組（UGC 等。無ければ空）
   geocodes: {name: string; value: string}[];
-  // polygon 要素の原文（無ければ null）
+  // 💡 polygon 要素の原文（無ければ null）
   polygon: string | null;
-  // circle 要素の原文（無ければ null）
+  // 💡 circle 要素の原文（無ければ null）
   circle: string | null;
 }
 
-// CAP <info> の保持形（1速報に通常1件）
+// 💡 CAP <info> の保持形（1速報に通常1件）
 export interface PtwcCapInfo {
-  // 製品種別の原文（例 "Tsunami Warning"）
+  // 💡 製品種別の原文（例 "Tsunami Warning"）
   eventType: string;
-  // eventType を閉じた grade 語彙へ対応づけた値
+  // 💡 eventType を閉じた grade 語彙へ対応づけた値
   grade: string;
   responseType: string | null;
   urgency: string | null;
   severity: string | null;
   certainty: string | null;
-  // 見出し（無ければ null）
+  // 💡 見出し（無ければ null）
   headline: string | null;
-  // 本文（無ければ null）
+  // 💡 本文（無ければ null）
   description: string | null;
-  // 指示文（原文のまま。"N/A" のような定型文もそのまま持つ）
+  // 🧩 指示文（原文のまま。"N/A" のような定型文もそのまま持つ）
   instruction: string | null;
-  // 発効・発現・失効（CAP 原表記の ISO 8601。無ければ null）
+  // 💡 発効・発現・失効（CAP 原表記の ISO 8601。無ければ null）
   effective: string | null;
   onset: string | null;
   expires: string | null;
-  // 発表センター名（原文）
+  // 💡 発表センター名（原文）
   senderName: string | null;
-  // 速報文への URL（無ければ null）
+  // 💡 速報文への URL（無ければ null）
   web: string | null;
-  // 区域（原文の並び）
+  // 💡 区域（原文の並び）
   areas: PtwcCapArea[];
-  // parameter の全組（震源パラメータ・VTEC 等）
+  // 🌋 parameter の全組（震源パラメータ・VTEC 等）
   parameters: {name: string; value: string}[];
 }
 
-// CAP 文書全体の保持形。PTWC 経路の津波イベントだけが持つ
+// 🌊 CAP 文書全体の保持形。PTWC 経路の津波イベントだけが持つ
 export interface PtwcCapMessage {
-  // CAP <identifier>（例 "PHEB-1-25210002"）
+  // 💡 CAP <identifier>（例 "PHEB-1-25210002"）
   identifier: string;
-  // 速報番号（読めなければ null）
+  // 💡 速報番号（読めなければ null）
   bulletinNr: number | null;
-  // 発表センターの識別（例 "PTWC"）
+  // 💡 発表センターの識別（例 "PTWC"）
   center: string;
-  // 製品 WMO ID（例 "WEHW40"）
+  // 💡 製品 WMO ID（例 "WEHW40"）
   product: string;
-  // CAP <msgType>（Alert / Update / Cancel 等の原文）
+  // 💡 CAP <msgType>（Alert / Update / Cancel 等の原文）
   msgType: string;
-  // CAP <sent>（ISO 8601 原表記）
+  // 💡 CAP <sent>（ISO 8601 原表記）
   sent: string;
-  // CAP <references>（続報のみ。無ければ null）
+  // 💡 CAP <references>（続報のみ。無ければ null）
   references: string | null;
-  // CAP <incidents>（地震ごとの ID）
+  // 🌋 CAP <incidents>（地震ごとの ID）
   incident: string;
-  // 震源パラメータ（数値化できない項目は null）
+  // 🌋 震源パラメータ（数値化できない項目は null）
   quake: {
     locationName: string | null;
     magnitude: number | null;
     magnitudeType: string | null;
-    // 発生時刻（ISO 8601 原表記）
+    // 🕐 発生時刻（ISO 8601 原表記）
     originTime: string | null;
     depthKm: number | null;
     lat: number | null;
     lon: number | null;
   } | null;
-  // <info> の全件（原文の並び）
+  // 💡 <info> の全件（原文の並び）
   infos: PtwcCapInfo[];
 }
 
@@ -332,7 +318,7 @@ export interface TsunamiEvent extends AtlasEventBase {
   grade: string;
   // 🌊 津波の観測値（観測情報由来）。予報だけのイベントでは欠落または空配列
   observations?: TsunamiObservation[];
-  // PTWC 経路のみが持つ CAP 文書の原文保持。
+  // 💡 PTWC 経路のみが持つ CAP 文書の原文保持。
   // 他経路では欠落（undefined）する
   cap?: PtwcCapMessage;
   // 📍 対象地域
@@ -352,9 +338,7 @@ export interface TsunamiEvent extends AtlasEventBase {
   }[];
 }
 
-// ------------------------------------------
-// ⚠️ 気象警報・注意報
-// ------------------------------------------
+// ⚠️ ⚠️ 気象警報・注意報
 export interface WarningEntry {
   // 📌 コード
   code: string;
@@ -391,9 +375,7 @@ export interface WarningEvent extends AtlasEventBase {
   released: boolean;
 }
 
-// ------------------------------------------
-// 🌀 台風
-// ------------------------------------------
+// 🌦️ 🌀 台風
 // 💨 風域の片側 (方向) ごとの半径 (ハブが台風ごとの詳細 JSON から
 // 運ぶ。area は発表表記のまま)
 export interface TyphoonWindArea {
@@ -412,7 +394,7 @@ export interface TyphoonForecastPoint {
   // 📍 中心位置 (10進数)
   lat: number;
   lon: number;
-  // ⭕ 予報円の半径 (km)。実況には無いため null
+  // 💡 ⭕ 予報円の半径 (km)。実況には無いため null
   circleRadiusKm: number | null;
   // 🌀 中心気圧 (hPa)。取れなければ null
   pressureHpa: number | null;
@@ -453,9 +435,7 @@ export interface TyphoonEvent extends AtlasEventBase {
   forecast?: TyphoonForecastPoint[] | null;
 }
 
-// ------------------------------------------
-// 🏞️ 指定河川洪水予報
-// ------------------------------------------
+// 💡 🏞️ 指定河川洪水予報
 export interface FloodStation {
   // 📌 名称
   name: string;
@@ -498,9 +478,7 @@ export interface FloodEvent extends AtlasEventBase {
   stations: FloodStation[];
 }
 
-// ------------------------------------------
-// 📌 土砂災害警戒情報
-// ------------------------------------------
+// 💡 📌 土砂災害警戒情報
 export interface SedimentEvent extends AtlasEventBase {
   // 📌 イベント種別（ATLAS の kind）
   kind: 'sediment';
@@ -525,9 +503,7 @@ export interface SedimentEvent extends AtlasEventBase {
   level?: number | null;
 }
 
-// ------------------------------------------
-// 📌 竜巻注意情報
-// ------------------------------------------
+// ⚠️ 📌 竜巻注意情報
 export interface TornadoEvent extends AtlasEventBase {
   // 📌 イベント種別（ATLAS の kind）
   kind: 'tornado';
@@ -549,9 +525,7 @@ export interface TornadoEvent extends AtlasEventBase {
   witnessed: boolean;
 }
 
-// ------------------------------------------
-// 📌 記録的短時間大雨情報
-// ------------------------------------------
+// 🌦️ 📌 記録的短時間大雨情報
 export interface RecordRainEvent extends AtlasEventBase {
   // 📌 イベント種別（ATLAS の kind）
   kind: 'record-rain';
@@ -577,9 +551,7 @@ export interface RecordRainEvent extends AtlasEventBase {
   text: string;
 }
 
-// ------------------------------------------
-// 📌 顕著な大雨に関する情報（線状降水帯）
-// ------------------------------------------
+// 🌦️ 📌 顕著な大雨に関する情報（線状降水帯）
 export interface LinearRainEvent extends AtlasEventBase {
   // 📌 イベント種別（ATLAS の kind）
   kind: 'linear-rain';
@@ -599,9 +571,7 @@ export interface LinearRainEvent extends AtlasEventBase {
   text: string;
 }
 
-// ------------------------------------------
-// 🌋 火山系
-// ------------------------------------------
+// 🌋 🌋 火山系
 export interface VolcanoEvent extends AtlasEventBase {
   // 📌 イベント種別（ATLAS の kind）
   kind: 'volcano';
@@ -681,9 +651,7 @@ export interface VolcanoAshfallInfo {
   ejectaSizeCm: number | null;
 }
 
-// ------------------------------------------
-// 🏞️ 河川観測値
-// ------------------------------------------
+// 💡 🏞️ 河川観測値
 export interface RiverEvent extends AtlasEventBase {
   // 📌 イベント種別（ATLAS の kind）
   kind: 'river';
@@ -729,9 +697,7 @@ export interface RiverEvent extends AtlasEventBase {
   };
 }
 
-// ------------------------------------------
-// 🏞️ ダム諸量
-// ------------------------------------------
+// 💡 🏞️ ダム諸量
 export interface DamEvent extends AtlasEventBase {
   // 📌 イベント種別（ATLAS の kind）
   kind: 'dam';
@@ -764,9 +730,7 @@ export interface DamEvent extends AtlasEventBase {
   time: string;
 }
 
-// ------------------------------------------
-// 🌡️ 熱中症警戒アラート
-// ------------------------------------------
+// 💡 🌡️ 熱中症警戒アラート
 // 🌡️ 地点別の日最高 WBGT (ハブが環境省 CSV から全件運ぶ)
 export interface HeatStation {
   // 📍 地点名 (CSV 原表記)
@@ -807,9 +771,7 @@ export interface HeatEvent extends AtlasEventBase {
   released: boolean;
 }
 
-// ------------------------------------------
-// 🏠 避難情報（自治体発表）
-// ------------------------------------------
+// 💡 🏠 避難情報（自治体発表）
 // 📌 同一視キーは `evacuation:<都道府県コード>:<市区町村コード>`。
 // 市区町村コードを出さない県ではコードの代わりに市区町村名が入る
 export interface EvacuationDistrict {
@@ -867,9 +829,7 @@ export interface EvacuationEvent extends AtlasEventBase {
   sourceUrl: string;
 }
 
-// ------------------------------------------
-// ⚡ 雷活動度
-// ------------------------------------------
+// 💡 ⚡ 雷活動度
 // 📌 気象庁の雷ナウキャスト（要素 thns）のタイルを色→活動度
 // （1〜4）へ復号し、都道府県単位へ集約したもの（形の正本は
 // ハブ側の変換仕様）。電文ストリーム
@@ -924,9 +884,7 @@ export interface LightningEvent extends AtlasEventBase {
   sourceUrl: string;
 }
 
-// ------------------------------------------
-// 🌧️ 危険度分布（気象庁キキクル）
-// ------------------------------------------
+// ⚠️ 🌧️ 危険度分布（気象庁キキクル）
 // 📌 気象庁キキクル（危険度分布）の土砂災害・浸水害・洪水害の
 // 1kmメッシュ危険度（警戒レベル2〜5相当）を、雷活動度と同じ
 // jmatile 基盤の risk 系タイルから復号し、都道府県単位へ集約
@@ -1004,9 +962,7 @@ export interface HazardRiskEvent extends AtlasEventBase {
   sourceUrl: string;
 }
 
-// ------------------------------------------
-// 🚒 災害被害報（消防庁「災害情報」）
-// ------------------------------------------
+// 💡 🚒 災害被害報（消防庁「災害情報」）
 // 📌 消防庁「災害情報」に掲載される被害報（災害ごとの被害状況
 // 報告 PDF）を1災害1イベントとして表す（形の正本は
 // ハブ側の変換仕様）。最新値の参照データ型で、
@@ -1069,7 +1025,7 @@ export interface FdmaHqEntry {
 
 export interface FdmaReportEvent extends AtlasEventBase {
   kind: 'fdma-report';
-  // 🆔 災害の同一視キー素材（PDF ファイル名の stem。ハッシュ
+  // 📁 🆔 災害の同一視キー素材（PDF ファイル名の stem。ハッシュ
   // 形式のファイル名では "title-<sha256（標題中核） 先頭16桁>"）。
   // 同一視キーは "fdma-report:<stem>"
   stem: string;
@@ -1107,9 +1063,7 @@ export interface FdmaReportEvent extends AtlasEventBase {
   sourceUrl: string;
 }
 
-// ------------------------------------------
-// 🚢 海上警報・海上予報
-// ------------------------------------------
+// 🌦️ 🚢 海上警報・海上予報
 // 📌 形の正本はハブ側の変換仕様。海上警報は電文
 // （VPZU54/53 の全般・VPCU51 の地方）ごとに1イベントで、その
 // 時点で発表中の警報一式を運ぶスナップショット型。海上予報は
@@ -1180,9 +1134,7 @@ export interface MarineForecastEvent extends AtlasEventBase {
   text: string;
 }
 
-// ------------------------------------------
-// 🔭 長期見通し
-// ------------------------------------------
+// 💡 🔭 長期見通し
 // 📌 気象庁防災情報 XML の長期見通し系電文（定時フィード）を
 // ハブが発表単位で変換したもの。系統は4つ: 早期注意情報
 // （VPFD60・VPFD61・VPFW60）/ 早期天候情報（VPAW51）/
@@ -1219,9 +1171,7 @@ export interface OutlookEvent extends AtlasEventBase {
   text: string;
 }
 
-// ------------------------------------------
-// 🌊 潮位観測情報
-// ------------------------------------------
+// 💡 🌊 潮位観測情報
 // 📌 気象庁「潮位観測情報」の観測点ごとの最新値。河川・ダムと
 // 同じ「最新値の参照データ」型で、観測点の数だけ常時存在し、
 // 10分間隔で値が更新される（ハブ側の仕様）。イベントの発生・
@@ -1279,9 +1229,7 @@ export interface TideEvent extends AtlasEventBase {
   sourceUrl: string;
 }
 
-// ------------------------------------------
-// 🚗 交通量異常
-// ------------------------------------------
+// 💡 🚗 交通量異常
 // 📌 国土交通省「交通量API」（xROAD）の常時観測交通量（5分値、
 // 参考値）を、観測点・方向ごとの平常値（日別中央値の中央値）と
 // 比べて検知した「交通量の異常な落ち込み」。平常比（ratio）が
@@ -1337,9 +1285,7 @@ export interface TrafficAnomalyEvent extends AtlasEventBase {
   sourceUrl: string;
 }
 
-// ------------------------------------------
-// 📡 自動通知の対象になるイベント（ATLAS の全28種別）
-// ------------------------------------------
+// 📡 📡 自動通知の対象になるイベント（ATLAS の全28種別）
 export type NotifiableEvent =
   | QuakeEvent
   | EewEvent
@@ -1377,19 +1323,18 @@ export function isNotifiableEvent(e: AtlasEventBase): e is NotifiableEvent {
   return (NOTIFIABLE_KINDS as readonly string[]).includes(e.kind);
 }
 
-// 🆔 通知の同一性キー。安定 ID（id）を持つイベントは ID で同一視し、
+// 🌋 🆔 通知の同一性キー。安定 ID（id）を持つイベントは ID で同一視し、
 // 持たないハブのイベントだけ key で同一視する。ハブの key は発生
 // 時刻などを埋め込むため、統合で発表の新しい側へ付け替わることが
 // ある（実例: 伊勢湾 M2.6 で発生 00:00 → 00:01 へ付け替わり、
 // キーで重複排除すると同じ地震を2回投稿してしまう）。ID は
 // 付け替わらないため、キー変更だけでは別イベント
 // にならない
-/* ------------------
-   集約DTOのキーの接頭辞。タイル・市区町村単位の複数イベントを
+/* 🗺️ 集約DTOのキーの接頭辞。タイル・市区町村単位の複数イベントを
    県単位などへ畳んだ集約DTOは、idに最新メンバーのidを引き継ぐ
    ため、idが付け替わるたびに未見扱いになって再投稿される。
    集約キーを持つイベントはキーで同一視する（停電の集約も同じ）。
-   ------------------ */
+ */
 export const AGGREGATE_KEY_PREFIXES: readonly string[] = [
   'sediment-tile:',
   'flood-tile:',
@@ -1407,9 +1352,7 @@ export function eventIdentity(e: AtlasEventBase): string {
   return typeof e.id === 'string' && e.id !== '' ? e.id : e.key;
 }
 
-// ------------------------------------------
-// 🌏 地震関連の臨時・解説情報
-// ------------------------------------------
+// 🌋 🌏 地震関連の臨時・解説情報
 // 📌 南海トラフ地震臨時情報・関連解説情報、北海道・三陸沖後発地震
 // 注意情報を1種別にまとめ、系統は category で区別する（ハブの作法）
 export type QuakeAdvisoryCategory =
@@ -1435,9 +1378,7 @@ export interface QuakeAdvisoryEvent extends AtlasEventBase {
   time: string;
 }
 
-// ------------------------------------------
-// 🌦️ 気象情報
-// ------------------------------------------
+// 🌦️ 🌦️ 気象情報
 export type WeatherInfoCategory =
   | '大雨'
   | '大雪・暴風雪'
@@ -1468,9 +1409,7 @@ export interface WeatherInfoEvent extends AtlasEventBase {
   text: string;
 }
 
-// ------------------------------------------
-// 🔌 停電情報
-// ------------------------------------------
+// 💡 🔌 停電情報
 export type PowerOutageTransition =
   'occurred' | 'grew' | 'shrank' | 'changed' | 'recovered';
 
@@ -1530,9 +1469,7 @@ export interface PowerOutageEvent extends AtlasEventBase {
   transition?: PowerOutageTransition | null;
 }
 
-// ------------------------------------------
-// 📶 通信障害情報
-// ------------------------------------------
+// 💡 📶 通信障害情報
 // 📶 通信事業者の識別子（ハブの TelecomCarrierId と同値集合。
 // 楽天モバイルの識別子はハブ側の値どおり "rakuten"）
 export type TelecomCarrierId = 'docomo' | 'rakuten' | 'softbank';
@@ -1573,9 +1510,7 @@ export interface TelecomOutageEvent extends AtlasEventBase {
   sourceUrl: string;
 }
 
-// ------------------------------------------
-// 🛣️ 道路規制情報
-// ------------------------------------------
+// 💡 🛣️ 道路規制情報
 // 📌 国土交通省「道路情報提供システム」の通行規制一覧と NEXCO東日本
 // の発表 RSS を単一の種別にまとめたもの（形の正本はハブ側の変換仕様）。スナップショット型（現在有効な通行止めの
 // 全リスト）で、ハブの保持分は status: "active" のみ。
@@ -1654,9 +1589,7 @@ export interface RoadClosureEvent extends AtlasEventBase {
   sourceUrl: string;
 }
 
-// ------------------------------------------
-// 📡 ATLAS の状態（GET /v1/status の応答）
-// ------------------------------------------
+// 💡 📡 ATLAS の状態（GET /v1/status の応答）
 export interface AtlasStatus {
   // 📌 正常かどうか
   ok: boolean;
@@ -1674,9 +1607,7 @@ export interface AtlasStatus {
   sources: Record<string, {lastSuccessAt?: string; lastEventAt?: string}>;
 }
 
-// ------------------------------------------
-// 📦 マスターデータの索引エントリ
-// ------------------------------------------
+// 📋 📦 マスターデータの索引エントリ
 export interface MasterDatasetInfo {
   // 📌 名称
   name: string;

@@ -1,6 +1,4 @@
-// ==========================================
-// 🏞️ 指定河川洪水予報の Embed
-// ==========================================
+// 💬 🏞️ 指定河川洪水予報の Embed
 // 🏞️ 指定河川洪水予報の Embed。標題（title）をそのままタイトルにし、
 // 解除は色と表記で示す。
 
@@ -29,9 +27,7 @@ export function floodColor(
   return 0xf9a825;
 }
 
-// ------------------------------------------
-// 🏞️ 洪水予報 Embed の構築
-// ------------------------------------------
+// 💬 🏞️ 洪水予報 Embed の構築
 export function buildFloodEmbed(e: FloodEvent): EmbedBuilder {
   const title =
     knownDisplayName(e.title) ??

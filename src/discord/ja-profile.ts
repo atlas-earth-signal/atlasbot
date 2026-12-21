@@ -1,6 +1,4 @@
-// ==========================================
-// 📚 ATLAS 日本語プロファイル（ja / dedicated 共通の配線）
-// ==========================================
+// 📁 📚 ATLAS 日本語プロファイル（ja / dedicated 共通の配線）
 import {
   AttachmentBuilder,
   Client,
@@ -48,9 +46,7 @@ import {sanitizeEmbed} from './embeds/common.js';
 const log = createLogger('main');
 const commandLog = createLogger('commands');
 
-// ------------------------------------------
-// 📚 起動処理
-// ------------------------------------------
+// 🚀 📚 起動処理
 export async function runJaBot(config: Config): Promise<() => void> {
   const startedAt = Date.now();
 
@@ -97,9 +93,7 @@ export async function runJaBot(config: Config): Promise<() => void> {
         content: message.content,
         embeds: [sanitizeEmbed(message.embed)],
         files: toFiles(message),
-        // ------------------
-        // メンションは指定ロールだけに限定する。
-        // ------------------
+        // 💡 メンションは指定ロールだけに限定する。
         // 指定が無い投稿ではイベント本文のメンション表記も含め
         // 一切メンションしない（誤メンション防止）
         allowedMentions: message.mentionRoleId
@@ -122,9 +116,7 @@ export async function runJaBot(config: Config): Promise<() => void> {
       // 古い添付がそのまま残るため、添付が無い報では attachments: [] を
       // 明示して古い地図を消す
       await target.edit({
-        // ------------------
-        // 編集では本文を変えず、再メンションもしない。
-        // ------------------
+        // 💡 編集では本文を変えず、再メンションもしない。
         embeds: [sanitizeEmbed(message.embed)],
         files,
         attachments: files ? undefined : [],
@@ -159,7 +151,7 @@ export async function runJaBot(config: Config): Promise<() => void> {
     log: createLogger('atlas'),
   });
 
-  // 天気予報くらべは ATLAS のマスターデータ forecast-compare を
+  // 🔐 天気予報くらべは ATLAS のマスターデータ forecast-compare を
   // 優先取得する（既存の getMaster 経路・認証をそのまま使う）。
   // ハブが使えないときは forecast.ts 側が直接取得へ倒れる
   setForecastHubFetchFn(() => atlas.getMaster('forecast-compare'));
@@ -178,10 +170,9 @@ export async function runJaBot(config: Config): Promise<() => void> {
     () => master,
     createLogger('notify'),
   );
-  /* ------------------
-     配信画像はATLAS速報カード形式を正とし、互換APIの画像口から
+  /* 🗺️ 配信画像はATLAS速報カード形式を正とし、互換APIの画像口から
      取得する。取得失敗時は自前地図へフォールバックする。
-     ------------------ */
+   */
   const cardImages = new AtlasCardImageProvider({
     baseUrl: config.atlasBaseUrl,
     token: config.atlasToken,
@@ -200,9 +191,7 @@ export async function runJaBot(config: Config): Promise<() => void> {
     undefined,
     undefined,
     dedupeStatePath(config.subscriptionsFile),
-    // ------------------
-    // 警報音つき動画は明示 opt-in の場合だけ生成器を渡す。
-    // ------------------
+    // 🌦️ 警報音つき動画は明示 opt-in の場合だけ生成器を渡す。
     config.alertVideoEnabled
       ? {
           alertVideo: createAlertVideoProvider({
@@ -272,7 +261,7 @@ export async function runJaBot(config: Config): Promise<() => void> {
     // 🔒 専用モードでは対象ギルド以外のインタラクションに応答しない
     if (!isInteractionAllowed(config.dedicatedGuildId, interaction.guildId))
       return;
-    // オートコンプリート（/forecast の地点候補）はチャット入力
+    // 🚨 オートコンプリート（/forecast の地点候補）はチャット入力
     // コマンドとは別に捌く。失敗しても候補が空になるだけで、
     // ログに残して握りつぶす
     if (interaction.isAutocomplete()) {
@@ -341,9 +330,7 @@ export async function runJaBot(config: Config): Promise<() => void> {
     forecastDaily.stop();
     atlas.stop();
     /*
-     * ------------------
-     * 重複排除の未保存分を終了前に書き出す
-     * ------------------
+     * 📁 重複排除の未保存分を終了前に書き出す
      */
     notifier.dedupe.flush();
     void client.destroy();

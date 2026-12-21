@@ -1,6 +1,4 @@
-# ------------------
-# CI（lint・型検査・境界/公開検査・ビルド・テスト）
-# ------------------
+# 🧪 CI（lint・型検査・境界/公開検査・ビルド・テスト）
 name: CI
 
 on:
@@ -9,9 +7,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-# ------------------
-# CIに書き込み権限は不要
-# ------------------
+# 🔐 CIに書き込み権限は不要
 permissions:
   contents: read
 
@@ -22,19 +18,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # ------------------
-      # Node.js 22（package.jsonのenginesと統一）
-      # ------------------
+      # 💡 Node.js 22（package.jsonのenginesと統一）
       - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
-      # ------------------------------------------------------------------
-      # 配置・折り返しテストはcanvasで日本語を計測する。CJKフォントが
+      # 🧪 配置・折り返しテストはcanvasで日本語を計測する。CJKフォントが
       # 無いとランナーは豆腐の計測値へ倒れて同梱フォント
       # （BIZ UDPGothic / Noto Sans JP）の計測とずれるため、
       # 日本語フォント環境に合わせてNoto Sans CJKを入れる。
-      # ------------------------------------------------------------------
       - name: 文字計測用のCJKフォントを導入
         run: |
           sudo apt-get update -qq
@@ -47,13 +39,11 @@ jobs:
       - run: npm run check:public
       - run: node scripts/check-public.mjs --history
       - run: npm run build
-      # ------------------------------------------------------------------
-      # 地図素材依存のテストはassets/fonts・assets/osmstyle・
+      # 🧪 地図素材依存のテストはassets/fonts・assets/osmstyle・
       # assets/worldが無い環境では理由付きでskipされる
       # （docs/assets.md参照）。それ以外は全件通過が必須。
       # 失敗テスト名を注釈として出し、ログを落とさずに実行要約から
       # 原因を追えるようにする。
-      # ------------------------------------------------------------------
       - name: テスト
         shell: bash
         run: |

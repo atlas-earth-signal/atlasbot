@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 /test サンプルとマスター件数表示のテスト
-// ==========================================
+// 🧪 🧪 /test サンプルとマスター件数表示のテスト
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {PermissionFlagsBits, type AutocompleteInteraction} from 'discord.js';

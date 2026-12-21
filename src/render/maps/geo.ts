@@ -1,15 +1,13 @@
-// ==========================================
-// 測地計算の共通ヘルパー
-// ==========================================
+// 📌 測地計算の共通ヘルパー
 // destinationPoint と circlePolygon は台風・火山の両地図で
 // 共通に使う。circlePolygon の既定ステップ数は呼び出し側で異なる
 // (台風 72 / 火山 48) ため、この関数では steps を必須とし、
 // 既定値は各モジュールのラッパーが保持する。
 
-// 地球半径 (km)。円の描画と距離検証に使う
+// 🖼️ 地球半径 (km)。円の描画と距離検証に使う
 export const EARTH_RADIUS_KM = 6371;
 
-// 中心から方位角 (度、北が 0 で時計回り) へ距離 (km) 進んだ
+// 💡 中心から方位角 (度、北が 0 で時計回り) へ距離 (km) 進んだ
 // 到達点 (球面近似)。円の輪郭生成に使う
 export function destinationPoint(
   centre: {lat: number; lon: number},
@@ -35,7 +33,7 @@ export function destinationPoint(
   return {lat: toDeg(lat2), lon: toDeg(lon2)};
 }
 
-// 円の輪郭 (方位角を刻んだ点列)。半径は km で受け取り、各点は
+// 🖼️ 円の輪郭 (方位角を刻んだ点列)。半径は km で受け取り、各点は
 // 中心から測地距離で半径ちょうどの位置に置く (投影の歪みは
 // 描画側の射影が吸収する)
 export function circlePolygon(

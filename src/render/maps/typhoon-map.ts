@@ -1,6 +1,4 @@
-// ==========================================
-// 🌀 台風レポート形式マップ（1280×720）
-// ==========================================
+// 🌦️ 🌀 台風レポート形式マップ（1280×720）
 // 📌 台風の中心位置を ◎ 印（震源の ×・火山の ▲ とは別の形）で
 // 示し、メイン図は台風位置を中心に寄せた画角で描く。日本
 // 全域との位置関係は全国概観図が担う（同じ印を出し、枠外では
@@ -99,9 +97,7 @@ export function typhoonCoord(
   return {lat: e.lat as number, lon: e.lon as number};
 }
 
-// ------------------------------------------
-// 🌀 進路予報（詳細 JSON 由来の予報点列）
-// ------------------------------------------
+// 💡 🌀 進路予報（詳細 JSON 由来の予報点列）
 // 📐 緯度1度あたりの距離 (km)。画角アンカーの概算に使う
 const KM_PER_DEG_LAT = 110.574;
 // 📐 経度1度あたりの距離 (km、赤道)。同上
@@ -118,7 +114,7 @@ export interface TyphoonTrackPoint {
   validTime: string | null;
   // 🕐 実況からの経過時間 (時間)。実況は 0
   advancedHours: number;
-  // ⭕ 予報円の半径 (km)。実況は null
+  // 💡 ⭕ 予報円の半径 (km)。実況は null
   circleRadiusKm: number | null;
   // 💨 暴風域/暴風警戒域の最大半径 (km)。発表が無ければ null
   stormRadiusKm: number | null;
@@ -213,7 +209,7 @@ export function haversineKm(
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-// ⭕ 円の輪郭 (方位角を刻んだ点列)。実装は geo.ts に集約し、
+// 🌦️ ⭕ 円の輪郭 (方位角を刻んだ点列)。実装は geo.ts に集約し、
 // ここでは台風側の既定ステップ数 (72) を保持する
 export function circlePolygon(
   centre: {lat: number; lon: number},
@@ -287,7 +283,7 @@ export function typhoonTrackUnderlay(
         ctx.fill();
       }
     }
-    // ⭕ 予報円 (中心の不確かさ) は台風色の輪郭
+    // 🌦️ ⭕ 予報円 (中心の不確かさ) は台風色の輪郭
     ctx.lineWidth = 2;
     ctx.strokeStyle = TYPHOON_COLOR;
     ctx.globalAlpha = 0.85;

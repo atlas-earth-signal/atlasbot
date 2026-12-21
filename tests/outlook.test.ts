@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 長期見通しのテスト
-// ==========================================
+// 🧪 🧪 長期見通しのテスト
 // 📌 長期見通し: 系列（系統＋官署＋標題＋対象周期）の初回
 // だけを通すトラッカーと、項目＋見出し・本文のダイジェスト
 // Embed を検証する。早期注意情報（possibility）は定時電文
@@ -126,22 +124,20 @@ function possibility(over: Partial<OutlookEvent> = {}): OutlookEvent {
   };
 }
 
-// ------------------------------------------
-// 🔭 系列キー
-// ------------------------------------------
+// 💡 🔭 系列キー
 test('長期見通しの系列キー: 対象周期が同じ再発表は同一系列、周期が進めば別系列', () => {
   const a = seasonal();
-  // 発表日時（キー・発表時刻）が違う同じ周期の再発表は同一系列
+  // 🕐 発表日時（キー・発表時刻）が違う同じ周期の再発表は同一系列
   const reissue = seasonal({
     key: 'outlook:VPZK50:気象庁本庁:2026-11-27T14:30:00+09:00',
     reportDatetime: '2026-11-27T14:30:00+09:00',
     time: '2026-11-27T14:30:00+09:00',
   });
   assert.equal(outlookSeriesKey(a), outlookSeriesKey(reissue));
-  // 次の周期（対象期間の開始が進んだ）は別系列
+  // 💡 次の周期（対象期間の開始が進んだ）は別系列
   const next = seasonal({targetDateTime: '2026-12-05T00:00:00+09:00'});
   assert.notEqual(outlookSeriesKey(a), outlookSeriesKey(next));
-  // 官署・系統・標題が違えば別系列
+  // 💡 官署・系統・標題が違えば別系列
   assert.notEqual(
     outlookSeriesKey(a),
     outlookSeriesKey(
@@ -149,7 +145,7 @@ test('長期見通しの系列キー: 対象周期が同じ再発表は同一系
     ),
   );
   assert.notEqual(outlookSeriesKey(a), outlookSeriesKey(twoWeek()));
-  // 早期注意情報の並行する対象期間（明日まで / 明後日まで）は
+  // ⚠️ 早期注意情報の並行する対象期間（明日まで / 明後日まで）は
   // 標題で別系列になる
   const d61 = possibility({title: '胆振・日高地方早期注意情報（明後日まで）'});
   assert.notEqual(outlookSeriesKey(possibility()), outlookSeriesKey(d61));
@@ -171,9 +167,7 @@ test('長期見通しの系列キー: 対象周期のフォールバック（val
   assert.notEqual(outlookSeriesKey(noCycle), outlookSeriesKey(noCycleNext));
 });
 
-// ------------------------------------------
-// 🔭 トラッカー
-// ------------------------------------------
+// 💡 🔭 トラッカー
 test('長期見通しトラッカー: 系列の初回は通知し、同じ周期の再発表・訂正は抑える', () => {
   const tracker = new EventStateTracker();
   assert.deepEqual(tracker.applyOutlook(seasonal(), false), {
@@ -186,7 +180,7 @@ test('長期見通しトラッカー: 系列の初回は通知し、同じ周期
     text: '訂正された本文',
   });
   assert.equal(tracker.applyOutlook(reissue, false).type, 'skip');
-  // 次の周期は新しい系列として通す
+  // 💡 次の周期は新しい系列として通す
   const next = seasonal({
     key: 'outlook:VPZK50:気象庁本庁:2026-12-03T14:30:00+09:00',
     reportDatetime: '2026-12-03T14:30:00+09:00',
@@ -203,13 +197,13 @@ test('長期見通しトラッカー: 再生分は状態だけ構築し、継続
   const tracker = new EventStateTracker();
   assert.equal(tracker.applyOutlook(seasonal(), true).type, 'skip');
   assert.equal(tracker.applyOutlook(earlyWeather(), true).type, 'skip');
-  // 再生で積んだ系列の続報（実イベント）は初回として扱わない
+  // 💡 再生で積んだ系列の続報（実イベント）は初回として扱わない
   const reissue = seasonal({
     key: 'outlook:VPZK50:気象庁本庁:2026-11-27T14:30:00+09:00',
     reportDatetime: '2026-11-27T14:30:00+09:00',
   });
   assert.equal(tracker.applyOutlook(reissue, false).type, 'skip');
-  // 再生に無かった新しい周期は通す
+  // 💡 再生に無かった新しい周期は通す
   const next = seasonal({
     key: 'outlook:VPZK50:気象庁本庁:2026-12-03T14:30:00+09:00',
     reportDatetime: '2026-12-03T14:30:00+09:00',
@@ -243,7 +237,7 @@ test('長期見通しトラッカー: 保持上限を超えたら古い系列か
   const tracker = new EventStateTracker();
   const first = seasonal();
   tracker.applyOutlook(first, false);
-  // 上限（1000）を超える系列を積む
+  // 💡 上限（1000）を超える系列を積む
   for (let i = 0; i < 1000; i++) {
     tracker.applyOutlook(
       twoWeek({
@@ -255,14 +249,12 @@ test('長期見通しトラッカー: 保持上限を超えたら古い系列か
     );
   }
   assert.equal(tracker.activeCounts.outlook, 1000);
-  // 最も古い季節予報の系列は間引かれているため、その周期の
+  // 💡 最も古い季節予報の系列は間引かれているため、その周期の
   // 再発表は初回として再び通る（上限の作法として許容する）
   assert.equal(tracker.applyOutlook(first, false).type, 'notify');
 });
 
-// ------------------------------------------
-// 🔭 Embed
-// ------------------------------------------
+// 💬 🔭 Embed
 test('長期見通し Embed: 季節予報は見出し（原文）と本文を説明文に出し、対象区域・予報対象時刻を出す', () => {
   const embed = buildOutlookEmbed(seasonal()).toJSON();
   assert.equal(embed.title, '全般1か月予報');
@@ -275,7 +267,7 @@ test('長期見通し Embed: 季節予報は見出し（原文）と本文を説
   assert.equal(fields['予報対象時刻'], '2026/11/28 00:00');
   assert.equal(fields['有効期限'], undefined);
   assert.ok(fields['対象区域']?.startsWith('全国、北日本、東日本'));
-  // 見出しは標題と異なる原文のため、本文の前に付く
+  // 💡 見出しは標題と異なる原文のため、本文の前に付く
   assert.ok(embed.description?.startsWith('北日本では期間のはじめに'));
   assert.ok(
     embed.description?.includes(
@@ -293,7 +285,7 @@ test('長期見通し Embed: 早期天候情報は有効期限を出し、見出
   assert.equal(fields['分類'], '早期天候情報');
   assert.equal(fields['有効期限'], '2026/12/05 14:30');
   assert.equal(fields['対象区域'], '九州南部・奄美地方');
-  // 見出しは標題へのフォールバックのため重ねない
+  // 💡 見出しは標題へのフォールバックのため重ねない
   assert.ok(embed.description?.startsWith('５日平均地域気温平年差'));
   assert.ok(!embed.description?.includes('高温に関する早期天候情報'));
 });
@@ -324,9 +316,7 @@ test('長期見通し Embed: 長い本文は上限で切り詰め、末尾の…
   assert.ok((areas?.value.length ?? 0) <= 1024);
 });
 
-// ------------------------------------------
-// 🔭 Notifier 経由の配送（既定 OFF）
-// ------------------------------------------
+// ⚙️ 🔭 Notifier 経由の配送（既定 OFF）
 function makeNotifier(): {
   notifier: Notifier;
   sent: {channelId: string}[];
@@ -335,7 +325,7 @@ function makeNotifier(): {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-outlook-'));
   const store = new SubscriptionStore(join(dir, 'subscriptions.json'));
   store.load();
-  // c1: 未設定（見通し情報は既定 OFF） / c2: 見通し情報を有効化
+  // ⚙️ c1: 未設定（見通し情報は既定 OFF） / c2: 見通し情報を有効化
   store.upsert({guildId: 'g', channelId: 'c1'});
   store.upsert({guildId: 'g', channelId: 'c2', notifyKinds: {outlook: true}});
   const sent: {channelId: string}[] = [];
@@ -362,7 +352,7 @@ test('Notifier: 長期見通しは既定 OFF に届かず、有効化したチ�
     await notifier.handleEvent(seasonal(), {replay: false});
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 1);
-    // 同じ周期の再発表は増えない
+    // 💡 同じ周期の再発表は増えない
     await notifier.handleEvent(
       seasonal({
         key: 'outlook:VPZK50:気象庁本庁:2026-11-27T14:30:00+09:00',
@@ -372,7 +362,7 @@ test('Notifier: 長期見通しは既定 OFF に届かず、有効化したチ�
       {replay: false},
     );
     assert.equal(to('c2'), 1);
-    // 次の周期は届く
+    // 💡 次の周期は届く
     await notifier.handleEvent(
       seasonal({
         key: 'outlook:VPZK50:気象庁本庁:2026-12-03T14:30:00+09:00',
@@ -383,10 +373,10 @@ test('Notifier: 長期見通しは既定 OFF に届かず、有効化したチ�
       {replay: false},
     );
     assert.equal(to('c2'), 2);
-    // 早期注意情報は有効化したチャンネルにも届かない
+    // ⚠️ 早期注意情報は有効化したチャンネルにも届かない
     await notifier.handleEvent(possibility(), {replay: false});
     assert.equal(to('c2'), 2);
-    // 再生分は届かない
+    // 💡 再生分は届かない
     await notifier.handleEvent(earlyWeather(), {replay: true});
     assert.equal(to('c2'), 2);
   } finally {

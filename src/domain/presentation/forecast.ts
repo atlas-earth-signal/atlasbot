@@ -1,13 +1,11 @@
-// ==========================================
-// 📝 表示ラベル・色の純粋ヘルパー（forecast）
-// ==========================================
+// 🖥️ 📝 表示ラベル・色の純粋ヘルパー（forecast）
 // 📌 Embed（src/discord/embeds/forecast.ts）と地図描画
 // （src/render/maps/）の双方が使う表示用ラベル・色・整形を、
 // discord.js に依存しない domain 層に置く。
 import {CapitalForecast} from '../forecast.js';
 import {isoToJstLabel} from './common.js';
 
-// 気温 "11°/20°"（最低/最高）。片方だけ欠ける場合はその側を
+// 💡 気温 "11°/20°"（最低/最高）。片方だけ欠ける場合はその側を
 // 「―」にし、両方欠ける場合は「―」だけを返す
 export function tempRangeLabel(
   tMin: number | null,
@@ -18,14 +16,14 @@ export function tempRangeLabel(
   return `${f(tMin)}/${f(tMax)}`;
 }
 
-// 降水確率 "降水確率 60%"。源が公開していない場合は「降水確率 ―」
+// 💡 降水確率 "降水確率 60%"。源が公開していない場合は「降水確率 ―」
 export function popLabel(popMax: number | null): string {
   return popMax === null ? '降水確率 ―' : `降水確率 ${Math.round(popMax)}%`;
 }
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
-// 日フィールドの見出し（"今日 12/7（月）"）。日付は JST の暦日と
+// 💡 日フィールドの見出し（"今日 12/7（月）"）。日付は JST の暦日と
 // して曜日を計算する。日付が無ければ「今日」「明日」だけにする
 export function dayFieldName(index: number, date: string | null): string {
   const base = index === 0 ? '今日' : '明日';
@@ -41,7 +39,7 @@ export function dayFieldName(index: number, date: string | null): string {
   return `${base} ${Number(m[2])}/${Number(m[3])}（${weekday}）`;
 }
 
-// 出典と取得時刻の表記（Embed のフッターと表画像のクレジット帯で
+// 🖼️ 出典と取得時刻の表記（Embed のフッターと表画像のクレジット帯で
 // 同じ文面を使うための共通部品）
 export function forecastFooterText(fc: CapitalForecast): string {
   const reportLabel = fc.jmaReportDatetime

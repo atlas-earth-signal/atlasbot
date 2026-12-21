@@ -1,6 +1,4 @@
-// ==========================================
-// 📡 通知の調停（イベントから Embed・送信へ）
-// ==========================================
+// 💬 📡 通知の調停（イベントから Embed・送信へ）
 import {EmbedBuilder} from 'discord.js';
 import type {
   AtlasEventBase,
@@ -190,34 +188,24 @@ export function powerOutageShouldNotify(event: PowerOutageEvent): boolean {
   }
 }
 
-// ------------------------------------------
-// 📦 送信メッセージの形
-// ------------------------------------------
+// 📡 📦 送信メッセージの形
 // 📡 送信メッセージ（Embed＋任意の添付）
 export interface OutgoingMessage {
   // 📝 送信する Embed
   embed: EmbedBuilder;
   // 📦 添付ファイル（任意）
   attachment?: OutgoingAttachment;
-  // ------------------
-  // 本文（任意）。ロールメンション時にだけ使う。
-  // ------------------
+  // 💡 本文（任意）。ロールメンション時にだけ使う。
   content?: string;
-  // ------------------
-  // メンションするロール ID（任意）。
-  // ------------------
+  // 💡 メンションするロール ID（任意）。
   // 送信境界は allowedMentions をこのロールだけに限定する。
   // 編集では付けない（再メンション防止）
   mentionRoleId?: string;
-  // ------------------
-  // 追加の添付ファイル（任意）。
-  // ------------------
+  // 📁 追加の添付ファイル（任意）。
   attachments?: OutgoingAttachment[];
 }
 
-// ------------------
-// メンションを外したメッセージ（編集用）。
-// ------------------
+// 💡 メンションを外したメッセージ（編集用）。
 // 編集で再メンションしないよう、本文とロール指定を取り除く
 function withoutMention(message: OutgoingMessage): OutgoingMessage {
   if (message.mentionRoleId === undefined && message.content === undefined) {
@@ -258,9 +246,7 @@ function allReleasedEmbed(
   }
 }
 
-// ------------------------------------------
-// 📡 通知の調停役
-// ------------------------------------------
+// 📡 📡 通知の調停役
 // ⚠️ イベント受信 → 状態判定 → 重複排除 → 購読フィルタ → 送信、の調停役。
 // 初回接続時の再生分（replay）は通知せず、既見として取り込むだけに
 // する（起動直後に過去72時間分が一斉通知されるのを防ぐ）。ただし
@@ -291,9 +277,7 @@ export class Notifier {
       done: boolean;
       at: number;
       key: string;
-      // ------------------
-      // この系列で既にメンション済みか。
-      // ------------------
+      // 💡 この系列で既にメンション済みか。
       mentioned: boolean;
     }
   >();
@@ -320,9 +304,7 @@ export class Notifier {
       maxScale: number;
       detailApplied: boolean;
       at: number;
-      // ------------------
-      // この系列で既にメンション済みか。
-      // ------------------
+      // 💡 この系列で既にメンション済みか。
       mentioned: boolean;
     }
   >();
@@ -367,24 +349,18 @@ export class Notifier {
       timer: ReturnType<typeof setTimeout> | null;
     }
   >();
-  // ------------------
-  // 気象警報の都道府県単位の集約状態。
-  // ------------------
+  // 🌦️ 気象警報の都道府県単位の集約状態。
   // 都道府県名 -> 区域の同一性 -> 現在発表中の区域イベント。
   // 再生分からも構築し、更新はチャンネルごとの既存メッセージを
   // 編集して反映する（新規投稿の抑制）
   private readonly warningAreas = new Map<string, Map<string, WarningEvent>>();
-  // ------------------
-  // 都道府県単位の警報メッセージの記録。
-  // ------------------
+  // 🌦️ 都道府県単位の警報メッセージの記録。
   // キーは `${channelId}\n${都道府県名}`
   private readonly warningMessages = new Map<
     string,
     {messageId: string; at: number}
   >();
-  // ------------------
-  // 停電の前回投稿分の市区町村（バッジ判定用）。
-  // ------------------
+  // ✅ 停電の前回投稿分の市区町村（バッジ判定用）。
   // キーはイベントの同一性。抑制された縮小・同戸数変化では更新せず、
   // 読者から見た「前回投稿との差分」を保つ。再生分では最後の状態を
   // 基準として取り込む
@@ -392,22 +368,16 @@ export class Notifier {
     string,
     PowerOutageMunicipality[]
   >();
-  // ------------------
-  // 津波でメンション済みのグレード（チャンネル＋同一性）。
-  // ------------------
+  // 🌊 津波でメンション済みのグレード（チャンネル＋同一性）。
   // 同じグレードの続報では再メンションせず、格上げ時だけ改めて
   // メンションする
   private readonly tsunamiMentioned = new Map<
     string,
     {rank: number; at: number}
   >();
-  // ------------------
-  // 警報音つき動画を投稿済みの系列（チャンネル＋系列キー）。
-  // ------------------
+  // 🌦️ 警報音つき動画を投稿済みの系列（チャンネル＋系列キー）。
   private readonly alertVideoSent = new Map<string, number>();
-  // ------------------
-  // 警報音つき動画の生成器（未注入・無効時は undefined）。
-  // ------------------
+  // 🌦️ 警報音つき動画の生成器（未注入・無効時は undefined）。
   private readonly alertVideo?: AlertVideoProvider;
   // 🌊 河川・ダムの通知量抑制ポリシー（state.ts。環境変数で上書き可）
   private readonly policy: RiverDamPolicy;
@@ -439,9 +409,7 @@ export class Notifier {
     trafficPolicy: TrafficAnomalyPolicy = trafficAnomalyPolicyFromEnv(),
     // 💾 重複排除の状態ファイル（未指定ならメモリのみ。ハブ側の仕様）
     dedupeFile?: string,
-    // ------------------
-    // 追加オプション（警報音つき動画の生成器）。
-    // ------------------
+    // 🌦️ 追加オプション（警報音つき動画の生成器）。
     options: {alertVideo?: AlertVideoProvider} = {},
   ) {
     this.alertVideo = options.alertVideo;
@@ -532,9 +500,7 @@ export class Notifier {
         return this.state.applyWeatherInfo(event, replay);
       case 'power-outage':
         /*
-         * ------------------
-         * 集約DTOの再送を抑えるため状態トラッカーで判定する
-         * ------------------
+         * ✅ 集約DTOの再送を抑えるため状態トラッカーで判定する
          */
         return this.state.applyPowerOutage(event, replay);
       case 'telecom-outage':
@@ -563,12 +529,11 @@ export class Notifier {
       this.dedupe.mark(event);
       return;
     }
-    /* ------------------
-       実イベントの重複は状態判定より前に落とす。判定を先に
+    /* ⚠️ 実イベントの重複は状態判定より前に落とす。判定を先に
        通すと、解除済みの警報の古い版の再送で有効集合へ
        戻ったり、クールダウンが延びたりして状態が壊れる。
        再生分は状態構築のため常に判定へ通す。
-       ------------------ */
+     */
     if (!opts.replay && !this.dedupe.shouldNotify(event)) return;
     const decision = this.track(event, opts.replay);
     if (opts.replay) {
@@ -576,9 +541,7 @@ export class Notifier {
       this.observeReplay(event);
       return;
     }
-    // ------------------
-    // 気象警報は都道府県単位で既存メッセージを編集する。
-    // ------------------
+    // 🌦️ 気象警報は都道府県単位で既存メッセージを編集する。
     // 解除・抑制の判定も含めてここで捌き、集約できない場合だけ
     // 従来経路へ倒す。既見化は集約処理の成功後にする
     if (event.kind === 'warning') {
@@ -634,9 +597,7 @@ export class Notifier {
       this.dedupe.mark(event);
       return;
     }
-    // ------------------
-    // 停電は前回投稿との差分バッジつきで組み立てる。
-    // ------------------
+    // 💡 停電は前回投稿との差分バッジつきで組み立てる。
     const embed =
       event.kind === 'power-outage'
         ? buildPowerOutageEmbed(
@@ -661,19 +622,16 @@ export class Notifier {
         embed.setImage(`attachment://${attachment.name}`);
       }
     }
-    /* ------------------
-       Embed構築まで成功してから既見にする。構築失敗で既見に
+    /* 💬 Embed構築まで成功してから既見にする。構築失敗で既見に
        すると、再送されても二度と投稿されないためである。
        送信失敗は一部チャンネルだけ成功しうるため、ここで
        既見にして重複投稿を避ける。
-       ------------------ */
+     */
     this.dedupe.mark(event);
     // 📬 新規投稿が成功したチャンネル数を数え、イベントごとに
     // 1行だけ投稿記録を残す（編集は数えない。配信時間の実測用）
     let postedChannels = 0;
-    // ------------------
-    // 本体が届いたチャンネル（動画の追随先の判定用）。
-    // ------------------
+    // ✅ 本体が届いたチャンネル（動画の追随先の判定用）。
     const deliveredChannelIds = new Set<string>();
     for (const sub of targets) {
       const message = this.withMention({embed, attachment}, sub, event);
@@ -698,9 +656,7 @@ export class Notifier {
     if (postedChannels > 0) {
       this.log(formatPostLog(event, postedChannels, this.now()));
     }
-    // ------------------
-    // 停電の差分基準は投稿できた場合だけ進める。
-    // ------------------
+    // 💡 停電の差分基準は投稿できた場合だけ進める。
     if (event.kind === 'power-outage' && postedChannels > 0) {
       if (event.status === 'recovered') {
         this.powerOutagePrev.delete(eventIdentity(event));
@@ -711,9 +667,7 @@ export class Notifier {
         );
       }
     }
-    // ------------------
-    // 警報音つき動画は本体の後に追随投稿する。
-    // ------------------
+    // 🌦️ 警報音つき動画は本体の後に追随投稿する。
     // 文章とカードの配信を動画生成で遅らせないため、生成はここで
     // 初めて行い、失敗しても本体には影響しない
     await this.deliverAlertVideo(
@@ -724,9 +678,7 @@ export class Notifier {
     );
   }
 
-  // ------------------
-  // 再生分から集約状態だけを構築する。
-  // ------------------
+  // 💡 再生分から集約状態だけを構築する。
   // 警報の区域集合・停電の差分基準・津波のメンション済み・動画の
   // 投稿済みを取り込み、再起動直後の更新で再メンションや動画の
   // 再投稿をしないようにする
@@ -770,9 +722,7 @@ export class Notifier {
     }
   }
 
-  // ------------------
-  // 購読設定に応じたメンションを付ける。
-  // ------------------
+  // 📡 購読設定に応じたメンションを付ける。
   // 条件に当たらない・設定が無い場合はそのまま返す。津波は同じ
   // グレードでメンション済みなら付けない（格上げ時だけ付ける）
   private withMention(
@@ -793,9 +743,7 @@ export class Notifier {
     return {...message, content: mentionContent(roleId), mentionRoleId: roleId};
   }
 
-  // ------------------
-  // 津波のメンション済みを記録する（投稿成功後）。
-  // ------------------
+  // 🌊 津波のメンション済みを記録する（投稿成功後）。
   private recordTsunamiMention(
     channelId: string,
     event: NotifiableEvent,
@@ -811,9 +759,7 @@ export class Notifier {
     });
   }
 
-  // ------------------
-  // メンション・動画の記録の間引き（72時間）。
-  // ------------------
+  // 🕐 メンション・動画の記録の間引き（72時間）。
   private sweepMentionRecords(): void {
     const cutoff = this.now() - 72 * 60 * 60 * 1000;
     for (const [key, entry] of this.tsunamiMentioned) {
@@ -824,9 +770,7 @@ export class Notifier {
     }
   }
 
-  // ------------------
-  // 警報音つき動画の追随投稿。
-  // ------------------
+  // 🌦️ 警報音つき動画の追随投稿。
   // 重大情報の系列ごとにチャンネル単位で1回だけ投稿する。生成は
   // 全チャンネル分を1回で済ませ、失敗時は通常投稿だけになる
   private async deliverAlertVideo(
@@ -861,18 +805,14 @@ export class Notifier {
         '重大情報のため、警報音つきの動画を添付します。音量に注意してください。',
       );
     for (const sub of channels) {
-      // ------------------
-      // 動画では再メンションしない。
-      // ------------------
+      // 💡 動画では再メンションしない。
       if (await this.trySend(sub.channelId, {embed, attachment: video})) {
         this.alertVideoSent.set(`${sub.channelId}\n${series}`, this.now());
       }
     }
   }
 
-  // ------------------
-  // 気象警報を都道府県単位で届ける。
-  // ------------------
+  // 🌦️ 気象警報を都道府県単位で届ける。
   // 同一都道府県の更新は既存メッセージを編集し、新規投稿を抑制する。
   // 解除時は残りの区域、または全解除の旨を編集反映する。集約
   // できない（都道府県不明）場合と、編集対象が無く全解除のまとめ
@@ -890,9 +830,7 @@ export class Notifier {
     }
     if (event.released) areas.delete(eventIdentity(event));
     else areas.set(eventIdentity(event), event);
-    // ------------------
-    // 解除は判定が skip でも編集反映する。
-    // ------------------
+    // ✅ 解除は判定が skip でも編集反映する。
     if (decision.type === 'skip' && !event.released) return true;
     const targets = this.store.targetsFor(event);
     if (event.released) {
@@ -918,9 +856,7 @@ export class Notifier {
         }
       }
       if (areas.size === 0) this.warningAreas.delete(pref);
-      // ------------------
-      // 編集対象が無い全解除だけまとめ通知へ倒す。
-      // ------------------
+      // 📡 編集対象が無い全解除だけまとめ通知へ倒す。
       return editedAny || decision.type !== 'all-released';
     }
     if (decision.type !== 'notify' || targets.length === 0) return true;
@@ -1267,11 +1203,10 @@ export class Notifier {
           (serial === existing.serial && !sameRow && (existing.done || !done)));
       const duplicateDone =
         serial === null && existing.done && done && !sameRow;
-      /* ------------------
-         最終報・取消報の適用後に、同じ報番号（または報番号
+      /* 🖥️ 最終報・取消報の適用後に、同じ報番号（または報番号
          不明）の非終了報で表示を戻さない。同一系列行の追補
          でも、終了表示を消す編集は逆行になるためである。
-         ------------------ */
+       */
       const regressFromDone =
         existing.done &&
         !done &&
@@ -1279,13 +1214,11 @@ export class Notifier {
           existing.serial === null ||
           serial <= existing.serial);
       if (stale || duplicateDone || regressFromDone) return 'suppressed';
-      // ------------------
-      // 警報への格上げで初めてメンション対象になった場合は、
-      // ------------------
+      // 🌦️ 警報への格上げで初めてメンション対象になった場合は、
       // 編集では通知が飛ばないため新規投稿に切り替える。メンション
       // 済みの系列の続報は編集で再メンションしない
       if (message.mentionRoleId !== undefined && !existing.mentioned) {
-        // このまま下の新規投稿へ進む
+        // 💡 このまま下の新規投稿へ進む
       } else {
         try {
           await this.sender.edit(
@@ -1381,9 +1314,7 @@ export class Notifier {
     if (
       existing?.detailApplied &&
       event.maxScale <= existing.maxScale &&
-      // ------------------
-      // 未メンションで条件に当たった更新は抑制しない。
-      // ------------------
+      // 💡 未メンションで条件に当たった更新は抑制しない。
       !(message.mentionRoleId !== undefined && !existing.mentioned)
     ) {
       return 'suppressed';
@@ -1402,9 +1333,7 @@ export class Notifier {
       existing &&
       (isQuakeDetailStage(event) || isDestinationStage) &&
       (existing.maxScale <= 0 || event.maxScale <= existing.maxScale) &&
-      // ------------------
-      // 初めてメンション対象になった場合は新規投稿にする。
-      // ------------------
+      // 💡 初めてメンション対象になった場合は新規投稿にする。
       !(message.mentionRoleId !== undefined && !existing.mentioned)
     ) {
       try {
@@ -1496,20 +1425,17 @@ export function quakeSeriesKey(event: Pick<QuakeEvent, 'key' | 'id'>): string {
   return i > 0 ? event.key.slice(0, i) : event.key;
 }
 
-// ------------------
-// 津波グレードの順位（メンションの格上げ判定用）。
-// ------------------
+// 🌊 津波グレードの順位（メンションの格上げ判定用）。
 function tsunamiGradeRank(grade: string): number {
   if (grade === 'MajorWarning') return 2;
   if (grade === 'Warning') return 1;
   return 0;
 }
 
-/* ------------------
-   添付ファイル名を安全な形へ寄せる。種別名など外部由来の
+/* ⚠️ 添付ファイル名を安全な形へ寄せる。種別名など外部由来の
    文字列が混ざると、空白や区切り文字でattachment参照が
    壊れて画像だけ表示されなくなるためである。
-   ------------------ */
+ */
 function sanitizeAttachment(
   attachment: OutgoingAttachment,
 ): OutgoingAttachment {

@@ -1,6 +1,4 @@
-// ==========================================
-// 📡 ATLASクライアント（REST・SSE 接続）
-// ==========================================
+// 📡 📡 ATLASクライアント（REST・SSE 接続）
 // 📌 ATLASクライアント。
 // 🌐 REST: /v1/status、/v1/events（since= 補完・/quake 用）、/v1/master/*
 // 📡 SSE: /v1/stream を購読し、切断時は REST で取りこぼしを回収してから
@@ -12,9 +10,7 @@ import type {AtlasEventBase, AtlasStatus, MasterDatasetInfo} from '../types.js';
 import {parseSseFrames} from './sse.js';
 import {describeError} from '../../platform/log.js';
 
-// ------------------------------------------
-// 📡 クライアント設定
-// ------------------------------------------
+// ⚙️ 📡 クライアント設定
 export interface AtlasClientOptions {
   // 🌐 接続先 ATLAS ハブのベース URL
   baseUrl: string;
@@ -38,9 +34,7 @@ export interface AtlasClientOptions {
   // 📝 ログ出力先（省略時は無出力）
   log?: (message: string) => void;
   /*
-   * ------------------
-   * REST取得のタイムアウト（ミリ秒、既定30000）
-   * ------------------
+   * ⚙️ REST取得のタイムアウト（ミリ秒、既定30000）
    */
   requestTimeoutMs?: number;
 }
@@ -50,17 +44,14 @@ const RECONNECT_MAX_MS = 60000;
 // 📄 REST 回収のページング上限 (1ページ200件 × 100ページ)。
 // ハブの保持上限 (23,500件) を全て辿っても届く範囲に置く
 const MAX_RECOVERY_PAGES = 100;
-/* ------------------
-   REST応答とSSEフレームの上限。マスターデータは数MB級のため
+/* 📡 REST応答とSSEフレームの上限。マスターデータは数MB級のため
    余裕を持たせつつ、改行の来ないストリームや異常に大きい
    応答でメモリを圧迫しない範囲に置く。
-   ------------------ */
+ */
 const MAX_REST_BYTES = 64 * 1024 * 1024;
 const MAX_SSE_BUFFER_CHARS = 16 * 1024 * 1024;
 
-// ------------------------------------------
-// 📡 ATLAS クライアント本体
-// ------------------------------------------
+// 💡 📡 ATLAS クライアント本体
 export class AtlasClient {
   private readonly baseUrl: string;
   private readonly token: string;
@@ -87,9 +78,7 @@ export class AtlasClient {
   // 📥 onEvent へ渡したイベントの累計（/status 等の診断用）
   private deliveredEvents = 0;
   /*
-   * ------------------
-   * 直近のSSE接続が確立した時刻（バックオフ復帰の判定用）
-   * ------------------
+   * 📡 直近のSSE接続が確立した時刻（バックオフ復帰の判定用）
    */
   private connectedAtMs = 0;
 
@@ -126,11 +115,10 @@ export class AtlasClient {
     return {Authorization: `Bearer ${this.token}`};
   }
 
-  /* ------------------
-     REST応答はタイムアウトとサイズ上限付きで読む。応答が
+  /* 📡 REST応答はタイムアウトとサイズ上限付きで読む。応答が
      返らない・終わらない接続で起動時シードや切断時回収が
      止まり続け、SSE再接続まで塞ぐ事態を防ぐためである。
-     ------------------ */
+   */
   private async getJson<T>(path: string): Promise<T> {
     const res = await this.fetchFn(`${this.baseUrl}${path}`, {
       headers: this.headers(),
@@ -217,9 +205,7 @@ export class AtlasClient {
       all.push(...res.events);
       if (!res.nextCursor) return all;
       /*
-       * ------------------
-       * 同じカーソルが返り続ける応答で無限に辿らない
-       * ------------------
+       * 💡 同じカーソルが返り続ける応答で無限に辿らない
        */
       if (seenCursors.has(res.nextCursor)) {
         this.log('REST 回収のカーソルが繰り返されたため打ち切りました');
@@ -234,11 +220,10 @@ export class AtlasClient {
     return all;
   }
 
-  /* ------------------
-     カーソルを辿って該当イベントを全件取得する公開口。
+  /* 📥 カーソルを辿って該当イベントを全件取得する公開口。
      日刊サマリーや集計が1ページ分（200件）だけで数えて
      過少集計しないために使う。
-     ------------------ */
+   */
   async getAllEvents(params: {
     kind?: string;
     since?: string;
@@ -361,12 +346,11 @@ export class AtlasClient {
         // （シード以降・接続開始前に届いた分を取りこぼさないため）
         if (!firstConnect || this.seeded) await this.catchUp();
         const connected = await this.connectOnce();
-        /* ------------------
-           一度でも接続できた場合はバックオフを戻す。切断は
+        /* 🚨 一度でも接続できた場合はバックオフを戻す。切断は
            例外で表れるため、接続成功の記録なしに成功側だけ
            戻す作りでは、長時間つながった後の切断でも再接続
            間隔が上限まで伸びたままになる。
-           ------------------ */
+         */
         if (connected) backoff = RECONNECT_MIN_MS;
       } catch (err) {
         if (err instanceof ConnectFailedError) {
@@ -374,11 +358,10 @@ export class AtlasClient {
             this.log(`接続が切れました: ${describeError(err.cause)}`);
           }
         } else {
-          /* ------------------
-             一定時間つながっていた接続の切断だけ次回を最短
+          /* 🕐 一定時間つながっていた接続の切断だけ次回を最短
              間隔から始める。接続直後の切断を繰り返す相手へ
              1秒間隔で張り付かないためである。
-             ------------------ */
+           */
           if (Date.now() - this.connectedAtMs >= 30000) {
             backoff = RECONNECT_MIN_MS;
           }
@@ -407,9 +390,7 @@ export class AtlasClient {
       });
     } catch (err) {
       /*
-       * ------------------
-       * 接続前の失敗は「接続できていない」として投げ直す
-       * ------------------
+       * 🚨 接続前の失敗は「接続できていない」として投げ直す
        */
       throw new ConnectFailedError(err);
     }
@@ -456,12 +437,11 @@ export class AtlasClient {
           continue;
         }
         this.noteUpdatedAt(event);
-        /* ------------------
-           1件の処理失敗で接続全体を落とさない。落とすと再接続
+        /* 🚨 1件の処理失敗で接続全体を落とさない。落とすと再接続
            の再生で同じイベントに再び当たって切断を繰り返し、
            後続の速報まで止まるため、失敗した1件だけを記録
            して次へ進む。
-           ------------------ */
+         */
         try {
           if (this.replayPending && this.onReplay) {
             // 📥 起動前履歴: 通知せず土台記録に回す。updatedAt の
@@ -498,9 +478,7 @@ export function sortByUpdatedAt<T extends {updatedAt: string}>(
 }
 
 /*
- * ------------------
- * 接続確立前の失敗を、接続後の切断と区別するための印
- * ------------------
+ * 🚨 接続確立前の失敗を、接続後の切断と区別するための印
  */
 class ConnectFailedError extends Error {
   constructor(override readonly cause: unknown) {
@@ -508,11 +486,10 @@ class ConnectFailedError extends Error {
   }
 }
 
-/* ------------------
-   イベント封筒の最低限の形（種別・キー・更新時刻が文字列）。
+/* ⚠️ イベント封筒の最低限の形（種別・キー・更新時刻が文字列）。
    更新時刻が無いイベントを通すと、回収位置の追跡や重複排除の
    比較が壊れて取りこぼし・再投稿の原因になるため落とす。
-   ------------------ */
+ */
 function isAtlasEventLike(value: unknown): value is AtlasEventBase {
   if (value === null || typeof value !== 'object') return false;
   const e = value as Record<string, unknown>;
@@ -527,9 +504,7 @@ function isAtlasEventLike(value: unknown): value is AtlasEventBase {
 }
 
 /*
- * ------------------
- * 応答本文を上限まで読み、超えたら打ち切ってnullを返す
- * ------------------
+ * 💡 応答本文を上限まで読み、超えたら打ち切ってnullを返す
  */
 async function readBodyTextCapped(
   res: Response,

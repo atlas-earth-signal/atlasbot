@@ -1,6 +1,4 @@
-// ==========================================
-// 🔢 地震イベントの集計
-// ==========================================
+// 🌋 🔢 地震イベントの集計
 import type {QuakeEvent} from './types.js';
 import {scaleLabel} from './scale.js';
 
@@ -55,9 +53,7 @@ export interface QuakeStats {
   latest: QuakeEvent | null;
 }
 
-// ------------------------------------------
-// 🔢 地震イベントの集計
-// ------------------------------------------
+// 🌋 🔢 地震イベントの集計
 export function aggregateQuakes(events: QuakeEvent[]): QuakeStats {
   const scaleCounts = new Map<number, number>();
   let maxEvent: QuakeEvent | null = null;
@@ -81,9 +77,7 @@ export function aggregateQuakes(events: QuakeEvent[]): QuakeStats {
   };
 }
 
-// ------------------------------------------
-// 🌍 地震イベントの出自分類
-// ------------------------------------------
+// 🌋 🌍 地震イベントの出自分類
 // 📌 日刊サマリーの集計単位。国外地震の「震度」は国内の気象庁
 // 震度階級とは限らない（台湾 CWA の震度は中央気象署の階級で、
 // 同じ「震度」という語でも物差しが違う）ため、国内の震度集計へ

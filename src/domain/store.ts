@@ -1,6 +1,4 @@
-// ==========================================
-// 🗄️ 購読ストア（永続化と通知判定）
-// ==========================================
+// 📡 🗄️ 購読ストア（永続化と通知判定）
 import {readFileSync, writeFileSync, renameSync, mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {
@@ -55,15 +53,11 @@ export interface Subscription {
   // 解決する（イベント種別の「未設定は有効」とは逆。明示的な有効化
   // なしに定期投稿を始めないため）
   forecastDaily?: {location: string};
-  // ------------------
-  // ロールメンション設定（任意）。
-  // ------------------
+  // ⚙️ ロールメンション設定（任意）。
   // 重大情報（EEW 警報・震度5弱以上・津波警報級）の新規投稿で
   // 指定ロールへメンションする。未設定は無効（既定 off）
   mention?: MentionSettings;
-  // ------------------
-  // 警報音つき動画の追随投稿（任意）。
-  // ------------------
+  // 🌦️ 警報音つき動画の追随投稿（任意）。
   // 未設定は有効として解決するが、全体の有効化は環境変数
   // ATLASBOT_ALERT_VIDEO_ENABLED の opt-in が前提（config.ts）。
   // false のチャンネルへは動画を投稿しない
@@ -76,9 +70,7 @@ export interface Subscription {
 
 export const DEFAULT_MIN_SCALE = 30;
 
-// ------------------------------------------
-// 📌 種別ごとの購読既定値（未設定チャンネルの解決値）
-// ------------------------------------------
+// 📡 📌 種別ごとの購読既定値（未設定チャンネルの解決値）
 // 📌 チャンネルが種別を明示していない場合に kindEnabled が返す値。
 // 全種別に必ず1件ずつ持つ（型で強制する）。既定 OFF の種別
 // 以外は全て true（「未設定は有効」の解決）。
@@ -134,9 +126,7 @@ export function kindDefaultEnabled(kind: NotifyKind): boolean {
 export const DEFAULT_MIN_MAGNITUDE = 5.0;
 export const DEFAULT_REGION = 'all';
 
-// ------------------------------------------
-// 📌 種別の有効判定と通知判定
-// ------------------------------------------
+// 📡 📌 種別の有効判定と通知判定
 // 📌 種別の有効/無効を解決する。明示値があればそれを優先し、
 // 無ければ種別ごとの既定値（KIND_DEFAULTS）で解決する
 export function kindEnabled(sub: Subscription, kind: NotifyKind): boolean {
@@ -150,9 +140,7 @@ export function forecastDailyEnabled(sub: Subscription): boolean {
   return sub.forecastDaily !== undefined;
 }
 
-// ------------------
-// 警報音つき動画をこのチャンネルへ投稿してよいか。
-// ------------------
+// 🌦️ 警報音つき動画をこのチャンネルへ投稿してよいか。
 // 未設定は有効。全体の有効化（環境変数の opt-in）は呼び出し側で見る
 export function alertVideoEnabled(sub: Subscription): boolean {
   return sub.alertVideo !== false;
@@ -173,9 +161,7 @@ export function shouldNotify(
   return true;
 }
 
-// ------------------------------------------
-// 🌍 国外地震の配信判定
-// ------------------------------------------
+// 🌋 🌍 国外地震の配信判定
 // 📌 英語プロファイルの国外地震配信だけが使う判定。マグニチュード
 // 不明のイベントは通知しない（ジャーナルには残る）。地域 "all" は
 // 全地域に一致する
@@ -191,7 +177,7 @@ export function matchesForeignSubscription(
   return classifyRegion(event.lat, event.lon) === region;
 }
 
-// PTWC 津波速報の配信判定（英語プロファイル専用）。購読の意味は
+// 🌋 PTWC 津波速報の配信判定（英語プロファイル専用）。購読の意味は
 // 国外地震と同じ（マグニチュード下限と地域）で、判定材料は CAP の
 // 震源パラメータ（cap.quake）から取る。規模が読めない速報は
 // 国外地震と同じく通知しない
@@ -281,9 +267,7 @@ function normalizeSubscription(v: unknown): Subscription | null {
         : undefined,
     region: validRegion(o.region),
     forecastDaily: validForecastDaily(o.forecastDaily),
-    // ------------------
-    // メンション設定は検証を通ったものだけを保持する。
-    // ------------------
+    // ⚙️ メンション設定は検証を通ったものだけを保持する。
     mention: validMentionSettings(o.mention),
     alertVideo: typeof o.alertVideo === 'boolean' ? o.alertVideo : undefined,
     createdAt: typeof o.createdAt === 'string' ? o.createdAt : now,
@@ -291,9 +275,7 @@ function normalizeSubscription(v: unknown): Subscription | null {
   };
 }
 
-// ------------------------------------------
-// 🗄️ 購読ストア本体
-// ------------------------------------------
+// 📡 🗄️ 購読ストア本体
 export class SubscriptionStore {
   private subs = new Map<string, Subscription>();
   // 🔒 専用インスタンスモードの対象ギルド。設定時は list() が
@@ -323,11 +305,10 @@ export class SubscriptionStore {
     try {
       raw = readFileSync(this.filePath, 'utf-8');
     } catch (err) {
-      /* ------------------
-         ファイルが無い場合だけ空で開始する。権限不足などで
+      /* 🔐 ファイルが無い場合だけ空で開始する。権限不足などで
          読めないまま空扱いにすると、次回保存で既存の購読を
          上書きして消してしまうため、起動を止めて知らせる。
-         ------------------ */
+       */
       if ((err as {code?: unknown}).code === 'ENOENT') return;
       throw err;
     }
@@ -388,14 +369,10 @@ export class SubscriptionStore {
     minMagnitude?: number;
     region?: string;
     forecastDaily?: {location: string} | null;
-    // ------------------
-    // メンション設定。オブジェクトで設定、null で解除、
-    // ------------------
+    // ⚙️ メンション設定。オブジェクトで設定、null で解除、
     // 省略時は既存値を保つ（forecastDaily と同じ作法）
     mention?: MentionSettings | null;
-    // ------------------
-    // 警報音つき動画の可否。省略時は既存値を保つ。
-    // ------------------
+    // 🌦️ 警報音つき動画の可否。省略時は既存値を保つ。
     alertVideo?: boolean;
   }): Subscription {
     const now = new Date().toISOString();
@@ -439,9 +416,7 @@ export class SubscriptionStore {
       updatedAt: now,
     };
     /*
-     * ------------------
-     * 保存に失敗したらメモリ側も戻し、再起動で消える設定を残さない
-     * ------------------
+     * ⚙️ 保存に失敗したらメモリ側も戻し、再起動で消える設定を残さない
      */
     this.subs.set(sub.channelId, sub);
     try {
@@ -479,7 +454,7 @@ export class SubscriptionStore {
     return this.list().filter(sub => matchesForeignSubscription(sub, event));
   }
 
-  // PTWC 津波速報の通知先（英語プロファイルの津波配信が使う）
+  // 🌊 PTWC 津波速報の通知先（英語プロファイルの津波配信が使う）
   targetsForPtwcTsunami(event: TsunamiEvent): Subscription[] {
     return this.list().filter(sub =>
       matchesPtwcTsunamiSubscription(sub, event),

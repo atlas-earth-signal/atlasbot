@@ -1,6 +1,4 @@
-// ==========================================
-// レイヤー間の import 境界検査
-// ==========================================
+// 📌 レイヤー間の import 境界検査
 // レイヤー構成（自レイヤーと下位レイヤーのみ import 可）:
 //   discord  -> render, domain, platform, config   (discord.js を import できる唯一の層)
 //   render   -> domain, platform, config           (@napi-rs/canvas を import できる唯一の層)
@@ -43,9 +41,7 @@ const violations = [];
 for (const file of walk(srcRoot)) {
   const layer = layerOf(file);
   const text = readFileSync(file, 'utf8');
-  // ------------------
-  // 外部パッケージの境界
-  // ------------------
+  // 💡 外部パッケージの境界
   if (
     layer !== null &&
     layer !== 'discord' &&

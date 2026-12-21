@@ -1,9 +1,5 @@
-// ==========================================
-// 気象警報・注意報の都道府県単位 Embed
-// ==========================================
-// ------------------
-// 同一都道府県の警報更新を1件のメッセージへ集約する。
-// ------------------
+// ⚠️ 気象警報・注意報の都道府県単位 Embed
+// 🌦️ 同一都道府県の警報更新を1件のメッセージへ集約する。
 // 区域ごとのイベントを都道府県単位でまとめ、更新は既存メッセージの
 // 編集で反映する（調停は notify.ts）。解除時はその旨を同じ
 // メッセージへ編集反映し、新規投稿を増やさない。
@@ -17,9 +13,7 @@ import {
 } from '../../domain/presentation/warning.js';
 import {warningColor, warningLines} from './warning.js';
 
-// ------------------
-// 都道府県単位で集約できる警報かどうか
-// ------------------
+// 🌦️ 都道府県単位で集約できる警報かどうか
 // 都道府県名が取れないイベントは集約せず、従来の区域単位投稿へ倒す
 export function warningPrefectureKey(e: WarningEvent): string | null {
   const pref = (e.prefName ?? '').trim();
@@ -27,9 +21,7 @@ export function warningPrefectureKey(e: WarningEvent): string | null {
   return pref;
 }
 
-// ------------------
-// 区域一覧の並び
-// ------------------
+// 📋 区域一覧の並び
 // 重要度の高い区域を先に、同じ重要度では区域名順に並べる
 function sortedAreas(events: readonly WarningEvent[]): WarningEvent[] {
   return [...events].sort(
@@ -39,9 +31,7 @@ function sortedAreas(events: readonly WarningEvent[]): WarningEvent[] {
   );
 }
 
-// ------------------
-// 都道府県単位の警報 Embed
-// ------------------
+// 🌦️ 都道府県単位の警報 Embed
 // events はその都道府県で現在発表中の区域イベント全件。
 // change は直近の更新の種別（発表 / 切替）で見出しに反映する
 export function buildWarningPrefectureEmbed(
@@ -75,9 +65,7 @@ export function buildWarningPrefectureEmbed(
       inline: true,
     });
   }
-  // ------------------
-  // 区域ごとの発表内容を1項目にまとめる。
-  // ------------------
+  // 💡 区域ごとの発表内容を1項目にまとめる。
   const lines = areas.map(e => {
     const area = warningAreaLabel(e.prefName, e.areaName) || e.areaName;
     const warnings = warningLines(e).join('、');
@@ -95,9 +83,7 @@ export function buildWarningPrefectureEmbed(
   return embed;
 }
 
-// ------------------
-// 都道府県内の警報が全て解除されたときの Embed
-// ------------------
+// 🌦️ 都道府県内の警報が全て解除されたときの Embed
 // 既存メッセージをこの内容へ編集して解除を反映する
 export function buildWarningPrefectureReleasedEmbed(
   prefName: string,

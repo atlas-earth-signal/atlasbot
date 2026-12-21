@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 河川・ダムの通知量抑制のテスト
-// ==========================================
+// 🧪 🧪 河川・ダムの通知量抑制のテスト
 // 📌 方針（河川: 氾濫注意以上での変化と回復を全て通知／ダム:
 // 放流の開始・停止を全て通知）と新方針を同じイベント列へ流し、
 // 送信メッセージ数の前後比較で削減を固定する。方針は当時の
@@ -94,9 +92,7 @@ function damEvent(
   } as DamEvent;
 }
 
-// ------------------------------------------
-// 📌 素朴な全件通知の複写（削減量の基準）
-// ------------------------------------------
+// 📡 📌 素朴な全件通知の複写（削減量の基準）
 // 📌 抑制なしの規則: 氾濫注意以上での変化（低下・横ばい移動を
 // 含む）と、そこからの回復を全て通知する
 function naiveRiverPostCount(sevs: number[]): number {
@@ -111,9 +107,7 @@ function naiveRiverPostCount(sevs: number[]): number {
   return count;
 }
 
-// ------------------------------------------
-// 📌 Notifier のハーネス（フェイク送信境界＋可変時計）
-// ------------------------------------------
+// 📡 📌 Notifier のハーネス（フェイク送信境界＋可変時計）
 function makeHarness(notifyKinds?: Record<string, boolean>) {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-volume-'));
   const store = new SubscriptionStore(join(dir, 'subscriptions.json'));
@@ -146,9 +140,7 @@ function makeHarness(notifyKinds?: Record<string, boolean>) {
   };
 }
 
-// ------------------------------------------
-// 🌊 トラッカー: 河川
-// ------------------------------------------
+// 💡 🌊 トラッカー: 河川
 test('river トラッカー: 下限・低下・回復は通知せず、悪化だけを通す', () => {
   let nowMs = T0;
   const t = new EventStateTracker(() => nowMs);
@@ -192,9 +184,7 @@ test('river トラッカー: 再生分は前回状態の構築だけに使う', 
   assert.equal(t.applyRiver(riverEvent('S1', 4, T0), false).type, 'notify'); // 📌 最上位への悪化
 });
 
-// ------------------------------------------
-// 🏞️ トラッカー: ダム
-// ------------------------------------------
+// 💡 🏞️ トラッカー: ダム
 test('dam トラッカー: 放流開始だけを通知し、停止・継続・クールダウン中の再開を抑える', () => {
   let nowMs = T0;
   const t = new EventStateTracker(() => nowMs);
@@ -220,9 +210,7 @@ test('dam トラッカー: 再生分は前回状態の構築だけに使う', ()
   assert.equal(t.applyDam(damEvent(true, T0), false).type, 'notify'); // 📌 停止を挟んだ開始
 });
 
-// ------------------------------------------
-// 📌 ポリシーの環境変数上書き
-// ------------------------------------------
+// ⚙️ 📌 ポリシーの環境変数上書き
 test('riverDamPolicyFromEnv: 上書きと不正値の既定フォールバック', () => {
   const p = riverDamPolicyFromEnv({
     RIVER_COOLDOWN_MS: '1000',
@@ -242,9 +230,7 @@ test('riverDamPolicyFromEnv: 上書きと不正値の既定フォールバック
   assert.equal(bad.damCooldownMs, DEFAULT_RIVER_DAM_POLICY.damCooldownMs);
 });
 
-// ------------------------------------------
-// 🌊 集約 Embed
-// ------------------------------------------
+// 💬 🌊 集約 Embed
 test('buildRiverBatchEmbed: 全観測所を深刻度順に載せ、上限を超えたら件数を明示する', () => {
   const three = [
     riverEvent('S1', 2, T0),
@@ -271,9 +257,7 @@ test('buildRiverBatchEmbed: 全観測所を深刻度順に載せ、上限を超�
   assert.match(manyFields['対象観測所'], /ほか5観測所/);
 });
 
-// ------------------------------------------
-// 📬 Notifier 経由の前後比較（メッセージ数）
-// ------------------------------------------
+// 💡 📬 Notifier 経由の前後比較（メッセージ数）
 test('Notifier river: 雨の波（40観測所の悪化と回復）で素朴な全件通知170件 → 抑制後2件', async () => {
   const h = makeHarness();
   try {

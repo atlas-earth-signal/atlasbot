@@ -1,12 +1,9 @@
 /**
- * ------------------
- * ESLint設定（google/gts共有設定の拡張）
- * ------------------
+ * ⚙️ ESLint設定（google/gts共有設定の拡張）
  * ビルド成果物は対象外とする。日本語文面の全角空白は文字列・
  * 正規表現・テンプレート内では意図した表記なので許容する。
  * テストのdescribe/testはnode:testのランナーが完了を管理する
  * ため、浮動Promiseの検査から既知の安全な呼び出しとして除く。
- * ---------------------------------------------------------
  */
 import gts from 'gts';
 
@@ -18,13 +15,9 @@ export default [
   {
     files: ['**/*.ts'],
     rules: {
-      // ------------------
-      // 意図的例外: == null / != null は null と undefined の同時判定
-      // ------------------
+      // 🚨 意図的例外: == null / != null は null と undefined の同時判定
       eqeqeq: ['error', 'always', {null: 'ignore'}],
-      // ------------------
-      // 意図的例外: _接頭辞は「使わない引数・分割要素」の明示
-      // ------------------
+      // 🚨 意図的例外: _接頭辞は「使わない引数・分割要素」の明示
       '@typescript-eslint/no-unused-vars': [
         'error',
         {argsIgnorePattern: '^_', varsIgnorePattern: '^_'},

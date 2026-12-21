@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 設定読み込みのテスト（英語プロファイル）
-// ==========================================
+// 🧪 🧪 設定読み込みのテスト（英語プロファイル）
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {loadConfig} from '../src/config/config.js';

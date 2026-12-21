@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 降灰予報の表の整形（volcano）のテスト
-// ==========================================
+// 🧪 🧪 降灰予報の表の整形（volcano）のテスト
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {

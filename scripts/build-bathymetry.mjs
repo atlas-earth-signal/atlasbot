@@ -1,6 +1,4 @@
-// ==========================================
-// 海底地形グリッド（assets/osmstyle/bathy-*.bin.gz）の生成スクリプト
-// ==========================================
+// 📌 海底地形グリッド（assets/osmstyle/bathy-*.bin.gz）の生成スクリプト
 // 目的: レポート地図の海底陰影に使う水深グリッドを、NOAA NCEI の
 // ETOPO1（1分グリッド）から再サンプリングして生成する。実行時に
 // ネットワーク取得は行わず、このスクリプトで事前に生成した資産を
@@ -47,13 +45,13 @@ const SOURCE_URL =
   'https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip';
 const RETRIEVED = '2026-12-09';
 
-// 対象グリッド（標高グリッド elev.json と同一幾何）
+// 💡 対象グリッド（標高グリッド elev.json と同一幾何）
 const LAT_MAX = 84;
 const LAT_MIN = -60;
 const STEP = 0.05;
 const COLS = 7200;
 const ROWS = 2880;
-// git に載せる 1 ファイルの上限（標高グリッドと同じ 2.4MB）
+// 📁 git に載せる 1 ファイルの上限（標高グリッドと同じ 2.4MB）
 const CHUNK_MAX = 2_400_000;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -121,7 +119,7 @@ function main(zipPath) {
     );
   }
   const src = new Int16Array(raw.buffer, raw.byteOffset, ncols * nrows);
-  // 原典は grid-registered: ノード (sx, sy) の位置は
+  // 🗺️ 原典は grid-registered: ノード (sx, sy) の位置は
   // lon = xll + sx * cell, lat = (yll + (nrows - 1) * cell) - sy * cell
   // （先頭行が北端）。セル中心配置の対象グリッドとは半セルずれるため、
   // 対象セル中心を原典ノード座標へ写し、重なる 4x4 ノードを台形重みで平均する。
@@ -130,7 +128,7 @@ function main(zipPath) {
   const w = [0.5, 1, 1, 0.5];
   for (let j = 0; j < ROWS; j++) {
     const latC = LAT_MAX - (j + 0.5) * STEP;
-    // 対象セルの緯度範囲 [latC - STEP/2, latC + STEP/2] に重なる
+    // 🗺️ 対象セルの緯度範囲 [latC - STEP/2, latC + STEP/2] に重なる
     // 原典ノード行の先頭（北側）。中心のノード指標は半端数になる
     const fy = (srcLatTop - latC) / cell; // ノード指標（実数、行方向）
     const sy0 = Math.round(fy - 1.5);

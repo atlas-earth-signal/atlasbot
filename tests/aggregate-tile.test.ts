@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 集約タイルイベントの続報抑制テスト
-// ==========================================
+// 🧪 🧪 集約タイルイベントの続報抑制テスト
 // 📌 危険度分布・雷ナウキャストのタイルは県単位の集約 DTO として
 // 届き、集約 key は安定する一方で id は最新更新メンバーのものへ
 // 付け替わり、updatedAt もスナップショットごとに進む。同一 key
@@ -45,17 +43,15 @@ function sedimentTile(over: Partial<SedimentEvent> = {}): SedimentEvent {
   };
 }
 
-// ------------------------------------------
-// 🏔️ 土砂タイルの節目判定
-// ------------------------------------------
+// 🗺️ 🏔️ 土砂タイルの節目判定
 test('土砂タイル: id が付け替わり updatedAt が進んでも、レベル・対象が同じ更新は再投稿しない', () => {
   const t = new EventStateTracker();
-  // 新規発生はレベル2でも通知する
+  // 📡 新規発生はレベル2でも通知する
   assert.deepEqual(t.applySediment(sedimentTile(), false), {
     type: 'notify',
     change: 'publish',
   });
-  // 10分ごとのスナップショット: id と updatedAt だけが変わる
+  // 💡 10分ごとのスナップショット: id と updatedAt だけが変わる
   for (const [id, updatedAt] of [
     ['member-2', '2026-12-09T00:10:00.000Z'],
     ['member-3', '2026-12-09T00:20:00.000Z'],
@@ -70,17 +66,17 @@ test('土砂タイル: id が付け替わり updatedAt が進んでも、レベ�
 test('土砂タイル: レベル上昇は通知し、同レベル・低下・低下からの復帰は抑える', () => {
   const t = new EventStateTracker();
   t.applySediment(sedimentTile(), false);
-  // 2→3 の上昇は通知する
+  // 📡 2→3 の上昇は通知する
   assert.deepEqual(
     t.applySediment(sedimentTile({id: 'member-2', level: 3}), false),
     {type: 'notify', change: 'change'},
   );
-  // 同レベルの繰り返しは抑える
+  // 💡 同レベルの繰り返しは抑える
   assert.deepEqual(
     t.applySediment(sedimentTile({id: 'member-3', level: 3}), false),
     {type: 'skip'},
   );
-  // 低下は抑え、元のレベルへ戻っても再通知しない
+  // 📡 低下は抑え、元のレベルへ戻っても再通知しない
   assert.deepEqual(
     t.applySediment(sedimentTile({id: 'member-4', level: 2}), false),
     {type: 'skip'},
@@ -89,7 +85,7 @@ test('土砂タイル: レベル上昇は通知し、同レベル・低下・低
     t.applySediment(sedimentTile({id: 'member-5', level: 3}), false),
     {type: 'skip'},
   );
-  // 最大レベルを上回る上昇は通知する
+  // 📡 最大レベルを上回る上昇は通知する
   assert.deepEqual(
     t.applySediment(sedimentTile({id: 'member-6', level: 4}), false),
     {type: 'notify', change: 'change'},
@@ -99,7 +95,7 @@ test('土砂タイル: レベル上昇は通知し、同レベル・低下・低
 test('土砂タイル: 対象が変われば通知し、解除で全解除、再発生は新規になる', () => {
   const t = new EventStateTracker();
   t.applySediment(sedimentTile(), false);
-  // 同じ key のまま対象名が変わった更新は通知する
+  // 📡 同じ key のまま対象名が変わった更新は通知する
   assert.deepEqual(
     t.applySediment(
       sedimentTile({id: 'member-2', prefName: '熊本県', cityName: '熊本県'}),
@@ -107,7 +103,7 @@ test('土砂タイル: 対象が変われば通知し、解除で全解除、再
     ),
     {type: 'notify', change: 'change'},
   );
-  // 対象が特定できて key が変わった集約は新規として通知する
+  // 📡 対象が特定できて key が変わった集約は新規として通知する
   assert.deepEqual(
     t.applySediment(
       sedimentTile({
@@ -120,7 +116,7 @@ test('土砂タイル: 対象が変われば通知し、解除で全解除、再
     ),
     {type: 'notify', change: 'publish'},
   );
-  // 個別解除は通知せず、最後の対象の解除で全解除を1件だけ
+  // 📡 個別解除は通知せず、最後の対象の解除で全解除を1件だけ
   assert.deepEqual(
     t.applySediment(sedimentTile({id: 'member-4', released: true}), false),
     {type: 'skip'},
@@ -138,7 +134,7 @@ test('土砂タイル: 対象が変われば通知し、解除で全解除、再
     ),
     {type: 'all-released'},
   );
-  // 解除後に再び現れたら新規発生として通知する
+  // 📡 解除後に再び現れたら新規発生として通知する
   assert.deepEqual(t.applySediment(sedimentTile({id: 'member-6'}), false), {
     type: 'notify',
     change: 'publish',
@@ -157,9 +153,7 @@ test('土砂タイル: 再生分で構築した状態が基準になり、同レ
   );
 });
 
-// ------------------------------------------
-// 🌊 洪水タイル・⚡ 雷活動度の節目判定
-// ------------------------------------------
+// 🗺️ 🌊 洪水タイル・⚡ 雷活動度の節目判定
 // 🌊 洪水タイル集約イベント（深刻度 = タイルの最大レベル）
 function floodTile(over: Partial<FloodEvent> = {}): FloodEvent {
   return {
@@ -191,21 +185,21 @@ test('洪水タイル: id が付け替わっても同レベルの更新は抑え
     type: 'notify',
     change: 'publish',
   });
-  // 同レベルのスナップショット更新は抑える
+  // 💡 同レベルのスナップショット更新は抑える
   assert.deepEqual(t.applyFlood(floodTile({id: 'member-2'}), false), {
     type: 'skip',
   });
-  // レベル4（氾濫危険相当）への上昇はクールダウン中でも通知する
+  // ⚠️ レベル4（氾濫危険相当）への上昇はクールダウン中でも通知する
   assert.deepEqual(
     t.applyFlood(floodTile({id: 'member-3', severity: 4}), false),
     {type: 'notify', change: 'change'},
   );
-  // 同レベルの繰り返しは抑える
+  // 💡 同レベルの繰り返しは抑える
   assert.deepEqual(
     t.applyFlood(floodTile({id: 'member-4', severity: 4}), false),
     {type: 'skip'},
   );
-  // 解除は締めとして1件だけ通知する
+  // 📡 解除は締めとして1件だけ通知する
   assert.deepEqual(
     t.applyFlood(
       floodTile({id: 'member-5', severity: 0, cancelled: true}),
@@ -254,11 +248,11 @@ test('雷活動度: id が付け替わっても同程度の更新は抑え、活
     type: 'notify',
     change: 'publish',
   });
-  // 同程度のスナップショット更新は抑える
+  // 💡 同程度のスナップショット更新は抑える
   assert.deepEqual(t.applyLightning(lightningTile({id: 'member-2'}), false), {
     type: 'skip',
   });
-  // 活動度3への上昇は通知する
+  // 📡 活動度3への上昇は通知する
   assert.deepEqual(
     t.applyLightning(
       lightningTile({
@@ -270,7 +264,7 @@ test('雷活動度: id が付け替わっても同程度の更新は抑え、活
     ),
     {type: 'notify', change: 'change'},
   );
-  // 全解除は1件だけ通知する
+  // 📡 全解除は1件だけ通知する
   assert.deepEqual(
     t.applyLightning(
       lightningTile({
@@ -285,9 +279,7 @@ test('雷活動度: id が付け替わっても同程度の更新は抑え、活
   );
 });
 
-// ------------------------------------------
-// 📡 Notifier 経由の投稿数
-// ------------------------------------------
+// 💡 📡 Notifier 経由の投稿数
 test('Notifier: 土砂タイルはレベル・対象が変わらない更新で再投稿せず、上昇・対象変化・全解除で投稿する', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-aggregate-tile-'));
   const store = new SubscriptionStore(join(dir, 'subscriptions.json'));
@@ -303,10 +295,10 @@ test('Notifier: 土砂タイルはレベル・対象が変わらない更新で�
   };
   const notifier = new Notifier(store, sender);
   try {
-    // 新規発生
+    // 💡 新規発生
     await notifier.handleEvent(sedimentTile(), {replay: false});
     assert.equal(sent, 1);
-    // 10分ごとのスナップショット更新（id 付け替え・updatedAt 前進）
+    // 💡 10分ごとのスナップショット更新（id 付け替え・updatedAt 前進）
     await notifier.handleEvent(
       sedimentTile({id: 'member-2', updatedAt: '2026-12-09T00:10:00.000Z'}),
       {replay: false},
@@ -316,7 +308,7 @@ test('Notifier: 土砂タイルはレベル・対象が変わらない更新で�
       {replay: false},
     );
     assert.equal(sent, 1);
-    // レベル上昇
+    // 💡 レベル上昇
     await notifier.handleEvent(
       sedimentTile({
         id: 'member-4',
@@ -326,7 +318,7 @@ test('Notifier: 土砂タイルはレベル・対象が変わらない更新で�
       {replay: false},
     );
     assert.equal(sent, 2);
-    // 対象変化（別の集約単位の新規発生）
+    // 💡 対象変化（別の集約単位の新規発生）
     await notifier.handleEvent(
       sedimentTile({
         id: 'member-5',
@@ -338,7 +330,7 @@ test('Notifier: 土砂タイルはレベル・対象が変わらない更新で�
       {replay: false},
     );
     assert.equal(sent, 3);
-    // 個別解除は投稿せず、全解除で1件投稿する
+    // 💡 個別解除は投稿せず、全解除で1件投稿する
     await notifier.handleEvent(
       sedimentTile({
         id: 'member-6',

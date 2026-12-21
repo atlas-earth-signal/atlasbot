@@ -1,6 +1,4 @@
-// ==========================================
-// 🏞️ 河川観測値の Embed
-// ==========================================
+// 💬 🏞️ 河川観測値の Embed
 // 🏞️ 河川観測値の Embed。SSE へは基準水位との比較状態（levelState）の
 // 遷移時だけ配信され、Bot 側では氾濫注意水位超過以上への「悪化」
 // だけを通知する（state.ts の判定。低下・回復は通知せず、
@@ -25,9 +23,7 @@ export function riverThresholdLine(e: RiverEvent): string {
   return parts.join(' / ');
 }
 
-// ------------------------------------------
-// 🏞️ 河川 Embed の構築
-// ------------------------------------------
+// 💬 🏞️ 河川 Embed の構築
 export function buildRiverEmbed(e: RiverEvent): EmbedBuilder {
   const embed = new EmbedBuilder()
     .setTitle(`${e.riverName} ${e.stationName}（${e.levelState}）`)
@@ -61,9 +57,7 @@ export function buildRiverEmbed(e: RiverEvent): EmbedBuilder {
   return embed;
 }
 
-// ------------------------------------------
-// 🌊 水系単位の集約 Embed
-// ------------------------------------------
+// 💬 🌊 水系単位の集約 Embed
 // 🌊 同一水系で短時間に悪化した観測所を1件にまとめた Embed。
 // notify.ts のバッチが、窓（既定60秒）内に届いた悪化を水系ごとに
 // 集めてから呼ぶ。並びは深刻度の高い順で、地図は最も深刻な

@@ -1,6 +1,4 @@
-// ==========================================
-// ⚡ 雷活動度の Embed
-// ==========================================
+// 💬 ⚡ 雷活動度の Embed
 // ⚡ 雷活動度の Embed。heat と同じ「現在有効な集合」型で、通知は
 // 県の新規発生・活動度3以上への上昇・全解除の節目だけ（判定は
 // state.ts のトラッカー）。個別県の解除は通知せず、全解除だけを
@@ -41,9 +39,7 @@ export function lightningMunicipalityLine(e: LightningEvent, max = 10): string {
     : names.join('、');
 }
 
-// ------------------------------------------
-// ⚡ 雷活動度 Embed の構築
-// ------------------------------------------
+// 💬 ⚡ 雷活動度 Embed の構築
 export function buildLightningEmbed(e: LightningEvent): EmbedBuilder {
   const embed = new EmbedBuilder()
     .setTitle(`雷活動度${knownDisplayName(e.prefName) ? ` ${e.prefName}` : ''}`)

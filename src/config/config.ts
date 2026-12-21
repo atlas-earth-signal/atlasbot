@@ -1,6 +1,4 @@
-// ==========================================
-// 📌 設定の読み込み（環境変数）
-// ==========================================
+// ⚙️ 📌 設定の読み込み（環境変数）
 // 📌 環境変数からの設定読み込みと検証。実トークンは .env
 // （リポジトリ外）で管理し、ここでは読むだけにする。
 // 📌 3インスタンス（ja / global / dedicated）は同一コードベースで、
@@ -48,16 +46,12 @@ export interface Config {
   logLevel: LogLevelName;
   // 🗂️ 地図素材（assets/）の配置先上書き（任意）
   assetsDir: string | null;
-  // ------------------
-  // 警報音つき動画の追随投稿が有効か。
-  // ------------------
+  // 🌦️ 警報音つき動画の追随投稿が有効か。
   // 既定は無効で、ATLASBOT_ALERT_VIDEO_ENABLED=1 の明示 opt-in で
   // 有効になる。生成には ffmpeg が必要で、無い環境では通常投稿
   // だけにフォールバックする
   alertVideoEnabled: boolean;
-  // ------------------
-  // ffmpeg の実行ファイルの上書き（任意）。
-  // ------------------
+  // 📁 ffmpeg の実行ファイルの上書き（任意）。
   ffmpegPath: string | null;
 }
 
@@ -121,9 +115,7 @@ function parseLogLevel(env: NodeJS.ProcessEnv): LogLevelName {
   );
 }
 
-// ------------------------------------------
-// 📌 設定の読み込み
-// ------------------------------------------
+// ⚙️ 📌 設定の読み込み
 export function loadConfig(
   env: NodeJS.ProcessEnv = process.env,
   opts: {profile?: AtlasbotProfile} = {},
@@ -164,11 +156,10 @@ export function loadConfig(
       `環境変数 ATLAS_BASE_URL は http(s) URL で指定してください: ${atlasBaseUrl}`,
     );
   }
-  /* ------------------
-     認証情報・クエリ・フラグメント付きURLは受け付けない。
+  /* ⚠️ 認証情報・クエリ・フラグメント付きURLは受け付けない。
      パスを連結する作りのためクエリがあると接続先が壊れ、
      URL内認証情報はログやエラーへ漏れる恐れがある。
-     ------------------ */
+   */
   if (parsedUrl.username || parsedUrl.password) {
     throw new Error(
       '環境変数 ATLAS_BASE_URL に認証情報を含めないでください（ATLAS_TOKEN を使ってください）',

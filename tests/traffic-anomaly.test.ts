@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 交通量異常のテスト
-// ==========================================
+// 🧪 🧪 交通量異常のテスト
 // 📌 交通量異常: 観測点・方向ごとの有効集合型で、ハブ側の
 // 発火条件（平常比0.4以下が2スロット継続）そのものが節目
 // であるため、トラッカーは発火と解消だけを通す。表示は
@@ -110,9 +108,7 @@ const NOTIFY_PUBLISH = {type: 'notify', change: 'publish'} as const;
 const NOTIFY_CHANGE = {type: 'notify', change: 'change'} as const;
 const SKIP = {type: 'skip'} as const;
 
-// ------------------------------------------
-// 🚗 トラッカー（発火と解消だけが節目）
-// ------------------------------------------
+// 💡 🚗 トラッカー（発火と解消だけが節目）
 test('トラッカー traffic-anomaly: 初回の発火だけを通し、継続中の更新は抑える', () => {
   const s = new EventStateTracker();
   assert.deepEqual(s.applyTrafficAnomaly(firing(), false), NOTIFY_PUBLISH);
@@ -177,9 +173,7 @@ test('トラッカー traffic-anomaly: 再生分は状態だけを構築し、�
   assert.deepEqual(s.applyTrafficAnomaly(released(), false), NOTIFY_CHANGE);
 });
 
-// ------------------------------------------
-// 🚗 Embed
-// ------------------------------------------
+// 💬 🚗 Embed
 test('交通量異常 Embed: 発火は観測点・方向・平常比・観測/平常交通量・継続・座標を出す', () => {
   const embed = buildTrafficAnomalyEmbed(anomaly()).toJSON();
   assert.equal(embed.title, '交通量の異常な落ち込み 観測点 3310920 上り');
@@ -309,9 +303,7 @@ test('交通量異常の集約 Embed: 複数観測点を1件にまとめ、上�
   );
 });
 
-// ------------------------------------------
-// 🚗 地図（観測点マーカー＋平常比ゲージ）
-// ------------------------------------------
+// 🗺️ 🚗 地図（観測点マーカー＋平常比ゲージ）
 test('交通量ゲージ: 平常値が境界になり、観測値が現在値になる', () => {
   const spec = trafficAnomalyGaugeSpec(anomaly());
   assert.ok(spec);
@@ -440,9 +432,7 @@ test('サンプル: /test 用サンプルは実観測点の素性で Embed が�
   assert.equal(embed.title, '交通量の異常な落ち込み 観測点 3310920 上り');
 });
 
-// ------------------------------------------
-// 🚗 Notifier 経由の配送（既定 OFF＋集約バッチ）
-// ------------------------------------------
+// ⚙️ 🚗 Notifier 経由の配送（既定 OFF＋集約バッチ）
 function makeNotifier(): {
   notifier: Notifier;
   sent: {channelId: string; title: string | undefined}[];
@@ -451,7 +441,7 @@ function makeNotifier(): {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-traffic-'));
   const store = new SubscriptionStore(join(dir, 'subscriptions.json'));
   store.load();
-  // c1: 未設定（交通量異常は既定 OFF） / c2: 交通量異常を有効化
+  // ⚙️ c1: 未設定（交通量異常は既定 OFF） / c2: 交通量異常を有効化
   store.upsert({guildId: 'g', channelId: 'c1'});
   store.upsert({
     guildId: 'g',
@@ -484,25 +474,25 @@ test('Notifier: 交通量異常は既定 OFF に届かず、有効化したチ�
       seq += 1;
       return {...e, updatedAt: `2026-12-03T04:4${seq}:00.000Z`};
     };
-    // 発火はバッチの窓が閉じるまで送られず、フラッシュで届く
+    // 💡 発火はバッチの窓が閉じるまで送られず、フラッシュで届く
     await notifier.handleEvent(next(firing()), {replay: false});
     assert.equal(to('c2'), 0);
     await notifier.flushTrafficAnomalyBatches();
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 1);
-    // 継続中の更新は増えない
+    // 💡 継続中の更新は増えない
     await notifier.handleEvent(next(anomaly()), {replay: false});
     await notifier.flushTrafficAnomalyBatches();
     assert.equal(to('c2'), 1);
-    // 解消が届く
+    // 💡 解消が届く
     await notifier.handleEvent(next(released()), {replay: false});
     await notifier.flushTrafficAnomalyBatches();
     assert.equal(to('c2'), 2);
-    // 発火を見ていない解消は届かない
+    // 💡 発火を見ていない解消は届かない
     await notifier.handleEvent(next(released()), {replay: false});
     await notifier.flushTrafficAnomalyBatches();
     assert.equal(to('c2'), 2);
-    // 再生分は届かない（状態だけが構築される）
+    // 💡 再生分は届かない（状態だけが構築される）
     await notifier.handleEvent(next(firing()), {replay: true});
     await notifier.flushTrafficAnomalyBatches();
     assert.equal(to('c2'), 2);

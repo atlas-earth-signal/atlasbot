@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 津波・台風・熱中症のゲージのテスト
-// ==========================================
+// 🧪 🧪 津波・台風・熱中症のゲージのテスト
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {OVERVIEW_Y, fittedPanelBottom} from '../src/render/maps/core.js';
@@ -37,9 +35,7 @@ const BASE = {
   updatedAt: '2026-11-28T00:00:00.000Z',
 };
 
-// ------------------------------------------
-// 🌊 津波
-// ------------------------------------------
+// 🌊 🌊 津波
 const TSUNAMI_ZONES = {
   岩手県沿岸: {code: 1, lat: 39.0, lon: 141.9, stations: 5},
   宮城県沿岸: {code: 2, lat: 38.3, lon: 141.0, stations: 6},
@@ -228,9 +224,7 @@ test('buildTsunamiMapPng: ゲージつきでも PNG が生成される', async (
   assert.ok(png.length > 0);
 });
 
-// ------------------------------------------
-// 🌀 台風
-// ------------------------------------------
+// 🌦️ 🌀 台風
 function typhoonEvent(patch: Partial<TyphoonEvent> = {}): TyphoonEvent {
   return {
     ...BASE,
@@ -335,9 +329,7 @@ test('buildTyphoonMapPng: 2本のスケールつきでも PNG が生成される
   assert.ok(png.length > 0);
 });
 
-// ------------------------------------------
-// 🌡️ 熱中症
-// ------------------------------------------
+// 💡 🌡️ 熱中症
 function square(lon: number, lat: number, size = 0.8): [number, number][][][] {
   return [
     [

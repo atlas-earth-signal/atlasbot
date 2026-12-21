@@ -1,6 +1,4 @@
-// ==========================================
-// 🌏 オリジナル世界地図のテスト
-// ==========================================
+// 🧪 🌏 オリジナル世界地図のテスト
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {skipWithoutWorld} from './helpers/assets.js';
@@ -40,10 +38,10 @@ test('投影: 中心経度が矩形の中央、東京は中心付近に出る', 
 
 test('useWorldOverview: 日本周辺は広域概観、遠方だけ世界地図', () => {
   assert.equal(useWorldOverview(null), false);
-  // 千島・台湾は日本周辺の広域ビューで足りる
+  // 💡 千島・台湾は日本周辺の広域ビューで足りる
   assert.equal(useWorldOverview({lat: 49.154, lon: 156.201}), false);
   assert.equal(useWorldOverview({lat: 24.4, lon: 121.9}), false);
-  // アリューシャン・インドネシア・南米は世界地図
+  // 🗺️ アリューシャン・インドネシア・南米は世界地図
   assert.equal(useWorldOverview({lat: 51.4, lon: 177.6}), true);
   assert.equal(useWorldOverview({lat: -2.5, lon: 102}), true);
   assert.equal(useWorldOverview({lat: -30, lon: -70}), true);

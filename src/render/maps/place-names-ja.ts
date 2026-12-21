@@ -1,6 +1,4 @@
-// ==========================================
-// 🏷️ 海外地名の日本語表記辞書
-// ==========================================
+// 📋 🏷️ 海外地名の日本語表記辞書
 // 📌 Natural Earth の地名は英語/現地表記なので、地図ラベルでは
 // 日本語の標準外名 (エクソニム) に統一する。主要都市 (首都と
 // 人口上位) を収録し、無いものは原表記のまま出す。
@@ -777,7 +775,7 @@ export const CITY_NAME_JA: Record<string, string> = {
   Ürümqi: 'ウルムチ',
   İzmir: 'イズミル',
   Ōsaka: '大阪',
-  // 🇹🇼 台湾の県市レベル地名 (人口上位には入らないが地図で目立つ)
+  // 🗺️ 🇹🇼 台湾の県市レベル地名 (人口上位には入らないが地図で目立つ)
   Keelung: '基隆',
   Taoyuan: '桃園',
   Hsinchu: '新竹',
@@ -1711,7 +1709,7 @@ export const REGION_NAME_JA: Record<string, string> = {
 export function placeNameJa(name: string, lat?: number): string {
   if (name === 'Kochi')
     return lat !== undefined && lat < 30 ? 'コーチ' : '高知';
-  // Luzhou: 四川省の瀘州 (北緯約28.9) と台湾の蘆洲 (北緯約25.1)
+  // 💡 Luzhou: 四川省の瀘州 (北緯約28.9) と台湾の蘆洲 (北緯約25.1)
   if (name === 'Luzhou') return lat !== undefined && lat < 28 ? '蘆洲' : '瀘州';
   return CITY_NAME_JA[name] ?? name;
 }

@@ -1,6 +1,4 @@
-/* ==============================
-   ATLAS速報カード取得テスト
-   ============================== */
+/* 🧪 ATLAS速報カード取得テスト */
 import {describe, test} from 'node:test';
 import assert from 'node:assert/strict';
 import {AtlasCardImageProvider} from '../src/render/atlas-card.js';
@@ -8,9 +6,7 @@ import type {MapProvider} from '../src/domain/ports.js';
 import type {NotifiableEvent} from '../src/domain/types.js';
 
 /*
- * ------------------
- * 署名・IHDR・IENDを持つ最小の完全なPNG
- * ------------------
+ * 🖼️ 署名・IHDR・IENDを持つ最小の完全なPNG
  */
 const PNG = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),

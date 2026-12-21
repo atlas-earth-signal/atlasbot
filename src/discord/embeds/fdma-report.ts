@@ -1,6 +1,4 @@
-// ==========================================
-// 🚒 災害被害報（消防庁）の Embed
-// ==========================================
+// 💬 🚒 災害被害報（消防庁）の Embed
 // 🚒 消防庁「災害情報」の被害報（災害ごとの被害状況報告 PDF）を
 // ハブが1災害1イベントに変換したものの Embed。最新値型のため
 // 通知は新規災害と被害数値が変わった報だけ（判定は state.ts の
@@ -157,9 +155,7 @@ export function fdmaHqLines(e: FdmaReportEvent, max = 10): string[] {
   return lines;
 }
 
-// ------------------------------------------
-// 🚒 災害被害報 Embed の構築
-// ------------------------------------------
+// 💬 🚒 災害被害報 Embed の構築
 export function buildFdmaReportEmbed(e: FdmaReportEvent): EmbedBuilder {
   const embed = new EmbedBuilder()
     .setTitle(truncateText(e.title, 256))

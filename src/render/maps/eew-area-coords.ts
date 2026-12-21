@@ -1,6 +1,4 @@
-// ==========================================
-// 📚 EEW 細分区域の代表座標の導出
-// ==========================================
+// 🌋 📚 EEW 細分区域の代表座標の導出
 // 座標リソースは ATLAS マスターデータ（stations + station-prefs）
 // から組み立てた索引を使う。
 //
@@ -37,9 +35,7 @@ export interface PrefStation {
 // 📍 都道府県名 → その都道府県の観測点（座標つき）の一覧
 export type PrefStationIndex = ReadonlyMap<string, PrefStation[]>;
 
-// ------------------------------------------
-// 📦 索引の構築
-// ------------------------------------------
+// 💡 📦 索引の構築
 /**
  * 📦 ATLAS マスターデータ（震度観測点と観測点→都道府県）から索引を作る。
  * station-prefs のキーは観測点名で、座標は stations の addr で引く。
@@ -96,7 +92,7 @@ export function normalizeEewPref(
   return prefByCore(index).get(s) ?? null;
 }
 
-// 地域名の先頭から都道府県を割り出す（pref が引けない場合の補助）
+// 💡 地域名の先頭から都道府県を割り出す（pref が引けない場合の補助）
 function prefFromAreaName(
   index: PrefStationIndex,
   areaName: string,
@@ -108,9 +104,7 @@ function prefFromAreaName(
   return null;
 }
 
-// ------------------------------------------
-// 📍 地域名の分解（キーワード + 方角）
-// ------------------------------------------
+// 💡 📍 地域名の分解（キーワード + 方角）
 const DIRECTIONS = [
   '北東部',
   '北西部',
@@ -183,7 +177,7 @@ function percentile(values: number[], q: number): number {
   return sorted[idx];
 }
 
-// 観測点群を方角側の部分集合に絞る。境は観測点群自身の中央値
+// 💡 観測点群を方角側の部分集合に絞る。境は観測点群自身の中央値
 function directionalSubset(
   points: PrefStation[],
   dir: Direction,
@@ -236,9 +230,7 @@ function directionalSubset(
   }
 }
 
-// ------------------------------------------
-// 📍 地域の代表座標
-// ------------------------------------------
+// 🗺️ 📍 地域の代表座標
 /**
  * 📍 EEW の細分区域1件の代表座標を導出する。導出できなければ null
  * （呼び出し側は描画対象から外す）。規則はファイル冒頭のとおり。
@@ -300,9 +292,7 @@ export function resolveEewAreaCoord(
   return medoidCoord(pool);
 }
 
-// ------------------------------------------
-// 📍 EEW 全地域の解決
-// ------------------------------------------
+// 🌋 📍 EEW 全地域の解決
 export interface EewAreaPoint {
   // 📝 都道府県名
   pref: string;
@@ -358,9 +348,7 @@ export function resolveEewAreaPoints(
   return {points, unresolved};
 }
 
-// ------------------------------------------
-// 📍 震源地域のフォールバック（地域別震度が無い電文向け）
-// ------------------------------------------
+// 🌋 📍 震源地域のフォールバック（地域別震度が無い電文向け）
 // 📌 予報級の EEW では ATLAS の areaScales が空で届くことがある
 // （P2P 556 は警報対象のみ、Wolfx の WarnArea は警報寄り、DMDSS の
 // 予報電文は地域別の行にならない）。そのままだと地図に震源の × しか

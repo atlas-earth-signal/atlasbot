@@ -1,6 +1,4 @@
-// ==========================================
-// 📝 表示ラベル・色の純粋ヘルパー（marine-forecast）
-// ==========================================
+// 🖥️ 📝 表示ラベル・色の純粋ヘルパー（marine-forecast）
 // 📌 Embed（src/discord/embeds/marine-forecast.ts）と地図描画
 // （src/render/maps/）の双方が使う表示用ラベル・色・整形を、
 // discord.js に依存しない domain 層に置く。

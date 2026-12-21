@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 専用インスタンスモード（ギルドロック）のテスト
-// ==========================================
+// 🧪 🧪 専用インスタンスモード（ギルドロック）のテスト
 // 📌 ATLASBOT_GUILD_ID の読み込み、登録先ギルドの解決、対象外
 // ギルドの判定、購読ストアのギルド絞り込みを固定する。専用
 // モード未指定（既存2インスタンス）で挙動が変わらないことも
@@ -48,11 +46,11 @@ test('effectiveGuildId prefers the dedicated guild over the dev guild', () => {
 });
 
 test('foreign guild and interaction guards only bite in dedicated mode', () => {
-  // 専用モード未指定: どこも対象外にしない
+  // 💡 専用モード未指定: どこも対象外にしない
   assert.equal(isForeignGuild(null, 'any'), false);
   assert.equal(isInteractionAllowed(null, 'any'), true);
   assert.equal(isInteractionAllowed(null, null), true);
-  // 専用モード: 対象ギルドだけを通す
+  // 💡 専用モード: 対象ギルドだけを通す
   assert.equal(isForeignGuild('g1', 'g1'), false);
   assert.equal(isForeignGuild('g1', 'g2'), true);
   assert.equal(isInteractionAllowed('g1', 'g1'), true);
@@ -76,7 +74,7 @@ const QUAKE = {kind: 'quake', maxScale: 50} as unknown as AtlasEventBase;
 test('guild scope limits subscription resolution to the dedicated guild', () => {
   const {store, cleanup} = storeWithTwoGuilds();
   try {
-    // 未設定: 全ギルドが対象
+    // ⚙️ 未設定: 全ギルドが対象
     assert.deepEqual(
       store.list().map(s => s.channelId),
       ['c1', 'c2'],
@@ -85,7 +83,7 @@ test('guild scope limits subscription resolution to the dedicated guild', () => 
       store.targetsFor(QUAKE).map(s => s.channelId),
       ['c1', 'c2'],
     );
-    // 設定時: 対象ギルドだけに閉じる
+    // ⚙️ 設定時: 対象ギルドだけに閉じる
     store.setGuildScope('g1');
     assert.deepEqual(
       store.list().map(s => s.channelId),
@@ -99,7 +97,7 @@ test('guild scope limits subscription resolution to the dedicated guild', () => 
       store.targetsForKind('quake').map(s => s.channelId),
       ['c1'],
     );
-    // 解除すると全ギルドへ戻る（保存ファイルは書き換えていない）
+    // 📁 解除すると全ギルドへ戻る（保存ファイルは書き換えていない）
     store.setGuildScope(null);
     assert.deepEqual(
       store.list().map(s => s.channelId),

@@ -1,6 +1,4 @@
-// ==========================================
-// テスト: PTWC 津波速報の表示
-// ==========================================
+// 🧪 テスト: PTWC 津波速報の表示
 // イベントのフィクスチャは、ハブの実変換器が tsunami.gov の
 // 実 CAP 文書を変換した
 // 出力をそのまま使う（tests/fixtures/ptwc/。出所はハブ
@@ -48,9 +46,7 @@ function field(embed: ReturnType<EmbedBuilder['toJSON']>, name: string) {
   return (embed.fields ?? []).find(f => f.name === name);
 }
 
-// ------------------------------------------
-// 日本語プロファイル
-// ------------------------------------------
+// 📁 日本語プロファイル
 
 test('PTWC 判定: cap を持つイベントだけが PTWC 扱いになる', () => {
   assert.equal(isPtwcTsunami(fixture('wehw40-watch.json')), true);
@@ -79,7 +75,7 @@ test('津波 Embed (PTWC Watch): フッター・見出し・震源・区域が�
   );
   const body = field(embed, '本文');
   assert.ok(body?.value.includes('Event details: Preliminary magnitude 8.0'));
-  // 指示文は CAP の定型 "N/A" のため出ない
+  // 🧩 指示文は CAP の定型 "N/A" のため出ない
   assert.equal(field(embed, '指示'), undefined);
   assert.equal(ptwcInstructionText(e), null);
   assert.ok(ptwcQuakeLine(e)?.includes('M8.0（Mwp）'));
@@ -89,7 +85,7 @@ test('津波 Embed (PTWC 取消): 解除タイトルと見出しで取消とし�
   const embed = buildTsunamiEmbed(fixture('wehw40-cancellation.json')).toJSON();
   assert.equal(embed.title, '津波情報（解除）');
   assert.equal(embed.color, 0x43a047);
-  // 見出し（原文）が説明文になり、気象庁経路の解除文にはならない
+  // 🌦️ 見出し（原文）が説明文になり、気象庁経路の解除文にはならない
   assert.equal(embed.description, 'FINAL TSUNAMI ADVISORY');
   assert.equal(embed.footer?.text, TSUNAMI_PTWC_FOOTER);
 });
@@ -166,9 +162,7 @@ test('津波 Embed (気象庁経路): 仕様どおりの文面になる', () => 
   assert.equal(cancelled.footer?.text, TSUNAMI_FOOTER);
 });
 
-// ------------------------------------------
-// 英語プロファイル
-// ------------------------------------------
+// 📁 英語プロファイル
 
 test('sourceNames: ptwc は PTWC と表示される', () => {
   assert.equal(sourceNames(['ptwc']), 'PTWC');
@@ -229,9 +223,7 @@ test('Global tsunami embed (Information): headline-less bulletin uses its descri
   assert.equal(embed.description, e.cap?.infos[0]?.description);
 });
 
-// ------------------------------------------
-// 英語プロファイルのパイプライン
-// ------------------------------------------
+// 📁 英語プロファイルのパイプライン
 
 const NOW = Date.parse('2026-11-29T12:00:00Z');
 
@@ -270,7 +262,7 @@ test('pipeline: a PTWC bulletin is delivered to matching subscriptions', async (
     assert.equal(sent.length, 1);
     assert.equal(sent[0].title, 'Tsunami Watch');
     assert.equal(notifier.ptwcTsunamiSeen, 1);
-    // 同じ updatedAt の再送は重複排除される
+    // 💡 同じ updatedAt の再送は重複排除される
     notifier.handleEvent(
       fixture('wehw40-watch.json') as unknown as AtlasEventBase,
     );
@@ -282,7 +274,7 @@ test('pipeline: a PTWC bulletin is delivered to matching subscriptions', async (
 });
 
 test('pipeline: magnitude and region filters apply via the source quake', async () => {
-  // WEPA40 Rat Islands: M7.5, Aleutians (pacific)。下限 M8.0 と
+  // 💡 WEPA40 Rat Islands: M7.5, Aleutians (pacific)。下限 M8.0 と
   // 地域 asia には届かない
   const {notifier, sent, cleanup} = harness([
     {minMagnitude: 8.0},

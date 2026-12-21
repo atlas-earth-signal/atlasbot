@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 Embed ビルダー（全種別）のテスト
-// ==========================================
+// 🧪 🧪 Embed ビルダー（全種別）のテスト
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {

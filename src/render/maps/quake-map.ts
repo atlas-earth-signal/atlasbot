@@ -1,6 +1,4 @@
-// ==========================================
-// 📚 地震レポート形式マップ（1280×720）
-// ==========================================
+// 🌋 📚 地震レポート形式マップ（1280×720）
 // 📌 座標解決の入力は ATLAS マスターデータの索引
 // （buildStationCoordIndex の出力）から引く。
 // - 左に詳細地図、右に黒パネル、パネル下に全国概観図
@@ -352,9 +350,7 @@ export function quakeMapTitle(hasIntensityPoints: boolean): {
 export const QUAKE_HYPO_FRAME_HALF_LAT = 1.7;
 export const QUAKE_HYPO_FRAME_HALF_LON = 2.1;
 /**
- * ------------------
- * 国内震源のみの画角（県〜地方スケール）。
- * ------------------
+ * 🌋 国内震源のみの画角（県〜地方スケール）。
  */
 export const QUAKE_HYPO_FRAME_DOMESTIC_HALF_LAT = 0.65;
 export const QUAKE_HYPO_FRAME_DOMESTIC_HALF_LON = 0.8;
@@ -415,9 +411,7 @@ export function quakeViewAnchors(
   ];
 }
 
-// ------------------------------------------
-// 📊 震度別ストリップ（地図下部の帯）
-// ------------------------------------------
+// 🌋 📊 震度別ストリップ（地図下部の帯）
 // 📌 ArcGIS Dashboards の地震ダッシュボード（ESRIジャパン
 // 「気象オンライン（ゲヒルン版）」のアプリ例）の下段にある
 // 「最大震度別の市区町村数」の色帯を参考に、地震レポート図の
@@ -712,9 +706,7 @@ export async function buildQuakeMapPng(
     // （台風・火山の枠と同じ方式）。吸着ありだと枠の四隅が
     // マージン判定からこぼれて一段広いズームへ落ち、画角の
     // 指定が効かなくなる
-    // ------------------
-    // 枠指定時は震源のみでも吸着なし（過度なズームアウト防止）。
-    // ------------------
+    // 🌋 枠指定時は震源のみでも吸着なし（過度なズームアウト防止）。
     freeOrigin: true,
     overviewDraw: farForeign
       ? overviewRegion
@@ -730,7 +722,7 @@ export async function buildQuakeMapPng(
     panelItems: items,
     panelYs: panelYsFor(items),
     credit: quakeMapCredit(e),
-    // 震源が海域に出る図（国外・沖合）が多いため、海底地形の陰影
+    // 🌋 震源が海域に出る図（国外・沖合）が多いため、海底地形の陰影
     // （ETOPO1 由来）を有効化する。国内・国外で同じビルダーのため
     // 両方に効く（画の様式を震源の内外で分けない）
     seafloorRelief: true,

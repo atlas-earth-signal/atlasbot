@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 台風・河川・ダム・土砂災害・避難情報レポートマップのテスト
-// ==========================================
+// 🧪 🧪 台風・河川・ダム・土砂災害・避難情報レポートマップのテスト
 // 📌 台風 / 河川観測値 / ダム諸量 / 土砂災害警戒情報 / 避難情報
 // の、純粋部品（市区町村解決・階段表記・パネル項目）と生成の
 // 成否を固定する。フィクスチャは ATLAS の実フィクスチャ
@@ -157,9 +155,7 @@ const RIVERS: RiversMaster = {
   },
 };
 
-// ------------------------------------------
-// 🏙️ 市区町村マスターの解決
-// ------------------------------------------
+// 📋 🏙️ 市区町村マスターの解決
 test('normalizeMunicipalityCode: 気象庁の7桁コードは先頭5桁の JIS コードになる', () => {
   assert.equal(normalizeMunicipalityCode('1550400'), '15504');
   assert.equal(normalizeMunicipalityCode('11219'), '11219');
@@ -240,9 +236,7 @@ test('prefectureAnchors: 都道府県の全市区町村の外接矩形の四隅�
   assert.deepEqual(prefectureAnchors(null, '15'), []);
 });
 
-// ------------------------------------------
-// 🌀 台風
-// ------------------------------------------
+// 🌦️ 🌀 台風
 // 📌 ATLAS の実フィクスチャ（targetTc の台風第10号 SANBA）を
 // ハブが変換した後の形
 function typhoonEvent(patch: Partial<TyphoonEvent> = {}): TyphoonEvent {
@@ -431,7 +425,7 @@ test('typhoonTrackPoints: 予報点列を時刻順に整え、風域は最大半
   assert.equal(points[0].circleRadiusKm, null);
   assert.equal(points[0].stormRadiusKm, 55);
   assert.equal(points[0].galeRadiusKm, 280);
-  // ⭕ 予報: 予報円と暴風警戒域。強風域の発表は無いため null
+  // 💡 ⭕ 予報: 予報円と暴風警戒域。強風域の発表は無いため null
   assert.equal(points[1].circleRadiusKm, 65);
   assert.equal(points[1].stormRadiusKm, 120);
   assert.equal(points[1].galeRadiusKm, null);
@@ -472,7 +466,7 @@ test('destinationPoint / circlePolygon: 半径 km が測地距離と一致する
   );
   assert.ok(Math.abs(north.lon - 126.9) < 0.001);
   assert.ok(Math.abs(haversineKm(centre, north) - 65) < 0.05);
-  // ⭕ 円の全頂点が中心から半径ちょうどの測地距離にある
+  // 💡 ⭕ 円の全頂点が中心から半径ちょうどの測地距離にある
   const ring = circlePolygon(centre, 65);
   assert.equal(ring.length, 72);
   for (const p of ring) {
@@ -555,9 +549,7 @@ test('buildTyphoonMapPng: 予報点列があれば進路付き PNG、中心は�
   assert.deepEqual(pngSize(fallback), {w: 1280, h: 720});
 });
 
-// ------------------------------------------
-// 🏞️ 河川観測値
-// ------------------------------------------
+// 💡 🏞️ 河川観測値
 // 📌 川の防災情報の実フィクスチャ（多摩川・調布橋）の形を、
 // 状態が進んだケースに寄せたもの
 function riverEvent(patch: Partial<RiverEvent> = {}): RiverEvent {
@@ -911,9 +903,7 @@ test('buildRiverMapPng: ゲージ・フォールバックの各形で PNG にな
   assert.ok(rain);
 });
 
-// ------------------------------------------
-// 🏞️ ダム諸量
-// ------------------------------------------
+// 💡 🏞️ ダム諸量
 // 📌 川の防災情報の実フィクスチャ（多摩川管内ダム）の形
 function damEvent(patch: Partial<DamEvent> = {}): DamEvent {
   return {
@@ -1054,9 +1044,7 @@ test('buildDamMapPng: ゲージの各形とフォールバックで PNG にな�
   assert.deepEqual(pngSize(missing), {w: 1280, h: 720});
 });
 
-// ------------------------------------------
-// 🏔️ 土砂災害警戒情報
-// ------------------------------------------
+// 💡 🏔️ 土砂災害警戒情報
 // 📌 ATLAS の実フィクスチャ（VXWW50、新潟県刈羽村）の形
 function sedimentEvent(patch: Partial<SedimentEvent> = {}): SedimentEvent {
   return {
@@ -1107,9 +1095,7 @@ test('buildSedimentMapPng: コード解決・名前解決で PNG、特定でき�
   assert.equal(await buildSedimentMapPng(sedimentEvent(), null), null);
 });
 
-// ------------------------------------------
-// 🏠 避難情報
-// ------------------------------------------
+// 💡 🏠 避難情報
 // 📌 保持中の実イベント（千葉県四街道市、レベル4）の形
 function evacuationEvent(
   patch: Partial<EvacuationEvent> = {},

@@ -1,6 +1,4 @@
-// ==========================================
-// 🌀 台風情報の Embed
-// ==========================================
+// 🌦️ 🌀 台風情報の Embed
 // 🌀 台風情報の Embed。表示行（lines）は ATLAS 側で組み立て
 // 済みのため、そのまま本文に並べる。
 
@@ -17,9 +15,7 @@ export function typhoonTitle(e: TyphoonEvent): string {
   return title;
 }
 
-// ------------------------------------------
-// 🌀 台風 Embed の構築
-// ------------------------------------------
+// 🌦️ 🌀 台風 Embed の構築
 export function buildTyphoonEmbed(e: TyphoonEvent): EmbedBuilder {
   const embed = new EmbedBuilder()
     .setTitle(typhoonTitle(e))

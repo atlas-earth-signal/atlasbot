@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 国外地震の投稿ゲートのテスト
-// ==========================================
+// 🧪 🧪 国外地震の投稿ゲートのテスト
 // 📌 日本語プロファイルの投稿だけを絞るゲートの境界を固定する:
 // 千島・カムチャツカと台湾は全件投稿、それ以外の国外地域は
 // M7.0 以上か津波の可能性が示されている場合だけ投稿する。
@@ -61,9 +59,7 @@ function bmkgIndonesia(over: Partial<QuakeEvent> = {}): QuakeEvent {
   } as QuakeEvent;
 }
 
-// ------------------------------------------
-// 📌 判定（foreignQuakeShouldNotify）の境界
-// ------------------------------------------
+// ✅ 📌 判定（foreignQuakeShouldNotify）の境界
 test('foreign gate: 遠方 M5.9・津波なしは抑制する', () => {
   assert.equal(
     foreignQuakeShouldNotify(bmkgIndonesia({magnitude: 5.9})),
@@ -176,9 +172,7 @@ test('foreignQuakePolicyFromEnv: 上書きと不正値の既定フォールバ�
   );
 });
 
-// ------------------------------------------
-// 📬 Notifier 経由: 抑制とシリーズ追跡
-// ------------------------------------------
+// 💡 📬 Notifier 経由: 抑制とシリーズ追跡
 test('Notifier: 抑制した国外地震はシリーズを始めず、条件を満たす更新が新規投稿になる', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-foreign-gate-'));
   try {

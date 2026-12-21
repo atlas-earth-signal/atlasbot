@@ -1,6 +1,4 @@
-// ==========================================
-// 🌧️ 危険度分布（キキクル）の Embed
-// ==========================================
+// ⚠️ 🌧️ 危険度分布（キキクル）の Embed
 // 🌧️ 危険度分布の Embed。lightning と同じ「現在有効な集合」型で、
 // 通知は県の新規発生・危険度4以上への上昇・全解除の節目だけ
 // （判定は state.ts のトラッカー）。個別県の解除は通知せず、
@@ -51,9 +49,7 @@ export function hazardRiskMunicipalityLine(
     : names.join('、');
 }
 
-// ------------------------------------------
-// 🌧️ 危険度分布 Embed の構築
-// ------------------------------------------
+// ⚠️ 🌧️ 危険度分布 Embed の構築
 export function buildHazardRiskEmbed(e: HazardRiskEvent): EmbedBuilder {
   const embed = new EmbedBuilder()
     .setTitle(

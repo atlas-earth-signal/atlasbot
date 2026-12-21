@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 重複排除と SSE 解析のテスト
-// ==========================================
+// 🧪 🧪 重複排除と SSE 解析のテスト
 import assert from 'node:assert/strict';
 import {mkdtempSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';

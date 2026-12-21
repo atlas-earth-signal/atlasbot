@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 英語プロファイル スラッシュコマンド定義のテスト
-// ==========================================
+// 🧪 🧪 英語プロファイル スラッシュコマンド定義のテスト
 import assert from 'node:assert/strict';
 import {PermissionFlagsBits} from 'discord.js';
 import {test} from 'node:test';

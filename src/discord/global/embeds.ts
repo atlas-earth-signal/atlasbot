@@ -1,6 +1,4 @@
-// ==========================================
-// 🧩 英語プロファイルの Embed 構築
-// ==========================================
+// 💬 🧩 英語プロファイルの Embed 構築
 // 純粋なビルダー群で、discord.js の EmbedBuilder を返す。文言は
 // 全て英語、時刻は UTC＋Discord 相対時刻で出す（読者のクライア
 // ント側で「x 分前」と表示される）。
@@ -13,9 +11,7 @@ import {ptwcInstructionText, tsunamiColor} from '../embeds/tsunami.js';
 import {quakeOriginMs} from '../../domain/global/types.js';
 
 /*
- * ------------------
- * 座標が有限で範囲内か（表示と地図リンクの前提）
- * ------------------
+ * 🗺️ 座標が有限で範囲内か（表示と地図リンクの前提）
  */
 function validLatLon(
   lat: number | null,
@@ -67,7 +63,7 @@ const SOURCE_NAMES: Record<string, string> = {
   bmkg: 'BMKG',
   cwa: 'Taiwan CWA',
   p2p: 'JMA',
-  // DMDSS 経路は気象庁の電文を運ぶため、P2P 経路と同じ機関名
+  // 🌦️ DMDSS 経路は気象庁の電文を運ぶため、P2P 経路と同じ機関名
   // にする（本体側の attribution と同じ扱い）。この項目が無いと
   // 経路 ID がそのまま表示に出てしまった
   dmdss: 'JMA',
@@ -142,10 +138,9 @@ export function buildAlertEmbed(event: QuakeEvent): EmbedBuilder {
     inline: true,
   });
 
-  /* ------------------
-     長周期地震動階級（1〜4。震度階級とは別の素の整数）。
+  /* 🌋 長周期地震動階級（1〜4。震度階級とは別の素の整数）。
      DMDSS経路のイベントだけが持つため、ある場合だけ出す。
-     ------------------ */
+   */
   if (event.lg) {
     const areas = [...event.lg.areas]
       .sort((a, b) => b.maxLgInt - a.maxLgInt)
@@ -163,11 +158,10 @@ export function buildAlertEmbed(event: QuakeEvent): EmbedBuilder {
     embed.addFields({name: 'Tsunami', value: event.tsunamiText, inline: false});
   }
 
-  /* ------------------
-     有感報告（BMKGのDirasakan）は揺れを感じたという報告で
+  /* 🌊 有感報告（BMKGのDirasakan）は揺れを感じたという報告で
      あり、津波の見通しではない。専用項目で届くため専用の
      見出しで出し、津波の項目へ混ぜない。
-     ------------------ */
+   */
   if (event.feltText) {
     embed.addFields({
       name: 'Felt report',
@@ -179,11 +173,9 @@ export function buildAlertEmbed(event: QuakeEvent): EmbedBuilder {
   return embed;
 }
 
-// ------------------------------------------
-// PTWC 津波速報の Embed
-// ------------------------------------------
+// 🌊 PTWC 津波速報の Embed
 
-// ハブが閉じた grade 語彙へ対応づけた英語の級名。PTWC の原文種別
+// 💡 ハブが閉じた grade 語彙へ対応づけた英語の級名。PTWC の原文種別
 // （cap.infos[].eventType）がタイトルでは優先される
 export function tsunamiGradeLabelEn(grade: string): string {
   switch (grade) {
@@ -199,17 +191,17 @@ export function tsunamiGradeLabelEn(grade: string): string {
   }
 }
 
-// 津波速報のフッター（警報フッターと同じ書式。情報源は PTWC）
+// 🌊 津波速報のフッター（警報フッターと同じ書式。情報源は PTWC）
 export function tsunamiAlertFooterText(event: TsunamiEvent): string {
   return `ATLAS Global | Data: ${sourceNames(event.sources)} via ATLAS`;
 }
 
-// Discord のフィールド値上限（1024文字）に収める
+// 💬 Discord のフィールド値上限（1024文字）に収める
 function truncateFieldValueEn(text: string): string {
   return text.length > 1024 ? text.slice(0, 1021) + '…' : text;
 }
 
-// PTWC CAP 速報1件の Embed。CAP の見出し・本文・指示文は原文
+// 🗺️ PTWC CAP 速報1件の Embed。CAP の見出し・本文・指示文は原文
 // （英語）のまま載せる。区域は予報区マスターに解決できないため
 // 地図は付けない（呼び出し側も地図を生成しない）
 export function buildTsunamiAlertEmbed(event: TsunamiEvent): EmbedBuilder {
@@ -223,7 +215,7 @@ export function buildTsunamiAlertEmbed(event: TsunamiEvent): EmbedBuilder {
     .setColor(tsunamiColor(event))
     .setFooter({text: tsunamiAlertFooterText(event)});
 
-  // 見出しと本文: 両方あれば見出しを説明文に、本文をフィールドに。
+  // 💡 見出しと本文: 両方あれば見出しを説明文に、本文をフィールドに。
   // 片方だけなら説明文に載せる
   if (info?.headline && info?.description) {
     embed.setDescription(info.headline);
@@ -238,7 +230,7 @@ export function buildTsunamiAlertEmbed(event: TsunamiEvent): EmbedBuilder {
     embed.setDescription(info.headline);
   }
 
-  // 発表時刻: CAP の <sent>（ISO）を UTC 表記＋相対時刻で出す
+  // 🕐 発表時刻: CAP の <sent>（ISO）を UTC 表記＋相対時刻で出す
   const sentMs = cap ? Date.parse(cap.sent) : NaN;
   if (!Number.isNaN(sentMs)) {
     const iso =
@@ -253,7 +245,7 @@ export function buildTsunamiAlertEmbed(event: TsunamiEvent): EmbedBuilder {
     embed.addFields({name: 'Issued', value: event.time, inline: false});
   }
 
-  // 震源パラメータ（CAP の parameter 由来）
+  // 🌋 震源パラメータ（CAP の parameter 由来）
   const q = cap?.quake ?? null;
   if (q) {
     const magPart =
@@ -284,7 +276,7 @@ export function buildTsunamiAlertEmbed(event: TsunamiEvent): EmbedBuilder {
     }
   }
 
-  // 対象区域（区域名と級の列挙。上位15件まで）
+  // 💡 対象区域（区域名と級の列挙。上位15件まで）
   if (event.areas.length > 0) {
     const shown = event.areas.slice(0, 15);
     const lines = shown.map(a => `${a.name} — ${tsunamiGradeLabelEn(a.grade)}`);
@@ -297,7 +289,7 @@ export function buildTsunamiAlertEmbed(event: TsunamiEvent): EmbedBuilder {
     });
   }
 
-  // 指示文（"N/A" の定型文は載せない。本体側と共通の判定を使う）
+  // 🧩 指示文（"N/A" の定型文は載せない。本体側と共通の判定を使う）
   const instruction = ptwcInstructionText(event);
   if (instruction) {
     embed.addFields({
@@ -307,7 +299,7 @@ export function buildTsunamiAlertEmbed(event: TsunamiEvent): EmbedBuilder {
     });
   }
 
-  // 速報の同定（製品と速報番号。速報文への URL があれば併記）
+  // 💡 速報の同定（製品と速報番号。速報文への URL があれば併記）
   if (cap) {
     const label =
       cap.bulletinNr !== null
@@ -320,9 +312,7 @@ export function buildTsunamiAlertEmbed(event: TsunamiEvent): EmbedBuilder {
   return embed;
 }
 
-// ------------------------------------------
-// ⌨️ コマンド応答 Embed（/help・/status・/latest）
-// ------------------------------------------
+// 💬 ⌨️ コマンド応答 Embed（/help・/status・/latest）
 
 // 🕐 /status 用の短い稼働時間表記（"3d 4h" / "5h 12m" / "42s"）
 export function formatUptime(ms: number): string {

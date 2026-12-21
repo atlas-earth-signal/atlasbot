@@ -1,6 +1,4 @@
-// ==========================================
-// 📬 配信ゲート（opt-in / dry-run）
-// ==========================================
+// 📡 📬 配信ゲート（opt-in / dry-run）
 // 📌 外部送信（通知配信・定期投稿・/test の投稿）は安全側の
 // 既定として無効で、ATLASBOT_DELIVERY_ENABLED=1 の明示 opt-in で
 // 有効になる（src/config/config.ts）。無効時は送信境界を
@@ -22,11 +20,10 @@ export function gateChannelSender(
     const attachment = message.attachment ? ` +${message.attachment.name}` : '';
     return `${title}${attachment}`;
   };
-  /* ------------------
-     dry-runでも仮のメッセージIDを返し、EEW・地震の編集追従が
+  /* 🌋 dry-runでも仮のメッセージIDを返し、EEW・地震の編集追従が
      実配信と同じ経路を通るようにする（IDが無いと毎報が新規
      投稿として扱われ、編集の確認ができないため）。
-     ------------------ */
+   */
   let dryRunSeq = 0;
   return {
     async send(

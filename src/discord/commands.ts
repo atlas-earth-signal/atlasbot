@@ -1,6 +1,4 @@
-// ==========================================
-// 📌 スラッシュコマンドの定義とハンドラ
-// ==========================================
+// 📌 📌 スラッシュコマンドの定義とハンドラ
 import {
   AttachmentBuilder,
   ChannelType,
@@ -83,16 +81,14 @@ export interface CommandContext {
   sender: ChannelSender;
   // 📍 地図生成（任意。実際のパイプラインを通すため）
   maps?: MapProvider;
-  // 天気予報くらべの取得（任意。既定は forecast.ts の共有サービス）
+  // 🌦️ 天気予報くらべの取得（任意。既定は forecast.ts の共有サービス）
   getForecast?: (capital: CapitalPoint) => Promise<CapitalForecast>;
-  // 天気予報くらべの表画像の生成（任意。既定は forecast-table の
+  // 🌦️ 天気予報くらべの表画像の生成（任意。既定は forecast-table の
   // 生成。失敗しても応答は Embed のみで継続する）
   buildForecastImage?: (fc: CapitalForecast) => Buffer | Promise<Buffer>;
   // 📝 ログ出力（任意）
   log?: (message: string) => void;
-  // ------------------
-  // 警報音つき動画が全体で有効か（任意）。
-  // ------------------
+  // 🌦️ 警報音つき動画が全体で有効か（任意）。
   // /subscribe alert-video の応答で有効化の前提を伝えるために使う
   alertVideoEnabled?: boolean;
 }
@@ -265,9 +261,7 @@ function buildSubscribeCommand(): SlashCommandBuilder {
         'このチャンネルの購読状態（種別ごとの ON/OFF）を表示する',
       ),
   );
-  // ------------------
-  // ロールメンションの設定（既定 off）。
-  // ------------------
+  // ⚙️ ロールメンションの設定（既定 off）。
   cmd.addSubcommand(sub =>
     sub
       .setName('mention')
@@ -300,9 +294,7 @@ function buildSubscribeCommand(): SlashCommandBuilder {
           .setDescription('津波警報・大津波警報でメンションするか'),
       ),
   );
-  // ------------------
-  // 警報音つき動画の追随投稿の可否。
-  // ------------------
+  // 🌦️ 警報音つき動画の追随投稿の可否。
   cmd.addSubcommand(sub =>
     sub
       .setName('alert-video')
@@ -316,9 +308,7 @@ function buildSubscribeCommand(): SlashCommandBuilder {
   return cmd;
 }
 
-// ------------------------------------------
-// 📌 コマンド定義
-// ------------------------------------------
+// 💡 📌 コマンド定義
 export const commandDefinitions = [
   buildSubscribeCommand(),
   new SlashCommandBuilder()
@@ -392,9 +382,7 @@ function subscriptionStateLine(sub: Subscription): string {
   return `${stateLine}\n地震の最小震度: ${scaleLabel(sub.minScale)}\n${daily}\n${mentionStateLine(sub)}\n警報音つき動画: ${alertVideoEnabled(sub) ? 'ON' : 'OFF'}`;
 }
 
-// ------------------
-// メンション設定の表示行。
-// ------------------
+// ⚙️ メンション設定の表示行。
 export function mentionStateLine(sub: Subscription): string {
   if (!sub.mention) return 'ロールメンション: OFF';
   const conditions: string[] = [];
@@ -510,9 +498,7 @@ async function handleSubscribe(
   });
 }
 
-// ------------------
-// ロールメンションの設定。
-// ------------------
+// ⚙️ ロールメンションの設定。
 // 既定 off。@everyone（ギルド ID と同じロール）は誤メンション防止の
 // ため受け付けない。条件を省略した場合は既存設定を引き継ぎ、
 // 既存も無ければ全条件 ON とする。全条件 OFF の設定は保存しない
@@ -542,9 +528,7 @@ async function handleSubscribeMention(
     );
     return;
   }
-  // ------------------
-  // @everyone ロールは指定できない。
-  // ------------------
+  // 💡 @everyone ロールは指定できない。
   if (role && role.id === guildId) {
     await reply(
       '@everyone はメンション先に指定できません。専用のロールを指定してください。',
@@ -582,9 +566,7 @@ async function handleSubscribeMention(
     channelId: interaction.channelId,
     mention: settings,
   });
-  // ------------------
-  // メンション不可ロールへの注意。
-  // ------------------
+  // ⚠️ メンション不可ロールへの注意。
   const mentionable =
     role !== null && 'mentionable' in role ? role.mentionable : undefined;
   const note =
@@ -596,9 +578,7 @@ async function handleSubscribeMention(
   );
 }
 
-// ------------------
-// 警報音つき動画の切り替え。
-// ------------------
+// 🌦️ 警報音つき動画の切り替え。
 // チャンネル単位の可否だけを保存する。実際に投稿されるのは、
 // 運用側で全体が有効化（ATLASBOT_ALERT_VIDEO_ENABLED=1＋ffmpeg）
 // されている場合だけ
@@ -813,11 +793,11 @@ async function handleQuake(
   }
 }
 
-// 地点未指定で東京へ既定したときに Embed へ添える注記（1行）
+// 💬 地点未指定で東京へ既定したときに Embed へ添える注記（1行）
 export const FORECAST_TOKYO_FALLBACK_NOTE =
   '地点未指定のため東京を表示しています。/subscribe で天気日報の地点を設定するとその地点になります。';
 
-// 天気予報くらべ。気象庁（公式）と数値予報モデル3つを今日・明日で
+// 🌦️ 天気予報くらべ。気象庁（公式）と数値予報モデル3つを今日・明日で
 // 並べる。データは ATLAS の forecast-compare を優先し、使えない
 // ときは Bot が直接引く（forecast.ts）。
 // 日本国内の予報のため日本語プロファイル専用で、ATLAS Global には
@@ -850,7 +830,7 @@ async function handleForecast(
     if (capital) {
       dailyForm = true;
     } else {
-      // 天気日報の地点が無い（または解決できない）場合は東京へ
+      // 🌦️ 天気日報の地点が無い（または解決できない）場合は東京へ
       // 既定し、日報形式＋注記で出す
       capital = findCapital('東京');
       dailyForm = true;
@@ -881,7 +861,7 @@ async function handleForecast(
         note: defaultedToTokyo ? FORECAST_TOKYO_FALLBACK_NOTE : undefined,
       })
     : buildForecastEmbed(fc);
-  // 表画像は Embed と同じデータから添付する。生成に失敗しても
+  // 🗺️ 表画像は Embed と同じデータから添付する。生成に失敗しても
   // 応答自体は止めず、Embed のみで返す（地図の作法と同じ）
   let files: AttachmentBuilder[] = [];
   try {
@@ -897,7 +877,7 @@ async function handleForecast(
   await interaction.editReply({embeds: [embed], files});
 }
 
-// /forecast の地点オートコンプリート。県庁所在地47件から、入力を
+// 💡 /forecast の地点オートコンプリート。県庁所在地47件から、入力を
 // 都市名か地方名に含むものを最大25件返す
 export async function handleForecastAutocomplete(
   interaction: AutocompleteInteraction,
@@ -910,7 +890,7 @@ export async function handleForecastAutocomplete(
   await interaction.respond(choices);
 }
 
-// /test の種別オートコンプリート。候補は「すべて」＋全種別で、
+// 🖥️ /test の種別オートコンプリート。候補は「すべて」＋全種別で、
 // 入力に合うもの（表示名か種別 ID に含むもの）を最大25件返す。
 // 入力が空のときは種別25件だけを返す（「すべて」は種別を
 // 省略した場合と同じで、入力を始めれば候補に出る）
@@ -938,7 +918,7 @@ export async function handleTestKindAutocomplete(
   await interaction.respond(testKindAutocompleteChoices(focused));
 }
 
-// オートコンプリートの振り分け（/forecast の地点と、/subscribe
+// 💡 オートコンプリートの振り分け（/forecast の地点と、/subscribe
 // weather forecast-daily の地点が対象。どちらも県庁所在地の候補。
 // /test の種別も対象）
 export async function handleAutocomplete(
@@ -1059,9 +1039,7 @@ async function handleStats(
   await interaction.deferReply();
   try {
     /*
-     * ------------------
-     * 1ページ分だけで集計して過少にならないよう全件辿る
-     * ------------------
+     * 💡 1ページ分だけで集計して過少にならないよう全件辿る
      */
     const events = (await ctx.atlas.getAllEvents({
       kind: 'quake',
@@ -1164,9 +1142,7 @@ async function handleTest(
   );
 }
 
-// ------------------------------------------
-// 📌 コマンドの振り分け
-// ------------------------------------------
+// 💡 📌 コマンドの振り分け
 export async function handleInteraction(
   interaction: ChatInputCommandInteraction,
   ctx: CommandContext,

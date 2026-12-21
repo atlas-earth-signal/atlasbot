@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 種別ごとの購読既定（基盤）と雷活動度のテスト
-// ==========================================
+// 🧪 🧪 種別ごとの購読既定（基盤）と雷活動度のテスト
 // 📌 基盤: 未設定の種別の既定は
 // store.ts の KIND_DEFAULTS が正。既定 OFF の種別以外は既定 ON
 // （「未設定 = 有効」）、雷活動度は
@@ -65,9 +63,7 @@ function lightning(over: Partial<LightningEvent> = {}): LightningEvent {
   };
 }
 
-// ------------------------------------------
-// 🧩 基盤: 種別ごとの既定
-// ------------------------------------------
+// ⚙️ 🧩 基盤: 種別ごとの既定
 test('基盤: KIND_DEFAULTS は全種別に宣言があり、既存20種別は全て既定 ON・雷活動度と危険度分布と災害被害報と海上警報と海上予報と見通し情報と潮位観測情報と交通量異常は既定 OFF', () => {
   for (const kind of NOTIFY_KINDS) {
     assert.equal(typeof KIND_DEFAULTS[kind], 'boolean', kind);
@@ -196,22 +192,20 @@ test('基盤: 雷のキーを持たない購読ファイルは読み込んでも
   }
 });
 
-// ------------------------------------------
-// ⚡ トラッカーの節目判定
-// ------------------------------------------
+// ✅ ⚡ トラッカーの節目判定
 test('雷活動度トラッカー: 新規発生→1〜2の変動は抑止→3への上昇→低下は抑止→全解除', () => {
   const t = new EventStateTracker();
-  // 新規発生（活動度1でも通知する）
+  // 📡 新規発生（活動度1でも通知する）
   assert.deepEqual(t.applyLightning(lightning(), false), {
     type: 'notify',
     change: 'publish',
   });
-  // 同程度の続報は送らない
+  // 💡 同程度の続報は送らない
   assert.deepEqual(
     t.applyLightning(lightning({updatedAt: '2026-12-09T00:05:00.000Z'}), false),
     {type: 'skip'},
   );
-  // 1→2 の上昇は送らない（3未満の変動は抑える）
+  // 💡 1→2 の上昇は送らない（3未満の変動は抑える）
   assert.deepEqual(
     t.applyLightning(
       lightning({
@@ -223,7 +217,7 @@ test('雷活動度トラッカー: 新規発生→1〜2の変動は抑止→3へ
     ),
     {type: 'skip'},
   );
-  // 2→3 の上昇は送る
+  // 💡 2→3 の上昇は送る
   assert.deepEqual(
     t.applyLightning(
       lightning({
@@ -235,7 +229,7 @@ test('雷活動度トラッカー: 新規発生→1〜2の変動は抑止→3へ
     ),
     {type: 'notify', change: 'change'},
   );
-  // 3→4 も送る
+  // 💡 3→4 も送る
   assert.deepEqual(
     t.applyLightning(
       lightning({
@@ -247,7 +241,7 @@ test('雷活動度トラッカー: 新規発生→1〜2の変動は抑止→3へ
     ),
     {type: 'notify', change: 'change'},
   );
-  // 低下は送らない
+  // 💡 低下は送らない
   assert.deepEqual(
     t.applyLightning(
       lightning({
@@ -259,7 +253,7 @@ test('雷活動度トラッカー: 新規発生→1〜2の変動は抑止→3へ
     ),
     {type: 'skip'},
   );
-  // 解除（個別県）は送らず、全解除として1件だけ
+  // 💡 解除（個別県）は送らず、全解除として1件だけ
   assert.deepEqual(
     t.applyLightning(
       lightning({
@@ -272,7 +266,7 @@ test('雷活動度トラッカー: 新規発生→1〜2の変動は抑止→3へ
     ),
     {type: 'all-released'},
   );
-  // 既に空なら解除の再送もしない
+  // 💡 既に空なら解除の再送もしない
   assert.deepEqual(
     t.applyLightning(
       lightning({
@@ -307,7 +301,7 @@ test('雷活動度トラッカー: 複数県では最後の県の解除でだけ
     type: 'notify',
     change: 'publish',
   });
-  // 片方の県だけ解除されても全解除にはならない
+  // 💡 片方の県だけ解除されても全解除にはならない
   assert.deepEqual(
     t.applyLightning(
       lightning({released: true, maxLevel: 0, maxLevelName: '活動なし'}),
@@ -331,12 +325,12 @@ test('雷活動度トラッカー: 再生分は状態だけを構築し通知し
     t.applyLightning(lightning({maxLevel: 2, maxLevelName: '雷あり'}), true),
     {type: 'skip'},
   );
-  // 再生で構築した状態が基準になり、実況の同程度は送らない
+  // 💡 再生で構築した状態が基準になり、実況の同程度は送らない
   assert.deepEqual(
     t.applyLightning(lightning({maxLevel: 2, maxLevelName: '雷あり'}), false),
     {type: 'skip'},
   );
-  // 再生中の解除で全解除も送らない
+  // 💡 再生中の解除で全解除も送らない
   assert.deepEqual(
     t.applyLightning(
       lightning({released: true, maxLevel: 0, maxLevelName: '活動なし'}),
@@ -347,9 +341,7 @@ test('雷活動度トラッカー: 再生分は状態だけを構築し通知し
   assert.equal(t.activeCounts.lightning, 0);
 });
 
-// ------------------------------------------
-// ⚡ Notifier 経由の配送（既定 OFF の効き方）
-// ------------------------------------------
+// ⚙️ ⚡ Notifier 経由の配送（既定 OFF の効き方）
 function makeNotifier(): {
   notifier: Notifier;
   sent: {channelId: string}[];
@@ -358,7 +350,7 @@ function makeNotifier(): {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-lightning-'));
   const store = new SubscriptionStore(join(dir, 'subscriptions.json'));
   store.load();
-  // c1: 未設定（雷は既定 OFF） / c2: 雷を明示的に有効化
+  // ⚙️ c1: 未設定（雷は既定 OFF） / c2: 雷を明示的に有効化
   store.upsert({guildId: 'g', channelId: 'c1'});
   store.upsert({guildId: 'g', channelId: 'c2', notifyKinds: {lightning: true}});
   const sent: {channelId: string}[] = [];
@@ -382,17 +374,17 @@ test('Notifier: 雷活動度は既定 OFF のチャンネルに届かず、有�
   const {notifier, sent, cleanup} = makeNotifier();
   try {
     const to = (ch: string) => sent.filter(s => s.channelId === ch).length;
-    // 新規発生: c2 にだけ届く
+    // 💡 新規発生: c2 にだけ届く
     await notifier.handleEvent(lightning(), {replay: false});
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 1);
-    // 同程度の続報はどちらにも増えない
+    // 💡 同程度の続報はどちらにも増えない
     await notifier.handleEvent(
       lightning({updatedAt: '2026-12-09T00:05:00.000Z'}),
       {replay: false},
     );
     assert.equal(to('c2'), 1);
-    // 活動度3への上昇
+    // 💡 活動度3への上昇
     await notifier.handleEvent(
       lightning({
         maxLevel: 3,
@@ -403,7 +395,7 @@ test('Notifier: 雷活動度は既定 OFF のチャンネルに届かず、有�
     );
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 2);
-    // 全解除も c2 にだけ1件
+    // 💡 全解除も c2 にだけ1件
     await notifier.handleEvent(
       lightning({
         released: true,
@@ -420,9 +412,7 @@ test('Notifier: 雷活動度は既定 OFF のチャンネルに届かず、有�
   }
 });
 
-// ------------------------------------------
-// ⚡ Embed
-// ------------------------------------------
+// 💬 ⚡ Embed
 test('雷活動度 Embed: 県・活動度・市区町村の要約と出典が出る', () => {
   const json = buildLightningEmbed(
     lightning({
@@ -450,9 +440,7 @@ test('雷活動度 Embed: 全解除は緑のまとめ通知になる', () => {
   assert.equal(json.color, 0x43a047);
 });
 
-// ------------------------------------------
-// ⚡ 地図
-// ------------------------------------------
+// 🗺️ ⚡ 地図
 const MUNICIPALITIES: MunicipalitiesMaster['municipalities'] = {
   '10201': {
     code: '10201',

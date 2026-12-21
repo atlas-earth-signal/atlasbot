@@ -1,6 +1,4 @@
-// ==========================================
-// 🗾 レポート形式マップ描画エンジン: 右パネル（項目・ゲージ・ラダー・配置）
-// ==========================================
+// 🖼️ 🗾 レポート形式マップ描画エンジン: 右パネル（項目・ゲージ・ラダー・配置）
 // 📌 公開名は src/render/maps/core.ts のバレルが再 export する。
 import type {SKRSContext2D} from '@napi-rs/canvas';
 import {
@@ -16,9 +14,7 @@ import {
 import {type PlacedPointLabel, LABEL_FONT} from './labels.js';
 import {createCanvas} from '@napi-rs/canvas';
 
-// ------------------------------------------
-// 📍 描画点とパネル項目
-// ------------------------------------------
+// 🖼️ 📍 描画点とパネル項目
 export interface MapPoint {
   // 📝 点の名称
   name: string;
@@ -176,9 +172,7 @@ export function drawLabelRect(
   ctx.textBaseline = 'alphabetic';
 }
 
-// ------------------------------------------
-// 📏 水位ゲージのジオメトリ（項目内の相対座標）
-// ------------------------------------------
+// 🗺️ 📏 水位ゲージのジオメトリ（項目内の相対座標）
 // 📐 本体は項目見出しの下（+28）から GAUGE_BODY_H の高さで置く。
 // 左に境界ラベル（右寄せ）、中央に帯、右に現在値ラベルを並べる
 export const GAUGE_BODY_TOP = 28;
@@ -254,9 +248,7 @@ export function planGaugeLabelYs(
   return result;
 }
 
-// ------------------------------------------
-// 🪜 レベルラダーのジオメトリ（項目内の相対座標）
-// ------------------------------------------
+// 🗺️ 🪜 レベルラダーのジオメトリ（項目内の相対座標）
 // 📐 本体は項目見出しの下（+28、ゲージと同じ）から置く。
 // 段は最上位レベルを一番上に積む（階段として昇る見え方）
 export const LADDER_BODY_TOP = 28;
@@ -269,9 +261,7 @@ export function ladderBodyH(stepCount: number): number {
   return stepCount * LADDER_ROW_H + (stepCount - 1) * LADDER_ROW_GAP;
 }
 
-// ------------------------------------------
-// 📋 右パネルを描く
-// ------------------------------------------
+// 💡 📋 右パネルを描く
 // 📏 水位ゲージを描く（パネル項目 kind="gauge" の本体）。
 // 帯は下端（baseColor）から境界ごとの状態色で積み、境界には
 // 区切り線と目盛り、左に数値ラベル（重なる場合は引き出し線で
@@ -742,9 +732,7 @@ export function fitValueFontSize(
   return minSize;
 }
 
-// ------------------------------------------
-// 📋 パネル配置（項目の高さモデル）
-// ------------------------------------------
+// 💡 📋 パネル配置（項目の高さモデル）
 // 📌 配置計算はここに統一する: 各項目の開始 Y は、前の項目の
 // 「中身の高さ＋余白」（スロット高さ）で積み上げる。固定の
 // 開始 Y 列では、EEW で項目数が多い場合に最終項目の注記
@@ -926,13 +914,13 @@ export function fitPanelYs(
   const layout = panelLayout(items, ctx);
   const ys = [...layout.ys];
   if (items.length === 0 || layout.bottom <= limit) return ys;
-  // (1) 全体を上へずらす
+  // 💡 (1) 全体を上へずらす
   const shift = Math.min(layout.bottom - limit, ys[0] - PANEL_MIN_TOP);
   if (shift > 0) {
     for (let i = 0; i < ys.length; i++) ys[i] -= shift;
     if (layout.bottom - shift <= limit) return ys;
   }
-  // (2) 項目間の余白を一律に圧縮する
+  // 💡 (2) 項目間の余白を一律に圧縮する
   const contentH = items.map((item, i) => layout.bottoms[i] - layout.ys[i]);
   const gaps: number[] = [];
   for (let i = 0; i + 1 < items.length; i++) {

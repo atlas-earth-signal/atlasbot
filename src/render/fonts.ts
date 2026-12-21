@@ -1,6 +1,4 @@
-// ==========================================
-// 📝 同梱フォントの登録
-// ==========================================
+// 📌 📝 同梱フォントの登録
 // 📝 同梱フォント（BIZ UDPGothic＋Noto Sans JP）の登録。
 // 稼働先のサーバーには日本語フォントが無いため、"sans-serif" 指定
 // では地図上の日本語がすべて豆腐（□）になる。同梱フォントを明示
@@ -52,9 +50,7 @@ export function bundledFontsDir(): string | null {
   return candidates.some(f => existsSync(join(dir, f))) ? dir : null;
 }
 
-// ------------------------------------------
-// 📝 同梱フォントの登録
-// ------------------------------------------
+// 💡 📝 同梱フォントの登録
 // 📌 同梱フォント（BIZ UDPGothic＋Noto Sans JP＋Noto Sans TC）を登録する
 function registerBundledFonts(): boolean {
   try {

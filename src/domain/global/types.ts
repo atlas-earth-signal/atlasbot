@@ -1,6 +1,4 @@
-// ==========================================
-// 🌍 Global プロファイル用の型と時刻解釈
-// ==========================================
+// 🕐 🌍 Global プロファイル用の型と時刻解釈
 // 📌 英語プロファイル専用の小さな契約。イベント本体の型は
 // QuakeEvent（src/domain/types.ts）をそのまま使い、ここには国外地震への
 // 絞り込みと時刻解釈だけを置く。
@@ -17,7 +15,7 @@ export function asForeignQuake(value: unknown): QuakeEvent | null {
   return value as unknown as QuakeEvent;
 }
 
-// PTWC 経路の津波イベントに絞り込む。CAP 原文（cap）を持ち、
+// 🌊 PTWC 経路の津波イベントに絞り込む。CAP 原文（cap）を持ち、
 // 経路に ptwc を含むものだけを対象とする（気象庁経路の津波は
 // 英語プロファイルの対象外）
 export function asPtwcTsunami(value: unknown): TsunamiEvent | null {

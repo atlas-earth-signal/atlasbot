@@ -1,6 +1,4 @@
-// ==========================================
-// 🌡️ 熱中症警戒アラートの Embed
-// ==========================================
+// 💬 🌡️ 熱中症警戒アラートの Embed
 // 🌡️ 熱中症警戒アラートの Embed。warning と同じ「現在有効な集合」型で、
 // 通知は発表とレベルの変化のみ。個別の解除は通知せず、全解除だけを
 // buildHeatAllReleasedEmbed で1件にまとめる。
@@ -23,9 +21,7 @@ export function heatColor(level: number): number {
   return 0x757575;
 }
 
-// ------------------------------------------
-// 🌡️ 熱中症 Embed の構築
-// ------------------------------------------
+// 💬 🌡️ 熱中症 Embed の構築
 export function buildHeatEmbed(e: HeatEvent): EmbedBuilder {
   const area = knownDisplayName(e.areaName);
   const pref = knownDisplayName(e.prefName);

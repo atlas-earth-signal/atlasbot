@@ -1,6 +1,4 @@
-// ==========================================
-// 🚨 緊急地震速報（EEW）の Embed
-// ==========================================
+// 🌋 🚨 緊急地震速報（EEW）の Embed
 // 🚨 緊急地震速報（EEW）の Embed。
 // 📝 出典表記は「｜」区切り・括弧なしの確立書式。
 
@@ -67,9 +65,7 @@ export function areaScaleLine(e: EewEvent, limit = 8): string {
   return parts.join(' / ') + (rest > 0 ? ` ほか${rest}地域` : '');
 }
 
-// ------------------------------------------
-// 🚨 EEW Embed の構築
-// ------------------------------------------
+// 🌋 🚨 EEW Embed の構築
 export function buildEewEmbed(e: EewEvent): EmbedBuilder {
   const serialLabel = e.serial !== null ? `第${e.serial}報` : '';
   const finalLabel = e.isFinal ? '（最終報）' : '';

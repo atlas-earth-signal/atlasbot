@@ -1,6 +1,4 @@
-// ==========================================
-// 🌋 火山レポートの詳細図化（噴煙ウェッジ・降灰範囲・噴石圏）
-// ==========================================
+// 🌋 🌋 火山レポートの詳細図化（噴煙ウェッジ・降灰範囲・噴石圏）
 // 📌 火山報の詳細はこれまでパネルの文字でしか示せなかった。
 // ハブが型付きで運ぶ構造化詳細のうち
 // 地図に描けるものを、レポート地図の下地（underlay）として
@@ -25,9 +23,7 @@ import {
   type MunicipalitiesMaster,
 } from './municipalities.js';
 
-// ------------------------------------------
-// 🧭 噴煙の流向（16方位 → 方位角）
-// ------------------------------------------
+// 💡 🧭 噴煙の流向（16方位 → 方位角）
 // 📐 方位角は北=0度・東=90度（時計回り）。地図上では
 // x = sin(方位角), y = -cos(方位角) の向きになる
 export const PLUME_DIRECTION_BEARINGS: ReadonlyMap<string, number> = new Map([
@@ -57,7 +53,7 @@ export function plumeDirectionBearing(
   return PLUME_DIRECTION_BEARINGS.get(direction.trim()) ?? null;
 }
 
-// ⭕ 中心から半径 km の円の頂点列（純粋関数）。実装は geo.ts に
+// 🌋 ⭕ 中心から半径 km の円の頂点列（純粋関数）。実装は geo.ts に
 // 集約し、ここでは火山側の既定ステップ数 (48) を保持する
 export function circlePolygon(
   center: {lat: number; lon: number},
@@ -93,9 +89,7 @@ export function plumeWedgePolygon(
   return points;
 }
 
-// ------------------------------------------
-// 🎨 図化の色
-// ------------------------------------------
+// 💡 🎨 図化の色
 // 📌 降灰は灰褐色、噴石圏は警戒の赤、噴煙は灰青。火山マーカー
 // の橙 (#e64a19) とは混同しない色味にそろえる
 export const ASH_FILL = 'rgba(121,85,72,0.20)';
@@ -266,7 +260,7 @@ export function volcanoDiagramUnderlay(
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
-    // ⭕ 小さな噴石の到達圏
+    // 💡 ⭕ 小さな噴石の到達圏
     if (ring) {
       path(ring);
       ctx.fillStyle = EJECTA_FILL;

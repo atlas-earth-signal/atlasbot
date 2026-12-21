@@ -1,6 +1,4 @@
-// ==========================================
-// 🌧️ 記録的短時間大雨情報の Embed
-// ==========================================
+// 🌦️ 🌧️ 記録的短時間大雨情報の Embed
 // 🌧️ 記録的短時間大雨情報の Embed。雨量の種別（観測 / 解析雨量）は
 // 見出し文の文面上の区別を ATLAS が保持したもので、そのまま示す。
 
@@ -19,9 +17,7 @@ import {
 } from '../../domain/presentation/common.js';
 import {rainfallTypeLabel} from '../../domain/presentation/record-rain.js';
 
-// ------------------------------------------
-// 🌧️ 記録的短時間大雨 Embed の構築
-// ------------------------------------------
+// 🌦️ 🌧️ 記録的短時間大雨 Embed の構築
 export function buildRecordRainEmbed(e: RecordRainEvent): EmbedBuilder {
   const firstArea = knownDisplayName(e.areas?.[0]);
   const embed = new EmbedBuilder()

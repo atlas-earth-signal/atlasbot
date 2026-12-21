@@ -1,6 +1,4 @@
-// ==========================================
-// 🏠 避難情報の Embed
-// ==========================================
+// 💬 🏠 避難情報の Embed
 // 🏠 自治体が発表する避難情報（ATLAS が都道府県の防災ポータルから
 // 取り込む）。地図は付けず、警戒レベル・対象地区・対象世帯数/人数・
 // 出典リンクで構成する。解除はハブ側が市区町村単位に1回だけ
@@ -24,9 +22,7 @@ import {
   evacuationColor,
 } from '../../domain/presentation/evacuation.js';
 
-// ------------------------------------------
-// 📋 対象地区の表示
-// ------------------------------------------
+// 🖥️ 📋 対象地区の表示
 // 📋 対象地区の表示行の上限。地区が数百件になる市区町村（横浜市
 // など）でも Embed に収まるよう、件数は見出しに出して本文は
 // 先頭だけに絞る
@@ -42,9 +38,7 @@ export function evacuationDistrictLines(
     .map(d => (d.category ? `${d.name}（${d.category}）` : d.name));
 }
 
-// ------------------------------------------
-// 🏠 避難情報 Embed の構築
-// ------------------------------------------
+// 💬 🏠 避難情報 Embed の構築
 export function buildEvacuationEmbed(e: EvacuationEvent): EmbedBuilder {
   const lifted = e.status === 'lifted';
   const place = placeDisplayName(e.prefName, e.cityName);

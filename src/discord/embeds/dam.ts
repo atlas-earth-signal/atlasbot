@@ -1,6 +1,4 @@
-// ==========================================
-// 🏞️ ダム諸量の Embed
-// ==========================================
+// 💬 🏞️ ダム諸量の Embed
 // 🏞️ ダム諸量の Embed。SSE へは放流の開始/停止（discharging の遷移）
 // のときだけ配信される。Bot 側は放流の開始だけを通知するため
 // （state.ts の判断）、実際に投稿されるのは
@@ -12,9 +10,7 @@ import type {DamEvent} from '../../domain/types.js';
 import {RIVER_FOOTER, setEventTimestamp} from './common.js';
 import {knownDisplayName} from '../../domain/presentation/common.js';
 
-// ------------------------------------------
-// 🏞️ ダム Embed の構築
-// ------------------------------------------
+// 💬 🏞️ ダム Embed の構築
 export function buildDamEmbed(e: DamEvent): EmbedBuilder {
   const num = (v: number | null, unit: string): string =>
     v !== null ? `${v}${unit}` : '欠測';

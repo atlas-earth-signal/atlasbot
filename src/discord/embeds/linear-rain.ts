@@ -1,6 +1,4 @@
-// ==========================================
-// 🌧️ 顕著な大雨に関する情報（線状降水帯）の Embed
-// ==========================================
+// 🌦️ 🌧️ 顕著な大雨に関する情報（線状降水帯）の Embed
 // 🌧️ 顕著な大雨に関する情報（線状降水帯）の Embed。標題をタイトルに
 // し、構造化された対象地域が無い電文では title / headline の原文で
 // 地域を表す（ATLAS の保持方針どおり）。
@@ -19,9 +17,7 @@ import {
   knownDisplayName,
 } from '../../domain/presentation/common.js';
 
-// ------------------------------------------
-// 🌧️ 線状降水帯 Embed の構築
-// ------------------------------------------
+// 💬 🌧️ 線状降水帯 Embed の構築
 export function buildLinearRainEmbed(e: LinearRainEvent): EmbedBuilder {
   const baseTitle = knownDisplayName(e.title) ?? '顕著な大雨に関する情報';
   const firstArea = knownDisplayName(e.areas?.[0]);

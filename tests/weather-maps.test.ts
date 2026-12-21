@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 竜巻・大雨・熱中症・洪水レポートマップのテスト
-// ==========================================
+// 🧪 🧪 竜巻・大雨・熱中症・洪水レポートマップのテスト
 // 📌 竜巻注意情報 / 記録的短時間大雨情報 / 線状降水帯 /
 // 熱中症警戒アラート / 指定河川洪水予報の、純粋部品（地点解決・
 // 河川解決・パネル項目）と生成の成否を固定する。フィクスチャ
@@ -90,9 +88,7 @@ const BASE = {
   updatedAt: '2026-11-29T00:00:00.000Z',
 };
 
-// ------------------------------------------
-// 🌪️ 竜巻注意情報
-// ------------------------------------------
+// ⚠️ 🌪️ 竜巻注意情報
 function tornadoEvent(patch: Partial<TornadoEvent> = {}): TornadoEvent {
   return {
     ...BASE,
@@ -145,9 +141,7 @@ test('buildTornadoMapPng: 都道府県名の対象地域でも PNG を返し、�
   assert.equal(await buildTornadoMapPng(tornadoEvent(), null), null);
 });
 
-// ------------------------------------------
-// 🌧️ 記録的短時間大雨情報
-// ------------------------------------------
+// 🌦️ 🌧️ 記録的短時間大雨情報
 function recordRainEvent(
   patch: Partial<RecordRainEvent> = {},
 ): RecordRainEvent {
@@ -253,9 +247,7 @@ test('buildRecordRainMapPng: 雨量なし（原文のみ）でも PNG になる'
   assert.deepEqual(pngSize(png), {w: 1280, h: 720});
 });
 
-// ------------------------------------------
-// 🌧️ 線状降水帯
-// ------------------------------------------
+// 💡 🌧️ 線状降水帯
 function linearRainEvent(
   patch: Partial<LinearRainEvent> = {},
 ): LinearRainEvent {
@@ -327,9 +319,7 @@ test('linearRainPanelItems: 未解決の対象地域があると注記が付く'
   assert.equal(clean?.note, undefined);
 });
 
-// ------------------------------------------
-// 🌡️ 熱中症警戒アラート
-// ------------------------------------------
+// 💡 🌡️ 熱中症警戒アラート
 const AMEDAS: AmedasMaster = {
   '65036': {kjName: '友ケ島', lat: [34, 16.8], lon: [134, 59.9]},
   // 📌 同名の遠方観測所（区域内優先の確認用）
@@ -505,9 +495,7 @@ test('buildHeatMapPng: 地点別 WBGT があれば全地点ドットで PNG', as
   assert.deepEqual(pngSize(png), {w: 1280, h: 720});
 });
 
-// ------------------------------------------
-// 🏞️ 指定河川洪水予報
-// ------------------------------------------
+// 💡 🏞️ 指定河川洪水予報
 const RIVERS: RiversMaster['rivers'] = {
   小貝川: {
     lines: [

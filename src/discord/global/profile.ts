@@ -1,6 +1,4 @@
-// ==========================================
-// 🌍 Global プロファイル（英語・国外地震専用）
-// ==========================================
+// 🌋 🌍 Global プロファイル（英語・国外地震専用）
 // 📌 自己完結したプロファイルモジュールとして配線する。
 // 構成は2層:
 // - GlobalNotifier: 取り込みパイプライン（絞り込み→重複排除→
@@ -61,9 +59,7 @@ export type GlobalSendFn = (
   embed: EmbedBuilder,
 ) => Promise<void>;
 
-// ------------------------------------------
-// 🌊 取り込みパイプライン
-// ------------------------------------------
+// 💡 🌊 取り込みパイプライン
 export class GlobalNotifier {
   readonly dedupe: DedupeTracker;
   readonly guard = new QuakeGuard();
@@ -94,17 +90,17 @@ export class GlobalNotifier {
     this.postLog = postLog ?? createLogger('notify');
   }
 
-  // これまでに見た国外地震の件数（/status 用）
+  // 🌋 これまでに見た国外地震の件数（/status 用）
   get foreignEventsSeen(): number {
     return this.foreignSeen;
   }
 
-  // これまでに見た PTWC 津波速報の件数
+  // 🌊 これまでに見た PTWC 津波速報の件数
   get ptwcTsunamiSeen(): number {
     return this.ptwcSeen;
   }
 
-  // 生の ATLAS ペイロード1件の処理（実イベント用）
+  // 💡 生の ATLAS ペイロード1件の処理（実イベント用）
   handleEvent(raw: AtlasEventBase): void {
     const quake = asForeignQuake(raw);
     if (!quake) {
@@ -130,7 +126,7 @@ export class GlobalNotifier {
     );
   }
 
-  // PTWC 津波速報1件の処理。重複排除は地震と同じトラッカーを
+  // 🌋 PTWC 津波速報1件の処理。重複排除は地震と同じトラッカーを
   // 共有し、宛先は CAP の震源パラメータで国外地震と同じ購読判定
   // （規模下限・地域）を通す。地図は付けない（区域が予報区
   // マスターに解決できないため）
@@ -152,7 +148,7 @@ export class GlobalNotifier {
     });
   }
 
-  // 起動時シード用の土台記録（通知はしない）
+  // 📡 起動時シード用の土台記録（通知はしない）
   recordBaseline(raw: AtlasEventBase): void {
     const quake = asForeignQuake(raw);
     if (!quake) {
@@ -165,7 +161,7 @@ export class GlobalNotifier {
     this.journal.record(quake);
   }
 
-  // 購読チャンネル1件へ警報 Embed を届ける。戻り値は投稿の成否
+  // 🌦️ 購読チャンネル1件へ警報 Embed を届ける。戻り値は投稿の成否
   private async deliver(
     sub: Subscription,
     event: QuakeEvent,
@@ -181,7 +177,7 @@ export class GlobalNotifier {
     }
   }
 
-  // 購読チャンネル1件へ PTWC 津波速報 Embed を届ける
+  // 🌊 購読チャンネル1件へ PTWC 津波速報 Embed を届ける
   private async deliverTsunami(
     sub: Subscription,
     event: TsunamiEvent,
@@ -198,9 +194,7 @@ export class GlobalNotifier {
   }
 }
 
-// ------------------------------------------
-// 🤖 プロファイルのホスト層
-// ------------------------------------------
+// 📁 🤖 プロファイルのホスト層
 export class GlobalBot {
   readonly store: SubscriptionStore;
   readonly notifier: GlobalNotifier;
@@ -225,9 +219,7 @@ export class GlobalBot {
       const channel = await client.channels.fetch(channelId);
       if (!channel || !channel.isTextBased() || !('send' in channel)) {
         /*
-         * ------------------
-         * 送れない宛先を成功扱いにしない
-         * ------------------
+         * 💡 送れない宛先を成功扱いにしない
          */
         throw new Error(`channel ${channelId} is not sendable`);
       }
@@ -305,9 +297,7 @@ export class GlobalBot {
   stop(): void {
     this.atlas.stop();
     /*
-     * ------------------
-     * 重複排除の未保存分を終了前に書き出す
-     * ------------------
+     * 📁 重複排除の未保存分を終了前に書き出す
      */
     this.notifier.dedupe.flush();
   }

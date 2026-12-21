@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 英語プロファイル Embed 構築のテスト
-// ==========================================
+// 🧪 🧪 英語プロファイル Embed 構築のテスト
 // 📌 Subscription の形に合わせた status 用ファクトリを使う。
 import assert from 'node:assert/strict';
 import {test} from 'node:test';

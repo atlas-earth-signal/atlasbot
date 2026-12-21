@@ -1,6 +1,4 @@
-// ==========================================
-// 海溝線データ（PB2002 由来）のテスト
-// ==========================================
+// 🧪 海溝線データ（PB2002 由来）のテスト
 // 同梱データの読み込み・日本周辺セグメントの存在・ラベル
 // アンカーが実線の上にあること、および trenches オプションが
 // 既定 OFF で、海の画角でのみ画を変えることを固定する。
@@ -22,12 +20,12 @@ test('trenches: 同梱データが読み込め、日本周辺の境界が揃う'
   const points = segments.reduce((n, s) => n + s.points.length, 0);
   assert.ok(points >= 1000, `points=${points}`);
   const names = new Set(segments.map(s => s.name));
-  // 日本海溝（PA\OK）・千島海溝（OK/PA）・伊豆小笠原（PS/PA）・
+  // 💡 日本海溝（PA\OK）・千島海溝（OK/PA）・伊豆小笠原（PS/PA）・
   // 南海トラフ（AM/PS）・琉球海溝（ON/PS）・相模トラフ（OK-PS）
   for (const name of ['PA\\OK', 'OK/PA', 'PS/PA', 'AM/PS', 'ON/PS', 'OK-PS']) {
     assert.ok(names.has(name), `missing segment ${name}`);
   }
-  // 全点が有効な緯度経度で、隣接点の跳び（日付変更線の横断線）が無い
+  // 🗺️ 全点が有効な緯度経度で、隣接点の跳び（日付変更線の横断線）が無い
   for (const s of segments) {
     for (let i = 0; i < s.points.length; i++) {
       const [lon, lat] = s.points[i];
@@ -45,7 +43,7 @@ test('trenches: 同梱データが読み込め、日本周辺の境界が揃う'
   }
 });
 
-// 点と線分の距離（度単位の平面近似。この用途には十分）
+// 💡 点と線分の距離（度単位の平面近似。この用途には十分）
 function pointSegmentDistanceDeg(
   p: [number, number],
   a: [number, number],
@@ -80,28 +78,28 @@ test('trenches: ラベルアンカーが全て同梱データの線の上にあ�
         );
       }
     }
-    // 座標の丸め（小数3桁）で生じる最大 0.001 度弱のずれだけ許す
+    // 🗺️ 座標の丸め（小数3桁）で生じる最大 0.001 度弱のずれだけ許す
     assert.ok(best < 0.01, `${label.name}: 線までの距離 ${best} 度`);
   }
 });
 
 test('trenches: 日本周辺フレーム判定', () => {
-  // 日本全図（概観図・津波図の典型画角）
+  // 🌊 日本全図（概観図・津波図の典型画角）
   assert.equal(
     isJapanTrenchFrame({minLon: 129, maxLon: 146, minLat: 31, maxLat: 46}),
     true,
   );
-  // 世界図
+  // 💡 世界図
   assert.equal(
     isJapanTrenchFrame({minLon: -40, maxLon: 320, minLat: -60, maxLat: 84}),
     false,
   );
-  // 台湾周辺の地域図（日本周辺とはみなさない）
+  // 💡 台湾周辺の地域図（日本周辺とはみなさない）
   assert.equal(
     isJapanTrenchFrame({minLon: 114, maxLon: 128, minLat: 18, maxLat: 29}),
     false,
   );
-  // 日本周辺でも広すぎる画角は出さない
+  // 💡 日本周辺でも広すぎる画角は出さない
   assert.equal(
     isJapanTrenchFrame({minLon: 120, maxLon: 160, minLat: 25, maxLat: 50}),
     false,
@@ -126,7 +124,7 @@ test('trenches: 既定 OFF では画が変わらず、ON では海の画角で�
     return n;
   };
   const diff = await countDiff(offDefault, on);
-  // 日本海溝・伊豆小笠原海溝の線が入る画角。線だけの差分なので
+  // 💡 日本海溝・伊豆小笠原海溝の線が入る画角。線だけの差分なので
   // 全体の 1% 未満に収まる控えめな量であることも併せて固定する
   assert.ok(diff > 100, `diff=${diff}`);
   assert.ok(diff < 9216, `diff=${diff}（線以外の変化が混ざっている疑い）`);

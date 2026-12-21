@@ -1,6 +1,4 @@
-// ==========================================
-// 台湾（CWA）地名の日本語表記への寄せ
-// ==========================================
+// 📌 台湾（CWA）地名の日本語表記への寄せ
 // CWA（台湾中央気象署）の震源地名・県市名は繁体字の原文で届くため、
 // ATLAS（日本語プロファイル）の表示ではそのまま読めない。
 // ここでは CWA 由来イベントに限って、表示文字列だけを日本の漢字と
@@ -9,7 +7,7 @@
 
 import type {QuakeEvent} from './types.js';
 
-// CWA 由来イベントかどうか。出典の判定（attribution.ts の
+// 📄 CWA 由来イベントかどうか。出典の判定（attribution.ts の
 // quakeAgencyText）と同じく、統合済みの sources を優先し、
 // 無ければ source を見る
 export function isCwaEvent(
@@ -20,7 +18,7 @@ export function isCwaEvent(
   return ids.includes('cwa');
 }
 
-// 繁体字→日本の漢字の置換表。CWA の実データ（県市名・郷鎮市区名・
+// 🌋 繁体字→日本の漢字の置換表。CWA の実データ（県市名・郷鎮市区名・
 // 震源地名）に実際に現れる字だけに限る:
 // - 縣: 全県市名（花蓮縣・臺東縣・宜蘭縣など）
 // - 臺: 臺北市・臺中市・臺南市・臺東縣・臺灣
@@ -41,7 +39,7 @@ export function localizeCwaChars(text: string): string {
   return text.replace(/[縣臺灣鄉區萬]/g, c => CWA_CHAR_MAP[c] ?? c);
 }
 
-// CWA の震源地書式:
+// 🌋 CWA の震源地書式:
 //   {県市}政府{方位} {距離} 公里（位於{郷鎮・海域}）
 // 括弧は半角・全角の両形があり、数値の前後の空白数も一定しない
 // （実データ: 「宜蘭縣政府東南方  3.7  公里 (位於宜蘭縣五結鄉)」、
@@ -59,12 +57,12 @@ export function localizeCwaHypocenter(name: string): string {
   return `${localizeCwaChars(base)}の${localizeCwaChars(direction)} ${km}km（${localizeCwaChars(place)}）`;
 }
 
-// イベントの震源地名を表示用に返す。CWA 由来でなければ原文のまま
+// 🌋 イベントの震源地名を表示用に返す。CWA 由来でなければ原文のまま
 export function displayHypocenter(e: QuakeEvent): string {
   return isCwaEvent(e) ? localizeCwaHypocenter(e.hypocenter) : e.hypocenter;
 }
 
-// 県市名（各地の最大震度の都道府県欄）を表示用に返す
+// 🌋 県市名（各地の最大震度の都道府県欄）を表示用に返す
 export function displayPrefName(e: QuakeEvent, pref: string): string {
   return isCwaEvent(e) ? localizeCwaChars(pref) : pref;
 }

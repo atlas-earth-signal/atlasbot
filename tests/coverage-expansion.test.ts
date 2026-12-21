@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 カバレッジ拡張（21種別・長周期地震動・津波観測値）のテスト
-// ==========================================
+// 🧪 🧪 カバレッジ拡張（21種別・長周期地震動・津波観測値）のテスト
 import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';

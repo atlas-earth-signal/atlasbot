@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 配信ゲート（opt-in / dry-run）と素材診断のテスト
-// ==========================================
+// 🧪 🧪 配信ゲート（opt-in / dry-run）と素材診断のテスト
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {EmbedBuilder} from 'discord.js';
@@ -42,9 +40,7 @@ test('gateChannelSender suppresses sends and edits when disabled', async () => {
   const logs: string[] = [];
   const gated = gateChannelSender(sender, false, m => logs.push(m));
   /*
-   * ------------------
-   * dry-runでも編集追従用の仮IDを返す
-   * ------------------
+   * 💡 dry-runでも編集追従用の仮IDを返す
    */
   assert.equal(await gated.send('c1', message()), 'dry-run-1');
   await gated.edit('c1', 'm1', message());

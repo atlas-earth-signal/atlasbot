@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 全種別マップ追加（停電・通信障害・気象情報）のテスト
-// ==========================================
+// 🧪 🧪 全種別マップ追加（停電・通信障害・気象情報）のテスト
 // 📌 地図が無かった3種別へ種別特化の地図を足したことの固定:
 // - 停電: 市区町村×戸数の濃淡（帯色・解決・生成）
 // - 通信障害: 対象エリアの都道府県単位の状態表示（表記の解決・
@@ -187,9 +185,7 @@ function weatherEvent(patch: Partial<WeatherInfoEvent> = {}): WeatherInfoEvent {
   };
 }
 
-// ------------------------------------------
-// 🔌 停電
-// ------------------------------------------
+// 💡 🔌 停電
 test('power-outage band colors follow the household ladder', () => {
   assert.equal(
     powerOutageBandColor({households: 5000, lessThan: false}),
@@ -489,9 +485,7 @@ test('municipality boundary underlay draws in-view municipalities only at wide s
   );
 });
 
-// ------------------------------------------
-// 📶 通信障害
-// ------------------------------------------
+// 💡 📶 通信障害
 test('telecom area names resolve to prefectures only when unambiguous', () => {
   assert.equal(resolvePrefectureName('東京都の一部'), '東京都');
   assert.equal(resolvePrefectureName('群馬県全域'), '群馬県');
@@ -574,9 +568,7 @@ test('telecom map renders 1280x720 and returns null when no area resolves', asyn
   assert.equal(none, null);
 });
 
-// ------------------------------------------
-// 🌦️ 気象情報
-// ------------------------------------------
+// 🌦️ 🌦️ 気象情報
 test('weather-info map renders 1280x720 for a prefecture area', async () => {
   const png = await buildWeatherInfoMapPng(weatherEvent(), REGIONS, null);
   assert.ok(png);
@@ -592,9 +584,7 @@ test('weather-info map is not fabricated for unresolvable areas', async () => {
   assert.equal(png, null);
 });
 
-// ------------------------------------------
-// 📡 MapService の配線
-// ------------------------------------------
+// 💡 📡 MapService の配線
 test('MapService attaches maps for the three newly covered kinds', async () => {
   const fixtures: Record<string, unknown> = {
     'eew-polygons': {regions: REGIONS},

@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 海上警報・海上予報のテスト
-// ==========================================
+// 🧪 🧪 海上警報・海上予報のテスト
 // 📌 海上警報: 系列（系統＋官署）単位のスナップショット比較で
 // 節目（新規発表・種別の新規追加（格上げを含む）・全解除）
 // だけを通すトラッカーと、種別名でまとめる Embed、海域
@@ -104,9 +102,7 @@ function marineForecast(
   };
 }
 
-// ------------------------------------------
-// 🚢 共有ヘルパー
-// ------------------------------------------
+// 💡 🚢 共有ヘルパー
 test('海上警報の段階: 暴風系 > 強風 > 風・その他の現象', () => {
   assert.equal(marineWarningRank('海上暴風警報'), 3);
   assert.equal(marineWarningRank('海上暴風雪警報'), 3);
@@ -146,9 +142,7 @@ test('海上警報の系列キーとスナップショット', () => {
   assert.deepEqual([...(snap.get('済州島西海上') ?? [])], ['海上濃霧警報']);
 });
 
-// ------------------------------------------
-// 🚢 海上警報トラッカー（節目判定）
-// ------------------------------------------
+// 🌦️ 🚢 海上警報トラッカー（節目判定）
 test('海上警報トラッカー: 初回は通知し、同内容の続報は抑える', () => {
   const t = new EventStateTracker();
   assert.equal(t.applyMarineWarning(marineWarning(), false).type, 'notify');
@@ -273,9 +267,7 @@ test('海上警報トラッカー: 発表を見ていない系列の全解除と
   assert.equal(t.activeCounts.marineWarning, 2);
 });
 
-// ------------------------------------------
-// 🚢 Embed
-// ------------------------------------------
+// 💬 🚢 Embed
 test('海上警報 Embed: 種別名ごとに海域をまとめ、有効期限を出す', () => {
   const embed = buildMarineWarningEmbed(marineWarning()).toJSON();
   assert.equal(embed.title, '海上警報 長崎海上気象');
@@ -327,9 +319,7 @@ test('海上予報 Embed: 予報海域と有効な海上警報を出し、警報
   assert.equal(noneFields['有効な海上警報'], '海上警報なし');
 });
 
-// ------------------------------------------
-// 🚢 地図
-// ------------------------------------------
+// 🗺️ 🚢 地図
 // 📌 合成マスター（描画部品の検証用。ゴールデンの固定には
 // 実マスター抜粋を使う）
 function square(lon: number, lat: number, d: number): [number, number][][][] {
@@ -400,9 +390,7 @@ test('海上予報の地図: 予報海域を塗って描く', async () => {
   assert.equal(img.height, 720);
 });
 
-// ------------------------------------------
-// 🚢 Notifier 経由の配送（既定 OFF）
-// ------------------------------------------
+// ⚙️ 🚢 Notifier 経由の配送（既定 OFF）
 function makeNotifier(): {
   notifier: Notifier;
   sent: {channelId: string}[];
@@ -411,7 +399,7 @@ function makeNotifier(): {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-marine-'));
   const store = new SubscriptionStore(join(dir, 'subscriptions.json'));
   store.load();
-  // c1: 未設定（海上系は既定 OFF） / c2: 海上警報だけ有効化 /
+  // 🌦️ c1: 未設定（海上系は既定 OFF） / c2: 海上警報だけ有効化 /
   // c3: 海上予報だけ有効化
   store.upsert({guildId: 'g', channelId: 'c1'});
   store.upsert({
@@ -445,12 +433,12 @@ test('Notifier: 海上警報は既定 OFF に届かず、有効化したチャ�
   const {notifier, sent, cleanup} = makeNotifier();
   try {
     const to = (ch: string) => sent.filter(s => s.channelId === ch).length;
-    // 初回: c2 にだけ届く（c3 は海上予報だけ有効）
+    // 💡 初回: c2 にだけ届く（c3 は海上予報だけ有効）
     await notifier.handleEvent(marineWarning(), {replay: false});
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 1);
     assert.equal(to('c3'), 0);
-    // 同内容の続報は増えない
+    // 💡 同内容の続報は増えない
     await notifier.handleEvent(
       marineWarning({
         key: 'marine-warning:VPCU51:長崎地方気象台:2026-12-03T08:35:00+09:00',
@@ -459,7 +447,7 @@ test('Notifier: 海上警報は既定 OFF に届かず、有効化したチャ�
       {replay: false},
     );
     assert.equal(to('c2'), 1);
-    // 全解除は締めとして届く
+    // 💡 全解除は締めとして届く
     await notifier.handleEvent(
       marineWarning({
         key: 'marine-warning:VPCU51:長崎地方気象台:2026-12-03T11:35:00+09:00',
@@ -483,7 +471,7 @@ test('Notifier: 海上予報は発表ごとに届き、既定 OFF には届か�
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 0);
     assert.equal(to('c3'), 1);
-    // 次の定時発表（別イベント）も届く（トラッカーで寄せない）
+    // 💡 次の定時発表（別イベント）も届く（トラッカーで寄せない）
     await notifier.handleEvent(
       marineForecast({
         key: 'marine-forecast:VPCY51:長崎地方気象台:2026-12-03T17:00:00+09:00',
@@ -493,7 +481,7 @@ test('Notifier: 海上予報は発表ごとに届き、既定 OFF には届か�
       {replay: false},
     );
     assert.equal(to('c3'), 2);
-    // 再生分は届かない
+    // 💡 再生分は届かない
     await notifier.handleEvent(
       marineForecast({
         key: 'marine-forecast:VPCY51:長崎地方気象台:2026-12-04T07:00:00+09:00',

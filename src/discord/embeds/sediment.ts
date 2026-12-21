@@ -1,6 +1,4 @@
-// ==========================================
-// 🏔️ 土砂災害警戒情報の Embed
-// ==========================================
+// 💬 🏔️ 土砂災害警戒情報の Embed
 // 🏔️ 土砂災害警戒情報の Embed。warning と同じ「現在有効な集合」型で、
 // 通知は発表（対象市町村の新規追加）のみ。個別の解除は通知せず、
 // 全解除だけを buildSedimentAllReleasedEmbed で1件にまとめる。
@@ -17,9 +15,7 @@ import {
   placeDisplayName,
 } from '../../domain/presentation/common.js';
 
-// ------------------------------------------
-// 🏔️ 土砂災害 Embed の構築
-// ------------------------------------------
+// 💬 🏔️ 土砂災害 Embed の構築
 export function buildSedimentEmbed(e: SedimentEvent): EmbedBuilder {
   const place = placeDisplayName(e.prefName, e.cityName);
   const embed = new EmbedBuilder()

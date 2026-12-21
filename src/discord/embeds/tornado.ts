@@ -1,6 +1,4 @@
-// ==========================================
-// 🌪️ 竜巻注意情報の Embed
-// ==========================================
+// ⚠️ 🌪️ 竜巻注意情報の Embed
 // 🌪️ 竜巻注意情報の Embed。目撃情報付き（VPHW51）はタイトルで示す。
 
 import {EmbedBuilder} from 'discord.js';
@@ -17,9 +15,7 @@ import {
   knownDisplayName,
 } from '../../domain/presentation/common.js';
 
-// ------------------------------------------
-// 🌪️ 竜巻 Embed の構築
-// ------------------------------------------
+// 💬 🌪️ 竜巻 Embed の構築
 export function buildTornadoEmbed(e: TornadoEvent): EmbedBuilder {
   const firstArea = knownDisplayName(e.areas?.[0]);
   const baseTitle = e.witnessed

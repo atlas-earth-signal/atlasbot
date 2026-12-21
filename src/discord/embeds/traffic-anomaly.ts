@@ -1,6 +1,4 @@
-// ==========================================
-// 🚗 交通量異常の Embed
-// ==========================================
+// 💬 🚗 交通量異常の Embed
 // 🚗 国土交通省「交通量API」（xROAD）の常時観測交通量（参考値）
 // が、観測点・方向ごとの平常値と比べて大きく落ち込んだ状態。
 // 通知要否は調停側（notify.ts の状態トラッカー）が決め、ここは
@@ -68,9 +66,7 @@ export function trafficPointLabel(
   return `${road}観測点 ${e.pointId}${city}`;
 }
 
-// ------------------------------------------
-// 🚗 交通量異常 Embed の構築
-// ------------------------------------------
+// 💬 🚗 交通量異常 Embed の構築
 export function buildTrafficAnomalyEmbed(e: TrafficAnomalyEvent): EmbedBuilder {
   const direction = trafficAnomalyDirectionLabel(e.direction);
   const embed = new EmbedBuilder()
@@ -137,9 +133,7 @@ export function buildTrafficAnomalyEmbed(e: TrafficAnomalyEvent): EmbedBuilder {
   return embed;
 }
 
-// ------------------------------------------
-// 🚗 状態単位の集約 Embed（道路規制の集約と同じ作法）
-// ------------------------------------------
+// 💬 🚗 状態単位の集約 Embed（道路規制の集約と同じ作法）
 // 🚗 降雪・大規模規制の発生時は多数の観測点が同時に発火し
 // うるため、notify.ts のバッチが窓（既定60秒）内に届いた
 // 同じ状態（発生／解消）の異常を1件にまとめてから呼ぶ。

@@ -1,6 +1,4 @@
-// ==========================================
-// 📚 津波予報区の代表座標の解決
-// ==========================================
+// 🌊 📚 津波予報区の代表座標の解決
 // 代表座標表は ATLAS マスターデータ（tsunami-zones）から引く。
 // 名称の表記ゆれ（末尾の「沿岸」の有無）は、完全一致 → 「沿岸」を
 // 外す → 「沿岸」を付ける、の順に正規化して吸収する。引けない
@@ -26,9 +24,7 @@ export interface CoastlineMaster {
   zones: Record<string, {name: string; lines: [number, number][][]}>;
 }
 
-// ------------------------------------------
-// 🌊 区分の順位・ラベル・色
-// ------------------------------------------
+// 💡 🌊 区分の順位・ラベル・色
 // 🌊 区分の順位（大津波警報 > 津波警報 > 津波注意報 > 津波予報）
 export function tsunamiGradeRank(grade: string): number {
   switch (grade) {
@@ -77,9 +73,7 @@ export function tsunamiGradeColor(grade: string): string {
   }
 }
 
-// ------------------------------------------
-// 📍 代表座標の解決
-// ------------------------------------------
+// 🗺️ 📍 代表座標の解決
 /** 予報区名（電文の表記）から代表座標を引く。引けなければ null。 */
 export function tsunamiZoneCoord(
   zones: TsunamiZonesMaster['zones'],

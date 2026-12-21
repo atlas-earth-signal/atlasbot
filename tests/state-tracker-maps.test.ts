@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 状態トラッカー・集計・地図・キャッシュのテスト
-// ==========================================
+// 🧪 🧪 状態トラッカー・集計・地図・キャッシュのテスト
 import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -321,9 +319,7 @@ test('Notifier: warning は都道府県単位で集約し、更新・解除は�
       warning({key: 'w-B', updatedAt: '2026-11-28T00:01:00.000Z'}),
       {replay: false},
     );
-    // ------------------
-    // 同一都道府県の2区域目は新規投稿せず編集で集約する。
-    // ------------------
+    // 💡 同一都道府県の2区域目は新規投稿せず編集で集約する。
     assert.equal(sent.length, 2);
     await notifier.handleEvent(
       warning({
@@ -335,9 +331,7 @@ test('Notifier: warning は都道府県単位で集約し、更新・解除は�
       }),
       {replay: false},
     );
-    // ------------------
-    // 個別解除も編集で反映する（新規投稿は増えない）。
-    // ------------------
+    // 💡 個別解除も編集で反映する（新規投稿は増えない）。
     assert.equal(sent.length, 3);
     await notifier.handleEvent(
       warning({
@@ -349,9 +343,7 @@ test('Notifier: warning は都道府県単位で集約し、更新・解除は�
       }),
       {replay: false},
     );
-    // ------------------
-    // 全解除も編集で反映する。
-    // ------------------
+    // 💡 全解除も編集で反映する。
     assert.equal(sent.length, 4);
   } finally {
     cleanup();

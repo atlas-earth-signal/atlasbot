@@ -1,6 +1,4 @@
-// ==========================================
-// 🧪 災害被害報（消防庁）のテスト
-// ==========================================
+// 🧪 🧪 災害被害報（消防庁）のテスト
 // 📌 被害報: 災害単位の節目通知（新規災害・被害数値が変わった報）
 // と、既定 OFF（KIND_DEFAULTS）の効き方、Embed の要約表示を
 // 検証する。基盤の宣言そのものは lightning.test.ts が全種別分を
@@ -143,17 +141,15 @@ function fdmaReport(over: Partial<FdmaReportEvent> = {}): FdmaReportEvent {
   };
 }
 
-// ------------------------------------------
-// 🚒 トラッカーの節目判定
-// ------------------------------------------
+// ✅ 🚒 トラッカーの節目判定
 test('被害報トラッカー: 新規災害→数値の変わらない続報は抑止→数値が変わった報→訂正（同報数の数値変化）も通知', () => {
   const t = new EventStateTracker();
-  // 新規災害（初回検知。最初に見た報が第36報でも通知する）
+  // 📡 新規災害（初回検知。最初に見た報が第36報でも通知する）
   assert.deepEqual(t.applyFdmaReport(fdmaReport(), false), {
     type: 'notify',
     change: 'publish',
   });
-  // 第37報: 被害数値が同じなら抑える
+  // 💡 第37報: 被害数値が同じなら抑える
   assert.deepEqual(
     t.applyFdmaReport(
       fdmaReport({
@@ -165,7 +161,7 @@ test('被害報トラッカー: 新規災害→数値の変わらない続報は
     ),
     {type: 'skip'},
   );
-  // 第38報: 死者が増えたら通知する
+  // 📡 第38報: 死者が増えたら通知する
   assert.deepEqual(
     t.applyFdmaReport(
       fdmaReport({
@@ -181,7 +177,7 @@ test('被害報トラッカー: 新規災害→数値の変わらない続報は
     ),
     {type: 'notify', change: 'change'},
   );
-  // 同じ第38報の訂正（住家被害の数値だけ変化）も通知する
+  // 📡 同じ第38報の訂正（住家被害の数値だけ変化）も通知する
   assert.deepEqual(
     t.applyFdmaReport(
       fdmaReport({
@@ -206,7 +202,7 @@ test('被害報トラッカー: 避難指示・本部設置だけの変化は抑
     type: 'notify',
     change: 'publish',
   });
-  // 避難指示の対象が増えただけの続報は抑える（数値は不変）
+  // 💡 避難指示の対象が増えただけの続報は抑える（数値は不変）
   assert.deepEqual(
     t.applyFdmaReport(
       fdmaReport({
@@ -222,7 +218,7 @@ test('被害報トラッカー: 避難指示・本部設置だけの変化は抑
     ),
     {type: 'skip'},
   );
-  // 別の災害は独立に新規として通知する
+  // 📡 別の災害は独立に新規として通知する
   const other = fdmaReport({
     key: 'fdma-report:20261108aichikentoubujishin',
     stem: '20261108aichikentoubujishin',
@@ -237,7 +233,7 @@ test('被害報トラッカー: 避難指示・本部設置だけの変化は抑
 test('被害報トラッカー: 再生分は状態だけを構築し通知しない', () => {
   const t = new EventStateTracker();
   assert.deepEqual(t.applyFdmaReport(fdmaReport(), true), {type: 'skip'});
-  // 再生で構築した状態が基準になり、実況の同数値の続報は送らない。
+  // 💡 再生で構築した状態が基準になり、実況の同数値の続報は送らない。
   // 数値が変われば節目として送る
   assert.deepEqual(t.applyFdmaReport(fdmaReport({reportNo: 37}), false), {
     type: 'skip',
@@ -276,9 +272,7 @@ test('被害報の署名: null（未報告）と 0（明示のゼロ）は区別
   assert.equal(base, prefOnly);
 });
 
-// ------------------------------------------
-// 🚒 購読の既定 OFF
-// ------------------------------------------
+// 📡 🚒 購読の既定 OFF
 test('被害報: 未設定の購読では無効、明示的に有効化すれば有効になる', () => {
   const sub: Subscription = {
     guildId: 'g',
@@ -299,9 +293,7 @@ test('被害報: 未設定の購読では無効、明示的に有効化すれば
   );
 });
 
-// ------------------------------------------
-// 🚒 Notifier 経由の配送（既定 OFF の効き方）
-// ------------------------------------------
+// ⚙️ 🚒 Notifier 経由の配送（既定 OFF の効き方）
 function makeNotifier(): {
   notifier: Notifier;
   sent: {channelId: string}[];
@@ -310,7 +302,7 @@ function makeNotifier(): {
   const dir = mkdtempSync(join(tmpdir(), 'atlasbot-fdma-report-'));
   const store = new SubscriptionStore(join(dir, 'subscriptions.json'));
   store.load();
-  // c1: 未設定（被害報は既定 OFF） / c2: 明示的に有効化
+  // ⚙️ c1: 未設定（被害報は既定 OFF） / c2: 明示的に有効化
   store.upsert({guildId: 'g', channelId: 'c1'});
   store.upsert({
     guildId: 'g',
@@ -338,17 +330,17 @@ test('Notifier: 被害報は既定 OFF のチャンネルに届かず、有効�
   const {notifier, sent, cleanup} = makeNotifier();
   try {
     const to = (ch: string) => sent.filter(s => s.channelId === ch).length;
-    // 新規災害: c2 にだけ届く
+    // 💡 新規災害: c2 にだけ届く
     await notifier.handleEvent(fdmaReport(), {replay: false});
     assert.equal(to('c1'), 0);
     assert.equal(to('c2'), 1);
-    // 数値の変わらない続報はどちらにも増えない
+    // 💡 数値の変わらない続報はどちらにも増えない
     await notifier.handleEvent(
       fdmaReport({reportNo: 37, updatedAt: '2026-11-19T08:00:00.000Z'}),
       {replay: false},
     );
     assert.equal(to('c2'), 1);
-    // 数値が変わった報は c2 に届く
+    // 💡 数値が変わった報は c2 に届く
     await notifier.handleEvent(
       fdmaReport({
         reportNo: 38,
@@ -367,9 +359,7 @@ test('Notifier: 被害報は既定 OFF のチャンネルに届かず、有効�
   }
 });
 
-// ------------------------------------------
-// 🚒 Embed
-// ------------------------------------------
+// 💬 🚒 Embed
 test('被害報 Embed: 標題・報数・合計と都道府県別・避難・本部・PDF リンクが出る', () => {
   const json = buildFdmaReportEmbed(fdmaReport()).toJSON();
   assert.equal(

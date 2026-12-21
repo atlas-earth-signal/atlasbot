@@ -1,14 +1,10 @@
-// ==========================================
-// 📝 表示ラベル・色の純粋ヘルパー（evacuation）
-// ==========================================
+// 🖥️ 📝 表示ラベル・色の純粋ヘルパー（evacuation）
 // 📌 Embed（src/discord/embeds/evacuation.ts）と地図描画
 // （src/render/maps/）の双方が使う表示用ラベル・色・整形を、
 // discord.js に依存しない domain 層に置く。
 import type {EvacuationEvent} from '../types.js';
 
-// ------------------------------------------
-// ⚠️ 警戒レベルの名称と色
-// ------------------------------------------
+// 💡 ⚠️ 警戒レベルの名称と色
 // ⚠️ 警戒レベルの名称（避難情報の区分: 3=高齢者等避難 /
 // 4=避難指示 / 5=緊急安全確保）
 export function evacuationLevelLabel(level: number): string {
