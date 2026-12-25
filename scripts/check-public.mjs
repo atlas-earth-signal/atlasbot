@@ -22,7 +22,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'data']);
 const SKIP_PREFIXES = ['tests/golden/fixtures/', 'tests/fixtures/', 'assets/'];
 const TEXT_EXT =
-  /\.(ts|js|mjs|cjs|json|md|yml|yaml|sh|bat|example|service|txt)$/;
+  /\.(ts|js|mjs|cjs|json|md|yml|yaml|sh|bat|example|service|txt|toml|ini|cfg|conf|properties|xml|gradle|cs|java|ps1|pem|key|env|npmrc)$/;
 
 // 🧪 既知の偽 fixture である Snowflake 形状の文字列
 const SNOWFLAKE_ALLOWED = [
@@ -38,7 +38,9 @@ function* walk(dir) {
     if (statSync(path).isDirectory()) yield* walk(path);
     else if (
       TEXT_EXT.test(entry) ||
-      entry === '.env.example' ||
+      entry.startsWith('.env') ||
+      entry === '.npmrc' ||
+      entry === 'Dockerfile' ||
       entry === '.gitignore'
     )
       yield path;
@@ -66,6 +68,9 @@ function scanLine(line, at, rel) {
   ) {
     problems.push(`${at}: Discord bot token shape`);
   }
+  if (/\bsk-[A-Za-z0-9_-]{20,}\b|\bnpm_[A-Za-z0-9]{20,}\b/.test(line)) {
+    problems.push(`${at}: API token shape`);
+  }
   if (/\btailscale\b|\bconoha\b|\.ts\.net\b/i.test(line)) {
     problems.push(`${at}: personal infrastructure name`);
   }
@@ -75,14 +80,14 @@ function scanLine(line, at, rel) {
   for (const match of line.matchAll(/\b\d{17,20}\b/g)) {
     if (!SNOWFLAKE_ALLOWED.some(pattern => pattern.test(match[0]))) {
       problems.push(
-        `${at}: snowflake-like ID ${match[0]} (parameterize or use a fake fixture ID)`,
+        `${at}: snowflake-like ID (parameterize or use a fake fixture ID)`,
       );
     }
   }
   if (rel.startsWith('src/')) {
     for (const match of line.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)) {
       if (!match[0].startsWith('127.') && match[0] !== '0.0.0.0') {
-        problems.push(`${at}: non-loopback IPv4 ${match[0]}`);
+        problems.push(`${at}: non-loopback IPv4 literal`);
       }
     }
   }
