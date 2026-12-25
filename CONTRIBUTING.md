@@ -47,6 +47,16 @@ See DESIGN.md for the recorded decision.
 Releases are cut from `main`: bump the version, tag `vX.Y.Z`, and publish
 a GitHub Release with notes only (no binaries are attached).
 
+## Versioning
+
+- Versions follow Semantic Versioning. The canonical version lives in
+  `package.json`; keep the README and tests in step when it changes.
+- Record changes under `## [Unreleased]` in `CHANGELOG.md` (Keep a
+  Changelog format) and rename that section to `## [X.Y.Z] - YYYY-MM-DD`
+  at release time.
+- Tags are GPG-signed `vX.Y.Z` only. Release notes follow the Misskey
+  style: area headings with one-line `Enhance:` / `Fix:` items.
+
 ## Notes
 
 - Never commit secrets. Configuration goes in `.env` (see `.env.example`);

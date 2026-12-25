@@ -1,8 +1,10 @@
 # 変更履歴
 
-## 未リリース
+## [Unreleased]
 
 ### 追加
+
+- CHANGELOGの未リリース節の表記を `[Unreleased]` に統一し、バージョン管理の手順をCONTRIBUTINGに明記した。
 
 - ロールメンション（`/subscribe mention`、既定 OFF）: 緊急地震速報（警報）・最大震度5弱以上・津波警報／大津波警報の新規投稿でのみ、指定ロールへメンションする。条件は個別に切り替え可能で、`allowedMentions` はそのロールだけに限定し、編集の追従では再メンションしない。@everyone は指定不可
 - 警報音つき動画（`ATLASBOT_ALERT_VIDEO_ENABLED=1` の opt-in、既定 OFF）: 重大情報の本体通知の後に、自前合成の警報音（正弦波）とカード画像から生成した短い mp4 を追随投稿する。生成には ffmpeg が必要で、失敗時は通常投稿だけにフォールバックする。チャンネル単位の可否は `/subscribe alert-video`
@@ -21,7 +23,7 @@
 - CI を actions/checkout v7・actions/setup-node v6・Node.js 22 に統一し、コメントを日本語化
 - 地図素材（フォント・下地データ・世界概況図）を同梱しない理由（容量・生成パイプライン不在）と代替の取得手順を docs/assets.md と README に明記
 
-## v1.0.0
+## [1.0.0]
 
 ### 追加
 

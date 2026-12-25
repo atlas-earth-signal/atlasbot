@@ -48,6 +48,15 @@ docs: update documentation for v1.0.0
 リリースは `main` から切ります。バージョンを上げ、`vX.Y.Z` タグを付け、
 ノートのみの GitHub Release を公開します（バイナリは添付しません）。
 
+## バージョン管理
+
+- バージョン番号はセマンティック バージョニングに従います。正本は
+  `package.json` で、変更時はREADMEとテストもそろえます。
+- 変更は `CHANGELOG.md` の `## [Unreleased]`（Keep a Changelog形式）に
+  記録し、リリース時に `## [X.Y.Z] - YYYY-MM-DD` へ改名します。
+- タグはGPG署名付き `vX.Y.Z` のみです。リリース文はMisskey形式
+  （領域見出し＋1行の `Enhance:` / `Fix:` 項目）で書きます。
+
 ## 注意
 
 - 秘密情報をコミットしないでください。設定は `.env` に書きます
