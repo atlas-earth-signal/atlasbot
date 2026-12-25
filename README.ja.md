@@ -1,6 +1,6 @@
 # atlasbot
 
-[English README](README.md)
+[English](README.md) | [日本語](README.ja.md)
 
 | 項目 | 内容 |
 |---|---|

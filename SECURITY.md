@@ -1,5 +1,7 @@
 # Security Policy
 
+[English](SECURITY.md) | [日本語](SECURITY.ja.md)
+
 ## Supported versions
 
 Only the latest release is supported with security updates.

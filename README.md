@@ -5,7 +5,7 @@ Earthquake Early Warnings (EEW), tsunamis, weather warnings, and more —
 from [ATLAS](https://github.com/atlas-earth-signal/atlas)
 to Discord channels.
 
-[日本語版 README](README.ja.md)
+[English](README.md) | [日本語](README.ja.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![CI](https://github.com/atlas-earth-signal/atlasbot/actions/workflows/ci.yml/badge.svg)](https://github.com/atlas-earth-signal/atlasbot/actions/workflows/ci.yml)

@@ -1,5 +1,7 @@
 # Contributing to ATLAS
 
+[English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
+
 Thank you for your interest. This project follows a unified development
 workflow; please read it before opening a pull request.
 
