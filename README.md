@@ -1,175 +1,109 @@
 # atlasbot
 
-A Discord bot that delivers Japanese disaster information — earthquakes,
-Earthquake Early Warnings (EEW), tsunamis, weather warnings, and more —
-from [ATLAS](https://github.com/atlas-earth-signal/atlas)
-to Discord channels.
+[日本語](README.md) | [English](README.en.md)
 
-[English](README.md) | [日本語](README.ja.md)
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![CI](https://github.com/atlas-earth-signal/atlasbot/actions/workflows/ci.yml/badge.svg)](https://github.com/atlas-earth-signal/atlasbot/actions/workflows/ci.yml)
-
-| Item | Detail |
+| 項目 | 内容 |
 |---|---|
-| Version | v1.0.0 |
-| Implementation | TypeScript / discord.js v14 / Node.js 22 or later |
+| バージョン | v1.0.0 |
+| 実装 | TypeScript / discord.js v14 / Node.js 22 以上 |
 
-## Overview
+ATLASから受け取った防災情報を Discord に届ける防災 Bot。情報源は ATLAS のみで、イベントは SSE＋REST、マスターデータは ATLAS の `/v1/master/*` から取得する（P2P / Wolfx への直結はしない）。
 
-atlasbot subscribes to the normalized event stream of an ATLAS hub and
-posts notifications to Discord channels that opted in. The bot talks to
-ATLAS only: live events arrive over SSE (`/v1/stream`), gaps after a
-reconnect are backfilled over REST with `since=`, and the master data
-used for map rendering (intensity stations, tsunami zones, coastlines,
-and more) is fetched from the hub's `/v1/master/*` endpoints. The bot
-never connects to P2P or Wolfx feeds directly.
+仕様・表記ルール・購読モデル・保存形式の設計は [DESIGN.md](DESIGN.md)、変更履歴は [CHANGELOG.md](CHANGELOG.md) を参照。
 
-The design — message formats, notation rules, subscription model,
-and storage format — is documented in [DESIGN.md](DESIGN.md)
-(in Japanese).
+## コマンド
 
-## Features
-
-- **28 event kinds** (the ATLAS hub provides 34 in total; the other
-  6 are hub-only): quake, EEW, tsunami, weather warnings,
-  typhoon, flood, sediment disaster, tornado, record-breaking
-  short-duration heavy rain, linear rain band, volcano, river, dam,
-  heatstroke alerts, evacuation information, quake advisories,
-  weather information, power outage information, telecom
-  outage information, road closure information, lightning
-  activity, hazard risk distribution, disaster damage
-  reports, marine warnings, marine forecasts, long-range
-  outlooks, tide observations, and traffic volume anomalies. Each kind declares a subscription default: kinds are on
-  by default for channels that never configured them, except
-  lightning activity, hazard risk distribution, disaster
-  damage reports, marine warnings, marine forecasts,
-  long-range outlooks, tide observations, and traffic volume anomalies, which are off by default and only delivered
-  to channels that explicitly enable it
-- **Report-style map images** (1280×720) for all 21 kinds — quakes,
-  EEW, tsunamis, volcanoes, weather warnings, tornado advisories,
-  record-breaking short-duration heavy rain, linear rain bands,
-  heatstroke alerts, flood forecasts, typhoons, river observations,
-  dam observations, sediment disaster alerts, evacuation
-  information, lightning activity, hazard risk distribution,
-  marine warnings, marine forecasts, tide observations, and traffic volume anomalies — whenever the affected area
-  or coordinates can be
-  determined; rendered with @napi-rs/canvas and bundled fonts;
-  coordinates are never altered, only marker placement is adjusted
-- **Per-channel subscriptions** with per-kind on/off switches and a
-  minimum intensity filter for quakes
-- **Stale-quake guard**: quakes first seen 60+ minutes after occurrence
-  are recorded silently and only re-notified when a correction raises
-  the maximum intensity
-- **Daily quake summary** for the previous day, posted at 07:00 JST
-- **Master data served by the hub** — no dataset files bundled with
-  the bot
-- **ATLAS Global (English profile)** — an English,
-  worldwide-earthquakes-only profile in the same codebase. It runs
-  as its own Discord application with its own ATLAS token and
-  subscription file, and is started with its own env file:
-  `npm run start:global` (reads `.env.global`). A third profile,
-  dedicated (dedicated-guild Japanese), runs via
-  `npm run start:dedicated` with `.env.dedicated` and a required
-  `ATLASBOT_GUILD_ID`. All three instances share one codebase; only
-  env files and entrypoints differ. Global code lives under
-  `src/discord/global/` and `src/domain/global/`.
-
-## Commands
-
-| Command | Description | Notes |
+| コマンド | 内容 | 備考 |
 |---|---|---|
-| `/subscribe` | Toggle notifications per kind in this channel | One subcommand per kind (all 28 kinds), grouped by category (`earthquake` / `tsunami` / `weather` / `water` / `infrastructure`); the quake subcommand also takes the minimum intensity. `/subscribe list` shows the current per-kind state; `/subscribe mention` configures an opt-in role mention for major alerts (EEW warnings, intensity 5- or above, tsunami warnings), and `/subscribe alert-video` toggles the alert-tone video follow-up. Command and subcommand group names are English; descriptions and replies are in Japanese, and all replies are ephemeral (visible only to the invoker). Requires the Manage Channel permission |
-| `/unsubscribe` | Stop notifications in this channel | The command name is English; the description and replies are in Japanese, and replies are ephemeral (visible only to the invoker). Requires the Manage Channel permission |
-| `/status` | Show the ATLAS connection state and this channel's subscription | Includes the counts of 12 master datasets (a fixed subset of the 67 datasets the hub serves; the index is re-fetched at invocation) |
-| `/quake` | Show the latest earthquake information | Fetched from the ATLAS REST API |
-| `/forecast` | Compare weather forecasts from multiple sources (JMA official, ECMWF, GFS, and the JMA model) for a prefectural capital, today and tomorrow | Fetched directly from the JMA forecast JSON and Open-Meteo (not via ATLAS); Japanese profile only |
-| `/monitor` | Show ATLAS status (version, EEW delivery, ingest paths, retained counts) and bot status | |
-| `/stats` | Show quake statistics for the retention window (up to 72 hours) | Counts, maximum intensity, per-intensity counts |
-| `/test` | Post sample notifications to this channel (display check) | Kind: any of the 28 kinds / all (30 posts for all). Requires the Manage Channel permission. Samples are fictional and clearly marked as tests |
-| `/help` | Show usage | |
+| `/subscribe` | このチャンネルで種別ごとに通知を切り替える | 種別ごとのサブコマンド（全28種別、カテゴリ別グループ earthquake / tsunami / weather / water / infrastructure）。地震は最小震度も指定可能。状態確認は `/subscribe list`。重大情報のロールメンションは `/subscribe mention`（既定 OFF）、警報音つき動画の可否は `/subscribe alert-video`。コマンド名・サブコマンドグループ名は英語、説明文と応答は日本語で、応答は実行した人だけに表示される。要「チャンネルの管理」権限 |
+| `/unsubscribe` | このチャンネルの通知を止める | コマンド名は英語、説明文と応答は日本語で、応答は実行した人だけに表示される。要「チャンネルの管理」権限 |
+| `/status` | ATLAS との接続状態と、このチャンネルの購読状態を表示する | マスターデータ（ハブが配信するデータセット）の件数一覧つき（実行時に索引を取り直して表示） |
+| `/quake` | 最新の地震情報を表示する | ATLAS REST から取得 |
+| `/forecast` | 天気予報を複数の情報源（気象庁・ECMWF・GFS・気象庁モデル）で比べて表示する（県庁所在地、今日・明日） | 気象庁の予報 JSON と Open-Meteo から直接取得（ATLAS 経由ではない）。日本語プロファイル専用 |
+| `/monitor` | ATLAS の稼働状態（バージョン・EEW 配信・取り込み経路・保持件数）と Bot の状態を表示する | |
+| `/stats` | 保持期間内（最大72時間）の地震の集計を表示する | 件数・最大震度・震度別の件数など |
+| `/test` | テスト通知をこのチャンネルに投稿する（通知の表示確認用） | kind で全28種別のいずれか／すべて（すべては30件）を選択可能。要「チャンネルの管理」権限。サンプルは架空の内容で、Embed にテスト表記が付く |
+| `/help` | 使い方を表示する | |
 
-## Requirements
+## 環境変数
 
-- Node.js 22 or later
-- A Discord application with a bot user
-- A running [ATLAS hub](https://github.com/atlas-earth-signal/atlas)
-  and a client token for it
+| 変数 | 必須 | 内容 |
+|---|---|---|
+| `DISCORD_TOKEN` | 必須 | Discord Bot のトークン |
+| `DISCORD_CLIENT_ID` | 任意 | Discord アプリケーションのクライアント ID（ギルド登録を使う場合のみ必要。それ以外はトークンから解決する） |
+| `DISCORD_GUILD_ID` | 任意 | 開発用にコマンドを即時登録するギルド ID。未指定ならグローバル登録 |
+| `ATLAS_BASE_URL` | 任意 | ATLAS のベース URL。既定は `http://localhost:8730` |
+| `ATLAS_TOKEN` | 必須 | ATLAS のクライアントトークン |
+| `SUBSCRIPTIONS_FILE` | 任意 | 購読ストアの保存先。既定は `data/subscriptions.json` |
+| `ATLASBOT_PROFILE` | 任意 | インスタンスプロファイル `ja` / `global` / `dedicated`（既定 `ja`） |
+| `ATLASBOT_GUILD_ID` | dedicated で必須 | 専用インスタンスモードの対象ギルド ID |
+| `ATLASBOT_DELIVERY_ENABLED` | 任意 | 通知配信の明示 opt-in。未設定だと dry-run（送信はログのみ） |
+| `ATLASBOT_DRY_RUN` | 任意 | `1` で opt-in より優先して送信を抑制 |
+| `LOG_LEVEL` | 任意 | `debug` / `info` / `warn` / `error`（既定 `info`） |
+| `ATLASBOT_ASSETS_DIR` | 任意 | 地図素材の配置先上書き（[docs/assets.md](docs/assets.md)） |
+| `ATLASBOT_ALERT_VIDEO_ENABLED` | 任意 | 警報音つき動画の追随投稿の明示 opt-in（既定 OFF。生成には ffmpeg が必要） |
+| `ATLASBOT_FFMPEG_PATH` | 任意 | ffmpeg の実行ファイルの上書き |
 
-## Setup
+実トークンは `.env`（`.env.example` を参照）で管理し、リポジトリには含めない。
+
+
+## セットアップとビルド
 
 ```bash
 npm ci
-cp .env.example .env   # fill in your tokens; set ATLASBOT_DELIVERY_ENABLED=1 to actually deliver
+cp .env.example .env   # 値を記入する（配信するには ATLASBOT_DELIVERY_ENABLED=1）
 npm run build
-npm run deploy         # optional: register the slash commands without starting the bot (startup registers them too)
-npm start
+npm run deploy         # 任意: 起動せずにスラッシュコマンドを登録する（起動時にも自動で登録される）
+npm start              # 起動
 ```
 
-Invite the bot to your server with the `bot` and `applications.commands`
-scopes (permissions value `117760` covers what the bot needs).
+必要な Discord インテントは Guilds のみ（特権インテント不要）。
+招待時の権限は View Channel / Send Messages / Embed Links /
+Attach Files / Read Message History（権限値 `117760`）。
 
-### Intents and permissions
+3インスタンスは同一コードベースで、env ファイルとエントリ
+ポイントだけが違う: ja（`.env`、`npm start`）、global
+（`.env.global`、`npm run start:global`）、dedicated＝専用ギルド
+固定（`.env.dedicated`、`npm run start:dedicated`、`ATLASBOT_GUILD_ID`
+必須）。pm2 定義は `ecosystem.config.cjs`、systemd 雛形は
+`deploy/atlasbot.service`。
 
-All three profiles request only the non-privileged `Guilds` gateway
-intent; no privileged intents (members, presences, message content)
-are needed. The bot needs permission to view channels, send messages,
-embed links, and attach files (map images) in the channels it posts
-to. Notification delivery is off by default (dry-run): nothing is
-posted until `ATLASBOT_DELIVERY_ENABLED=1` is set explicitly.
+Windows では `build.bat` が同じことを行う。
 
-## Configuration
+### ATLAS Global（英語プロファイル）
 
-| Variable | Required | Description |
-|---|---|---|
-| `DISCORD_TOKEN` | Yes | The Discord bot token |
-| `DISCORD_CLIENT_ID` | No | The Discord application client ID. Only needed for guild registration (when `DISCORD_GUILD_ID` is set); otherwise the ID is resolved from the token at registration time |
-| `DISCORD_GUILD_ID` | No | Guild ID for instant command registration during development. Omit for global registration |
-| `ATLAS_BASE_URL` | No | Base URL of your ATLAS hub. Defaults to `http://localhost:8730` |
-| `ATLAS_TOKEN` | Yes | A client token for the ATLAS hub |
-| `SUBSCRIPTIONS_FILE` | No | Where the subscription store is saved. Defaults to `data/subscriptions.json` |
-| `ATLASBOT_PROFILE` | No | Instance profile: `ja` / `global` / `dedicated` (default `ja`) |
-| `ATLASBOT_GUILD_ID` | dedicated only | Dedicated-guild ID for the dedicated profile (required there) |
-| `ATLASBOT_DELIVERY_ENABLED` | No | Explicit opt-in for notification delivery. Unset means dry-run (sends are only logged) |
-| `ATLASBOT_DRY_RUN` | No | `1` forces dry-run even when delivery is enabled |
-| `LOG_LEVEL` | No | `debug` / `info` / `warn` / `error` (default `info`) |
-| `ATLASBOT_ASSETS_DIR` | No | Override for the map-assets directory (see [docs/assets.md](docs/assets.md)) |
-| `ATLASBOT_ALERT_VIDEO_ENABLED` | No | Explicit opt-in for the alert-tone video follow-up on major alerts (default off; requires ffmpeg) |
-| `ATLASBOT_FFMPEG_PATH` | No | Override for the ffmpeg executable path |
+国外地震専用の英語プロファイル（提供名 ATLAS Global）も同一コードベースに含まれる。日本語プロファイルとは別の Discord アプリケーション・別の ATLAS トークン・別の購読ファイルで動き、専用の .env を使って起動する:
 
-Real tokens live only in `.env`, which is git-ignored. Never commit them.
+```bash
+npm run start:global   # .env.global を読む
+```
 
-## Development
+実装は `src/discord/global/` と `src/domain/global/` 配下。
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow (issue first,
-then branch, PR, and rebase merge), the commit message convention, and
-the release procedure. The design is documented in
-[DESIGN.md](DESIGN.md) (in Japanese), and changes are listed in
-[CHANGELOG.md](CHANGELOG.md) (in Japanese).
+地図の日本語描画にはフォント（`assets/fonts/` の BIZ UDPGothic を主フォントとし、Noto Sans JP をフォールバック、繁体字の地名向けに Noto Sans TC を第二フォールバックとして登録する。いずれも OFL ライセンス）を使う。レポート図の下地は境界データから自前描画する簡易行政地図で、外部タイルは実行時に取得しない。フォント・下地データ等の素材はリポジトリに同梱しない。フォントは OFL で再配布可能だが合計数十MB級と大きく、下地データは生成パイプラインが本リポジトリに無い変換成果物で再生成・検証ができないためで、いずれも別途配置が正規手順になる。同梱可否の確認結果・取得手順・欠落時のフォールバック（素材依存テストは理由付きで skip）は [docs/assets.md](docs/assets.md) を参照。
 
-## License
+## 通知仕様
 
-MIT — see [LICENSE](LICENSE).
+- 対象種別: Bot が扱う全28種別（地震情報・緊急地震速報・津波情報・気象警報・注意報・台風情報・指定河川洪水予報・土砂災害警戒情報・竜巻注意情報・記録的短時間大雨情報・顕著な大雨に関する情報・火山情報・河川情報・ダム諸量・熱中症警戒アラート・避難情報・地震関連の臨時・解説情報・気象情報・停電情報・通信障害情報・道路規制情報・雷活動度・危険度分布・災害被害報・海上警報・海上予報・見通し情報・潮位観測情報・交通量異常）。種別ごとに購読の既定値（未設定チャンネルの解決値）を宣言しており、雷活動度・危険度分布・災害被害報・海上警報・海上予報・見通し情報・潮位観測情報・交通量異常は既定 OFF で、明示的に有効化したチャンネルだけに届く。ATLAS ハブが提供する種別は全34種別で、残りの6種別（天気予報・地震感知情報・大気環境（PM2.5）・波浪観測・国際災害警報・潮位情報）はハブ専用で Bot は扱わない
+- 出典表記は「｜」区切り・括弧なし。種別ごとの実際の情報源に合わせる（地震「出典: 気象庁・P2P地震情報｜ATLAS 編集電文」、国外地震は実際の提供機関＝台湾中央気象署（CWA）・アメリカ地質調査所（USGS）・EMSC-CSEM・インドネシア気象気候地球物理庁（BMKG）を表示、気象庁系「出典: 気象庁｜ATLAS 編集電文」、河川・ダム「出典: 国土交通省 川の防災情報｜ATLAS 編集電文」、熱中症「出典: 環境省熱中症予防情報サイトからの提供情報を利用｜ATLAS 編集電文」、避難情報「出典: 都道府県防災ポータル｜ATLAS 編集電文」）
+- 震度表記は 5- / 5+ / 6- / 6+ 形式
+- EEW の行動ガイドは推定最大震度で3段階（45以上＝強い揺れへの備え／40＝中間の文言／30以下＝注意のみ。不明時は警報なら強い側、予報なら注意のみ）
+- 全21種別の通知に、対象地域や座標を特定できる場合はレポート形式（1280×720）の地図画像を添付する（地震・EEW・津波・火山・気象警報/注意報・竜巻注意情報・記録的短時間大雨情報・線状降水帯・熱中症警戒アラート・洪水予報・台風・河川観測値・ダム諸量・土砂災害警戒情報・避難情報・雷活動度・危険度分布・海上警報・海上予報・潮位観測情報・交通量異常）。地図生成に失敗した場合や対象を特定できない場合はテキストのみで送る
+- 国外地震の通知では、震源座標から割り出した地域（台湾・フィリピン・インドネシア・カムチャツカ・千島列島など）を Embed の見出しと項目、地図パネルに表示する。全国概観図には震源も描き、枠外の震源では日本と震源の両方が入る広域ビューに切り替える。震度観測が無い国外地震では、地図パネルの主表示を最大震度「不明」ではなくマグニチュードにする
+- 警報系（warning / sediment / heat）は「現在有効な集合」の意味論に合わせ、発表と切替（重要度・レベルの変化）だけを通知し、個別地域の解除は通知しない。全て解除された時点で全解除を1件だけ通知する
+- 河川観測値は、氾濫注意水位超過以上への「悪化」だけを通知する（低下・回復は通知しない）。観測所ごとに3時間のクールダウンを持ち、氾濫危険以上への到達だけはクールダウン中でも即時に通知する。同一水系で短時間（60秒）に悪化した観測所は1件にまとめて通知する（値は速報値（未精査）の旨を明記）
+- ダム諸量は、放流の開始だけを通知する（停止・継続中の更新は通知しない）。ダムごとに3時間のクールダウンを持ち、停止→開始の繰り返しでもクールダウン中は再通知しない
+- 地震の古さガード: 発生から60分以上経って初めて検知した地震は通知せず記録だけし、その後の更新は記録済みの最大震度を上回った場合だけ通知する（古い電文の再配信で過去の地震が再投稿されるのを防ぐ）
+- 日刊地震サマリー: 前日分の地震を集計し、地震通知が有効な購読チャンネルへ毎日 07:00 JST に投稿する
+- プレゼンスは「ATLAS | {ping}ms | 接続中」（ATLAS 接続状態の表示）
 
-Full attribution for every data source used by the self-drawn maps
-(world overview, regional overviews, and the simple administrative
-map) is listed in [CREDITS.md](CREDITS.md).
+## 設計方針
 
-Map fonts and base-map datasets are not bundled with the
-repository: the fonts are redistributable under the OFL but total
-tens of megabytes, and the base-map datasets are converted
-artifacts whose generation pipeline is not part of this
-repository, so they cannot be regenerated or verified here.
-They are placed separately instead; see
-[docs/assets.md](docs/assets.md) for the bundling decision, how
-to obtain and place them, and the fallback rendering used when
-they are absent (asset-dependent tests then skip with a reason). The fonts (BIZ UDPGothic primary, Noto Sans JP fallback,
-Noto Sans TC second fallback) are licensed under the SIL Open Font
-License 1.1.
-Report-map base layers are drawn in-house from boundary data (the
-simple administrative map renderer); no external map tiles are
-fetched at runtime.
+要点（詳細は [DESIGN.md](DESIGN.md)）:
 
-Alert contents originate from public sources such as the Japan
-Meteorological Agency; redistributed telegrams are marked as edited
-telegrams (編集電文) in accordance with the source terms.
+- **情報源は ATLAS 一本化**: 取り込み・正規化・重複排除は ATLAS に集約済みのため、Bot は ATLAS だけに接続する。EEW の配信可否は ATLAS 側の条件（クライアントごとの許可）に従う。
+- **重複排除の単位は（安定ID, updatedAt）**: イベントの同一性はハブが採番する安定ID（`id`）を優先し、ID を持たないイベントだけ `key` へフォールバックする（`src/domain/types.ts` の `eventIdentity`）。同じ内容の再配信（SSE 再生・REST 補完の重なり）は1回だけ通知し、updatedAt が進んだ続報は改めて通知する。初回接続時の再生分は通知せず既見として取り込む。
+- **購読は種別ごとの ON/OFF を持つ**: 明示されていない種別は有効が既定。
+- **警報系の解除は「全解除を1件だけ」**: 個別解除を全て通知すると投稿が氾濫するため。状態は Bot 側で保持し、起動時の SSE 再生分からも構築する。
+- **地図は ATLAS のマスターデータから描き、座標は改変しない**: マーカーの近接分離は描画位置の調整に限る。
+- **地震の古さガードを Bot 側にも入れる**: 境界の扱い（ちょうど60分は古い側、比較基準は取り込み済み最大震度など）は DESIGN.md に詳述。

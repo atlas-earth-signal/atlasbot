@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### 追加
+- 📌 READMEを日本語正本に統一した（日本語を `README.md`、英語を `README.en.md` とし、相互リンクと参照を更新）。
 
 - CHANGELOGの未リリース節の表記を `[Unreleased]` に統一し、バージョン管理の手順をCONTRIBUTINGに明記した。
 - Dependabotをminor/patchグループ化＋同時PR上限5に統一した（majorは個別PR）。
