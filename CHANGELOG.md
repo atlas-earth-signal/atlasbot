@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- ドキュメントを日本語正本へ統一した: `CONTRIBUTING.md`・`SECURITY.md`・`CODE_OF_CONDUCT.md` は日本語版を正本ファイル名、英語版を `.en.md` とし、言語切替・参照リンクを更新した（旧 `.ja.md` は廃止）。英語のみだった `CODE_OF_CONDUCT.md` は日本語訳を新規作成した
+
 ### 追加
 - 📌 READMEを日本語正本に統一した（日本語を `README.md`、英語を `README.en.md` とし、相互リンクと参照を更新）。
 

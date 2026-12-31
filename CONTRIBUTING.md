@@ -1,29 +1,30 @@
-# Contributing to ATLAS
+# ATLAS へのコントリビューション
 
-[English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
+[English](CONTRIBUTING.en.md) | [日本語](CONTRIBUTING.md)
 
-Thank you for your interest. This project follows a unified development
-workflow; please read it before opening a pull request.
+関心を持っていただきありがとうございます。このプロジェクトは統一された
+開発ワークフローに従います。プルリクエストを開く前に読んでください。
 
-## Development workflow
+## 開発ワークフロー
 
-1. **Open an issue first.** Every change starts with an issue (use the
-   issue templates). Describe the purpose, the planned work, and the
-   definition of done.
-2. **Create a branch from `main`** named `<type>/<issue-number>-<slug>`,
-   e.g. `feat/12-test-command`, `fix/9-summary-resend`, `docs/3-readme`.
-3. **Implement and test.** Run `npm run check` locally (typecheck, import boundaries,
-   public-readiness scan, and the full test suite); it must pass.
-   Map-asset-dependent tests skip with a reason when the assets
-   are absent (see docs/assets.md).
-4. **Open a pull request.** Fill in the PR template and link the issue
-   with `Closes #<number>`.
-5. **Merge with "Rebase and merge"** to keep the history of `main`
-   linear, then delete the branch.
+1. **まず Issue を開く。** すべての変更は Issue から始めます
+   （Issue テンプレートを使ってください）。目的、予定する作業、
+   完了の定義を書いてください。
+2. **`main` からブランチを作る。** 名前は
+   `<type>/<issue-number>-<slug>`、例: `feat/12-test-command`、
+   `fix/9-summary-resend`、`docs/3-readme`。
+3. **実装してテストする。** ローカルで `npm run check`（型チェック、
+   import 境界、公開準備スキャン、全テスト）を実行し、通してください。
+   地図素材に依存するテストは、素材が無い場合は理由付きでスキップ
+   されます（docs/assets.md 参照）。
+4. **プルリクエストを開く。** PR テンプレートを埋め、
+   `Closes #<number>` で Issue と紐付けてください。
+5. **「Rebase and merge」でマージ**して `main` の履歴を直線に保ち、
+   ブランチを削除してください。
 
-## Commit messages
+## コミットメッセージ
 
-Commit messages use **Conventional Commits with English subjects**:
+コミットメッセージは**英語の件名の Conventional Commits** です。
 
 ```
 feat: add master data counts display and the /test command
@@ -31,35 +32,34 @@ fix: persist the daily summary posted date to stop re-sending after restarts
 docs: update documentation for v1.0.0
 ```
 
-Types in use: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`.
+使う type: `feat`、`fix`、`docs`、`test`、`chore`、`refactor`。
 
-## Code comments
+## コードコメント
 
-Comments follow the convention of the ATLAS hub repository:
-banner headers with an emoji title at the top of each module, and
-subject-matched emoji markers on substantive comments
-(📌 point, 📍 location, 🕐 time, 🔢 count, ⚠️ caution, 🔄 reconnect/update,
-📡 streaming, 🌊 tsunami/water, 🏞️ river, 🌡️ heat, 🌀 typhoon, 🌋 volcano).
-See DESIGN.md for the recorded decision.
+コメントは ATLAS ハブのリポジトリの規約に従います。各モジュール冒頭の
+絵文字タイトル付きバナー見出しと、実質的なコメントへの内容に合った
+絵文字マーカー（📌 要点、📍 場所、🕐 時刻、🔢 件数、⚠️ 注意、
+🔄 再接続・更新、📡 ストリーミング、🌊 津波・水、🏞️ 河川、
+🌡️ 暑さ、🌀 台風、🌋 火山）です。記録された決定は DESIGN.md を
+参照してください。
 
-## Releases
+## リリース
 
-Releases are cut from `main`: bump the version, tag `vX.Y.Z`, and publish
-a GitHub Release with notes only (no binaries are attached).
+リリースは `main` から切ります。バージョンを上げ、`vX.Y.Z` タグを付け、
+ノートのみの GitHub Release を公開します（バイナリは添付しません）。
 
-## Versioning
+## バージョン管理
 
-- Versions follow Semantic Versioning. The canonical version lives in
-  `package.json`; keep the README and tests in step when it changes.
-- Record changes under `## [Unreleased]` in `CHANGELOG.md` (Keep a
-  Changelog format) and rename that section to `## [X.Y.Z] - YYYY-MM-DD`
-  at release time.
-- Tags are GPG-signed `vX.Y.Z` only. Release notes follow the Misskey
-  style: area headings with one-line `Enhance:` / `Fix:` items.
+- バージョン番号はセマンティック バージョニングに従います。正本は
+  `package.json` で、変更時はREADMEとテストもそろえます。
+- 変更は `CHANGELOG.md` の `## [Unreleased]`（Keep a Changelog形式）に
+  記録し、リリース時に `## [X.Y.Z] - YYYY-MM-DD` へ改名します。
+- タグはGPG署名付き `vX.Y.Z` のみです。リリース文はMisskey形式
+  （領域見出し＋1行の `Enhance:` / `Fix:` 項目）で書きます。
 
-## Notes
+## 注意
 
-- Never commit secrets. Configuration goes in `.env` (see `.env.example`);
-  `.env` is git-ignored.
-- The bot requires a running ATLAS hub instance; see the README for
-  setup.
+- 秘密情報をコミットしないでください。設定は `.env` に書きます
+  （`.env.example` 参照）。`.env` は git-ignore されています。
+- Bot には稼働中の ATLAS ハブが必要です。セットアップは README を
+  参照してください。

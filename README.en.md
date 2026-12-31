@@ -141,7 +141,7 @@ Real tokens live only in `.env`, which is git-ignored. Never commit them.
 
 ## Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow (issue first,
+See [CONTRIBUTING.en.md](CONTRIBUTING.en.md) for the workflow (issue first,
 then branch, PR, and rebase merge), the commit message convention, and
 the release procedure. The design is documented in
 [DESIGN.md](DESIGN.md) (in Japanese), and changes are listed in
